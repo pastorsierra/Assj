@@ -42,5 +42,7 @@ window.libFetch=async function(name){
   const s=await kget();if(s){try{return await decrypt(buf,unb64(s))}catch(e){}}
   const raw=await ask(buf);
   return decrypt(buf,raw)};
+/* para «Olvidé mi código» de Enseñanzas: compara una clave con la guardada, sin cambiar el cifrado */
+window.libKeyCheck=async function(p){try{const s=await kget();if(!s||!p)return false;return b64(await derive(String(p)))===s}catch(e){return false}};
 window.libKeyForget=async function(){await kset("");if(window.TP&&TP.del)TP.del(KEYNAME)};
 })();
