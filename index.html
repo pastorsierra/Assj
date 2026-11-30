@@ -3456,7 +3456,7 @@ const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","di
 function fLabel(f){if(!f)return"Sin fecha";const t=hoy();if(f===t)return"Hoy";if(f===dAdd(t,1))return"Mañana";if(f===dAdd(t,-1))return"Ayer";
   const d=new Date(f+"T12:00:00");const dd=(d-new Date(t+"T12:00:00"))/864e5;if(dd>0&&dd<7)return DIA[d.getDay()][0].toUpperCase()+DIA[d.getDay()].slice(1);return d.getDate()+" "+MES[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")}
 const vencido=h=>h.t&&!h.t.h&&h.t.f&&h.t.f<hoy();
-const ICN={nota:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/>',pend:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',copia:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',cerrar:'<path d="M6 6l12 12M18 6 6 18"/>',sermon:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',cuad:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M9 8h6"/>',proy:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',comp:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',ir:'<path d="m9 5 7 7-7 7"/>'};
+const ICN={nota:'<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/>',pend:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',copia:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',cerrar:'<path d="M6 6l12 12M18 6 6 18"/>',sermon:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',cuad:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M9 8h6"/>',proy:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>',comp:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',ir:'<path d="m9 5 7 7-7 7"/>',borra:'<path d="M8.5 19.5h11"/><path d="m4.6 14.6 9-9a2 2 0 0 1 2.8 0l2.9 2.9a2 2 0 0 1 0 2.8l-7.3 7.3a3 3 0 0 1-2.1.9H8.6a2 2 0 0 1-1.4-.6l-2.6-2.6a2 2 0 0 1 0-2.7z"/><path d="m9.5 9.5 5 5"/>'};
 const svg=(k,c)=>`<svg class="${c||"hli"}" viewBox="0 0 24 24" aria-hidden="true">${ICN[k]}</svg>`;
 const escH=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -3542,6 +3542,12 @@ mark.hlm.flash{animation:hlflash 1.4s ease 2}
 .hlseg button.on{background:var(--surface,#fff);color:var(--azul,#1D3557);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .hllist{max-height:60vh;overflow:auto}
 .hlempty{padding:18px 4px;color:var(--muted);font-size:14.5px}
+#hlbar .hbx{color:#F4B3A6}#hlbar .hbx[hidden]{display:none}
+#hlsnack{position:fixed;z-index:131;left:50%;bottom:var(--hlb,22px);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:14px;background:#1B2230;color:#fff;box-shadow:0 12px 30px rgba(15,20,30,.3);font:500 15px var(--f-ui,-apple-system,system-ui,sans-serif);white-space:nowrap;opacity:0;transform:translate(-50%,12px);transition:opacity .18s,transform .2s;pointer-events:none;max-width:calc(100vw - 24px)}
+#hlsnack.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#hlsnack button{height:36px;padding:0 14px;border:0;border-radius:10px;background:#E3C77E;color:#1B2230;font:700 14px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer}
+.hlrow .rm{flex:none;width:32px;height:32px;margin-top:-3px;border:0;border-radius:50%;background:transparent;color:var(--muted,#69707C);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.hlrow .rm svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 `;
 document.head.appendChild(st);
 const colVar=c=>(HC[c]||HC.am)[1];
@@ -3602,19 +3608,26 @@ function hLabel(ctx,range){
 /* ----- barra del resaltador ----- */
 let PEND=null,keep=0;const bar=document.createElement("div");bar.id="hlbar";bar.setAttribute("role","toolbar");bar.setAttribute("aria-label","Resaltar");
 bar.innerHTML=`<span class="hl-lbl">Resaltar</span>`+Object.entries(HC).map(([k,[n,c]])=>`<button type="button" class="hd" data-c="${k}" style="--hlc:${c}" aria-label="Resaltar en ${n}" title="${n}"></button>`).join("")+
- `<span class="hs"></span><button type="button" class="hb" data-a="nota">${svg("nota")}Nota</button><button type="button" class="hb" data-a="pend">${svg("pend")}Pendiente</button><button type="button" class="hb" data-a="copia">${svg("copia")}Copiar</button>`;
+ `<span class="hs"></span><button type="button" class="hb" data-a="nota">${svg("nota")}Nota</button><button type="button" class="hb" data-a="pend">${svg("pend")}Pendiente</button><button type="button" class="hb" data-a="copia">${svg("copia")}Copiar</button><button type="button" class="hb hbx" data-a="quitar" hidden>${svg("borra")}Quitar</button>`;
 const hideBar=()=>{bar.classList.remove("on")};
+let snT;function snack(msg,undo){let sn=document.getElementById("hlsnack");if(!sn){sn=document.createElement("div");sn.id="hlsnack";sn.setAttribute("role","status");document.body.appendChild(sn)}
+  hideBar();sn.innerHTML=`<span>${escH(msg)}</span>${undo?'<button type="button">Deshacer</button>':""}`;sn.style.setProperty("--hlb",bottomOff()+"px");sn.classList.add("on");
+  const b=sn.querySelector("button");if(b)b.onclick=()=>{sn.classList.remove("on");clearTimeout(snT);undo()};clearTimeout(snT);snT=setTimeout(()=>sn.classList.remove("on"),6000)}
+function quitarIds(ids,k){const L=hAll();const old=L.filter(h=>ids.includes(h.id));if(!old.length)return;hSave(L.filter(h=>!ids.includes(h.id)));refresh(k);
+  snack(old.length>1?old.length+" resaltados quitados":"Resaltado quitado",()=>{const L2=hAll();old.forEach(h=>{if(!L2.some(x=>x.id===h.id))L2.unshift(h)});hSave(L2);refresh(k)})}
 function bottomOff(){let off=16;const ys=[innerHeight-3];for(const x of [innerWidth/2,40,innerWidth-40])for(const y of ys){let e=document.elementFromPoint(x,y);while(e&&e!==document.body){const cs=getComputedStyle(e);if(cs.position==="fixed"||cs.position==="sticky"){const r=e.getBoundingClientRect();if(r.top>innerHeight*.55&&r.height<innerHeight*.4)off=Math.max(off,innerHeight-r.top+12);break}e=e.parentElement}}
   document.querySelectorAll(".vozbar,.bib-float,#tabnav,.tabs").forEach(e=>{const r=e.getBoundingClientRect();if(r.height&&r.top>innerHeight*.55)off=Math.max(off,innerHeight-r.top+12)});return off}
-function showBar(rect){if(!bar.isConnected)document.body.appendChild(bar);if(!bar.classList.contains("on"))bar.style.setProperty("--hlb",bottomOff()+"px");bar.classList.add("on");if(typeof hideActionbar==="function")try{hideActionbar()}catch(_){}}
+function showBar(rect){const sn=document.getElementById("hlsnack");if(sn)sn.classList.remove("on");if(!bar.isConnected)document.body.appendChild(bar);if(!bar.classList.contains("on"))bar.style.setProperty("--hlb",bottomOff()+"px");bar.classList.add("on");if(typeof hideActionbar==="function")try{hideActionbar()}catch(_){}}
 bar.addEventListener("pointerdown",e=>{e.preventDefault();keep=Date.now()});
 bar.addEventListener("mousedown",e=>e.preventDefault());
 bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!PEND)return;const P=PEND;
   if(b.dataset.a==="copia"){copyTxt("«"+P.q.trim()+"» ("+P.lab+")");clearSel();return}
+  if(b.dataset.a==="quitar"){const ids=P.over||[];clearSel();quitarIds(ids,P.ctx.k);return}
   const h={id:hId(),k:P.ctx.k,s:P.s,e:P.e,q:P.q,pre:P.pre,c:b.dataset.c||lastC(),n:"",t:b.dataset.a==="pend"?{f:"",h:false}:null,lab:P.lab,sec:P.sec,v1:P.v1,v2:P.v2,ts:Date.now()};
   if(b.dataset.c)try{localStorage.setItem("tp_hlc",b.dataset.c)}catch(_){}
   hPut(h);clearSel();P.ctx.el.dataset.hls="";hApply(P.ctx);
-  if(b.dataset.a)setTimeout(()=>openMemo(h.id,{focus:true}),60)});
+  if(b.dataset.a)setTimeout(()=>openMemo(h.id,{focus:true}),60);
+  else snack("Resaltado en "+HC[h.c][0].toLowerCase(),()=>{hDel(h.id);refresh(h.k)})});
 const lastC=()=>{try{return localStorage.getItem("tp_hlc")||"am"}catch(_){return"am"}};
 function clearSel(){PEND=null;hideBar();try{getSelection().removeAllRanges()}catch(_){}}
 let selT;document.addEventListener("selectionchange",()=>{clearTimeout(selT);selT=setTimeout(onSel,220)});
@@ -3622,7 +3635,8 @@ function onSel(){const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount){if(
   const r=s.getRangeAt(0);const ctx=hCtx(r.commonAncestorContainer);if(!ctx||!ctx.el.contains(r.commonAncestorContainer)){hideBar();return}
   let a=hPos(ctx.el,r.startContainer,r.startOffset),b=hPos(ctx.el,r.endContainer,r.endOffset);if(a<0||b<0)return;
   const txt=hText(ctx.el);while(a<b&&/\s/.test(txt[a]))a++;while(b>a&&/\s/.test(txt[b-1]))b--;if(b-a<2){hideBar();return}
-  const L=hLabel(ctx,r);PEND={ctx,s:a,e:b,q:txt.slice(a,b),pre:txt.slice(Math.max(0,a-30),a),...L};
+  const L=hLabel(ctx,r);const over=[...new Set([...ctx.el.querySelectorAll("mark.hlm")].filter(m=>{try{return r.intersectsNode(m)}catch(_){return false}}).map(m=>m.dataset.h))];
+  PEND={ctx,s:a,e:b,q:txt.slice(a,b),pre:txt.slice(Math.max(0,a-30),a),over,...L};const qb=bar.querySelector(".hbx");if(qb)qb.hidden=!over.length;
   const rects=r.getClientRects();const last=rects[rects.length-1]||r.getBoundingClientRect();const first=rects[0]||last;
   showBar({left:Math.min(first.left,last.left),width:Math.abs(last.right-Math.min(first.left,last.left)),top:first.top,bottom:last.bottom})}
 
@@ -3654,8 +3668,7 @@ function openMemo(id,opt={}){const h=hGet(id);if(!h)return;closeMemo();hideBar()
     if(b.dataset.c){x.c=b.dataset.c;hPut(x);m.style.setProperty("--hlc",colVar(x.c));m.querySelectorAll(".mcol button").forEach(y=>y.classList.toggle("on",y===b));refresh(x.k);try{localStorage.setItem("tp_hlc",x.c)}catch(_){}return}
     if(b.dataset.t){const p=b.dataset.t==="p";x.n=ta.value.trim();x.t=p?(x.t||{f:"",h:false}):null;hPut(x);const keepFocus=document.activeElement===ta;closeMemo(false);openMemo(id,{at:m});refresh(x.k);return}
     if(b.dataset.f){x.t={...(x.t||{}),f:b.dataset.f,h:false};hPut(x);m.querySelectorAll(".mch button,.mch label").forEach(y=>y.classList.toggle("on",y===b));const lb=m.querySelector(".mch label span");if(lb)lb.textContent="Otra fecha";refresh(x.k);return}
-    if(b.classList.contains("mdel")){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="¿Seguro? Toque otra vez";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Quitar resaltado"}},3000);return}
-      hDel(id);closeMemo(false);refresh(x.k);toast("Resaltado quitado");return}
+    if(b.classList.contains("mdel")){x.n=ta.value.trim();hPut(x);closeMemo(false);quitarIds([id],x.k);return}
     if(b.dataset.x){x.n=ta.value.trim();hPut(x);act(b.dataset.x,x)}});
   const di=m.querySelector(".mch input[type=date]");if(di)di.addEventListener("change",()=>{if(!di.value)return;const x=cur();x.t={...(x.t||{}),f:di.value,h:false};hPut(x);m.querySelectorAll(".mch button").forEach(y=>y.classList.remove("on"));const lb=di.parentElement;lb.classList.add("on");lb.querySelector("span").textContent=fLabel(di.value);refresh(x.k)});
   const dn=m.querySelector(".mdone input");if(dn)dn.addEventListener("change",()=>{const x=cur();x.t={...(x.t||{f:""}),h:dn.checked,hd:dn.checked?hoy():""};hPut(x);refresh(x.k);if(dn.checked)toast("Pendiente hecho")});
@@ -3683,8 +3696,13 @@ function act(x,h){const txt="«"+h.q.trim()+"» ("+h.lab+")";const b=h.k[0]==="B
   if(x==="proy"&&b){closeMemo();openSlides("proj="+b[0]+"."+b[1]+"."+(h.v1||1)+"-"+(h.v2||h.v1||1));return}
   if(x==="comp"){const t=txt+(h.n?"\n\n"+h.n:"");if(navigator.share)navigator.share({text:t}).catch(()=>{});else copyTxt(t)}}
 /* tocar lo resaltado o la marquita abre la nota (y no selecciona el versículo) */
+let tapAt=0,tapDown=null;
 document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("mark.hlm,.hlpin");if(!m||!m.closest("#view"))return;
-  const s=getSelection();if(s&&!s.isCollapsed&&String(s).trim())return;e.stopPropagation();e.preventDefault();openMemo(m.dataset.h)},true);
+  const s=getSelection();if(s&&!s.isCollapsed&&String(s).trim())return;e.stopPropagation();e.preventDefault();if(Date.now()-tapAt<600&&MEMO)return;openMemo(m.dataset.h)},true);
+/* en el iPad, un toque corto sobre lo resaltado abre la nota aunque el navegador no envíe el «click» */
+document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("mark.hlm,.hlpin");tapDown=m&&m.closest("#view")&&e.pointerType!=="mouse"?{m,x:e.clientX,y:e.clientY,t:Date.now()}:null},true);
+document.addEventListener("pointerup",e=>{const d=tapDown;tapDown=null;if(!d)return;if(Date.now()-d.t>450||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)return;
+  setTimeout(()=>{const s=getSelection();if(s&&!s.isCollapsed&&String(s).trim())return;if(MEMO&&Date.now()-tapAt<600)return;tapAt=Date.now();openMemo(d.m.dataset.h)},30)},true);
 
 /* ----- ir a donde está ----- */
 function hGo(h){if(typeof closeSheet==="function")closeSheet();closeMemo();FOCUS=h.id;
@@ -3694,14 +3712,14 @@ function hGo(h){if(typeof closeSheet==="function")closeSheet();closeMemo();FOCUS
 
 /* ----- pendientes en Inicio ----- */
 const pendList=()=>hAll().filter(h=>h.t&&!h.t.h).sort((a,b)=>((a.t.f||"9")>(b.t.f||"9")?1:(a.t.f||"9")<(b.t.f||"9")?-1:b.ts-a.ts));
-function rowHTML(h,check){const ven=vencido(h);const when=h.t?(h.t.h?"Hecho":ven?"Vencido · "+fLabel(h.t.f):fLabel(h.t.f)):"";
+function rowHTML(h,check,rm){const ven=vencido(h);const when=h.t?(h.t.h?"Hecho":ven?"Vencido · "+fLabel(h.t.f):fLabel(h.t.f)):"";
   return `<div class="hlrow${h.t&&h.t.h?" ok":""}" data-h="${h.id}" style="--hlc:${colVar(h.c)}">${check?`<button type="button" class="bx${h.t&&h.t.h?" ok":""}" data-hdone="${h.id}" aria-label="Marcar como hecho"></button>`:`<span class="dot"></span>`}
-   <button type="button" class="tx" data-hgo="${h.id}"><b>${escH(h.n||("«"+h.q.slice(0,120)+(h.q.length>120?"…":"")+"»"))}</b>${h.n?`<i>«${escH(h.q.slice(0,140))}»</i>`:""}<span>${escH(h.lab||"")}${when?` · <em class="${ven?"ven":""}">${escH(when)}</em>`:""}</span></button></div>`}
+   <button type="button" class="tx" data-hgo="${h.id}"><b>${escH(h.n||("«"+h.q.slice(0,120)+(h.q.length>120?"…":"")+"»"))}</b>${h.n?`<i>«${escH(h.q.slice(0,140))}»</i>`:""}<span>${escH(h.lab||"")}${when?` · <em class="${ven?"ven":""}">${escH(when)}</em>`:""}</span></button>${rm?`<button type="button" class="rm" data-hrm="${h.id}" aria-label="Quitar">${svg("cerrar","")}</button>`:""}</div>`}
 function homePend(){const v=document.getElementById("view");if(!v||document.getElementById("hlpend"))return;const fav=document.getElementById("favs");if(!fav)return;
   const L=pendList();if(!L.length)return;const s=document.createElement("section");s.id="hlpend";s.className="hlpend";
   s.innerHTML=`<div class="ph"><h2>Pendientes</h2><button type="button" data-hall>Ver todos</button></div>${L.slice(0,5).map(h=>rowHTML(h,true)).join("")}`;
   fav.parentNode.insertBefore(s,fav);wireRows(s)}
-function wireRows(box){box.onclick=e=>{const d=e.target.closest("[data-hdone]");if(d){const x=hGet(d.dataset.hdone);if(!x)return;const now=!(x.t&&x.t.h);x.t={...(x.t||{f:""}),h:now,hd:now?hoy():""};hPut(x);
+function wireRows(box){box.onclick=e=>{const q=e.target.closest("[data-hrm]");if(q){const x=hGet(q.dataset.hrm);if(x){q.closest(".hlrow").remove();quitarIds([x.id],x.k)}return}const d=e.target.closest("[data-hdone]");if(d){const x=hGet(d.dataset.hdone);if(!x)return;const now=!(x.t&&x.t.h);x.t={...(x.t||{f:""}),h:now,hd:now?hoy():""};hPut(x);
     d.classList.toggle("ok",now);d.closest(".hlrow").classList.toggle("ok",now);if(now)toast("Pendiente hecho");
     if(box.id==="hlpend")setTimeout(()=>{const p=document.getElementById("hlpend");if(p){p.remove();homePend()}},1100);return}
   const g=e.target.closest("[data-hgo]");if(g){const x=hGet(g.dataset.hgo);if(x)hGo(x);return}
@@ -3709,7 +3727,7 @@ function wireRows(box){box.onclick=e=>{const d=e.target.closest("[data-hdone]");
 function verTodos(tab){const L=hAll();const groups={p:L.filter(h=>h.t),a:L.filter(h=>!h.t&&h.n),r:L.filter(h=>!h.t&&!h.n)};
   const sh=typeof beSheet==="function"?beSheet:null;if(!sh)return;
   const body=t=>{const l=t==="p"?[...groups.p.filter(h=>!h.t.h).sort((a,b)=>(a.t.f||"9")>(b.t.f||"9")?1:-1),...groups.p.filter(h=>h.t.h)]:groups[t];
-    return l.length?l.map(h=>rowHTML(h,t==="p")).join(""):`<div class="hlempty">${t==="p"?"No tiene pendientes. Para crear uno, resalte un texto y toque «Pendiente».":t==="a"?"Todavía no tiene apuntes. Resalte un texto en la Biblia o en una enseñanza y toque «Nota».":"Todavía no ha resaltado nada. Mantenga el dedo sobre una palabra y arrastre para escoger el texto."}</div>`};
+    return l.length?l.map(h=>rowHTML(h,t==="p",true)).join(""):`<div class="hlempty">${t==="p"?"No tiene pendientes. Para crear uno, resalte un texto y toque «Pendiente».":t==="a"?"Todavía no tiene apuntes. Resalte un texto en la Biblia o en una enseñanza y toque «Nota».":"Todavía no ha resaltado nada. Mantenga el dedo sobre una palabra y arrastre para escoger el texto."}</div>`};
   const box=sh(`<div class="be-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><p class="label" style="margin:0">Biblia y enseñanzas</p><h2 style="margin:2px 0 0">Resaltados y apuntes</h2></div><button class="btn small ghost" data-hclose>Cerrar</button></div>
    <div class="hlseg" role="tablist"><button type="button" data-htab="p">Pendientes (${groups.p.filter(h=>!h.t.h).length})</button><button type="button" data-htab="a">Apuntes (${groups.a.length})</button><button type="button" data-htab="r">Resaltados (${groups.r.length})</button></div><div class="hllist"></div>`);
   const list=box.querySelector(".hllist");const set=t=>{box.querySelectorAll("[data-htab]").forEach(b=>b.classList.toggle("on",b.dataset.htab===t));list.innerHTML=body(t)};set(tab||"p");
