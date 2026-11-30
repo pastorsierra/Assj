@@ -3756,7 +3756,13 @@ const on=()=>!!pinCfg();
 const unlocked=()=>!!ss.get("tp_ens_unl");
 const setUnl=v=>ss.set("tp_ens_unl",v?Date.now():null);
 const closed=()=>on()&&!unlocked();
-const GATED=["sermones","biblioteca","nuevas","nuevacmp"];
+const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco"];
+/* freno contra intentos: 5 fallos seguidos = 1 minuto de espera (solo en este equipo, no se sincroniza) */
+const INT="ens_int";
+const intGet=()=>{try{return JSON.parse(localStorage.getItem(INT))||{n:0,u:0}}catch(_){return {n:0,u:0}}};
+const intSet=v=>{try{localStorage.setItem(INT,JSON.stringify(v))}catch(_){}};
+const espera=()=>Math.max(0,Math.ceil((intGet().u-Date.now())/1000));
+const MAXI=5,INACT=180000;
 const B64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
 const UB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function pinHash(pin,salt,it){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode("ens:"+pin),"PBKDF2",false,["deriveBits"]);
@@ -3804,6 +3810,11 @@ const st=document.createElement("style");st.textContent=`
 .pvlk svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .pvlk.on{background:var(--oro-soft,#F5EEDD);border-color:transparent;color:#6A5320}
 body.ens-closed #bjbox{display:none!important}
+#enspin .pi.av{background:var(--oro-soft,#F5EEDD);color:#8A6A1F}
+#enspin .avt{margin:6px 0 18px;color:var(--ink,#1B2230);font-size:15.5px;line-height:1.5}
+#enspin .kp.off button{opacity:.35;pointer-events:none}
+.pvlk.cz{background:var(--azul,#1D3557);border-color:transparent;color:#fff}
+.rd-bar .pvlk{float:none;margin:0 0 0 8px;height:34px}
 .pvbj{display:flex;align-items:center;gap:10px;width:100%;padding:16px;border:1px dashed var(--line,#E2DFD7);border-radius:14px;background:var(--surface,#fff);color:var(--azul,#1D3557);font:600 14.5px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer;text-align:left}
 .pvbj svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 `;document.head.appendChild(st);
@@ -3821,19 +3832,36 @@ function teclado(o){const old=document.getElementById("enspin");if(old)old.remov
   const draw=()=>{dots.forEach((d,i)=>d.classList.toggle("f",i<val.length));if(okb)okb.disabled=val.length<4};
   const close=()=>{m.classList.remove("on");setTimeout(()=>m.remove(),180);document.removeEventListener("keydown",kd,true)};
   const err=t=>{const d=m.querySelector(".dots");d.classList.remove("err");void d.offsetWidth;d.classList.add("err");m.querySelector(".perr").textContent=t;val="";setTimeout(draw,250)};
-  const send=async()=>{const r=await o.done(val);if(r===true)close();else err(r||"Código incorrecto")};
-  const key=k=>{if(val.length>=max)return;val+=k;draw();m.querySelector(".perr").textContent="";if(fijo&&val.length===fijo)setTimeout(send,120)};
+  const kpad=m.querySelector(".kp");let tmr=0;
+  const frenar=()=>{if(!o.guard)return;const w=espera();kpad.classList.toggle("off",w>0);
+    if(w>0){m.querySelector(".perr").textContent=`Demasiados intentos. Espere ${w} s`;clearTimeout(tmr);tmr=setTimeout(()=>{if(document.body.contains(m)){if(espera()>0)frenar();else{kpad.classList.remove("off");m.querySelector(".perr").textContent=""}}},1000)}};
+  const send=async()=>{if(o.guard&&espera()>0){val="";draw();return frenar()}const r=await o.done(val);
+    if(r===true){if(o.guard)intSet({n:0,u:0});close();return}
+    if(o.guard){const g=intGet();g.n=(g.n||0)+1;if(g.n>=MAXI){g.n=0;g.u=Date.now()+60000}intSet(g);
+      if(g.u>Date.now()){err("");return frenar()}const q=MAXI-g.n;return err((r||"Código incorrecto")+(q<=2?` · le quedan ${q} intento${q>1?"s":""}`:""))}
+    err(r||"Código incorrecto")};
+  frenar();
+  const key=k=>{if(val.length>=max||(o.guard&&espera()>0))return;val+=k;draw();m.querySelector(".perr").textContent="";if(fijo&&val.length===fijo)setTimeout(send,120)};
   m.addEventListener("click",async e=>{if(e.target===m){close();o.cancel&&o.cancel();return}const b=e.target.closest("button");if(!b)return;
     if(b.dataset.k!=null)return key(b.dataset.k);
     if(b.dataset.f==="del"){val=val.slice(0,-1);draw();return}
     if(b.dataset.f==="ok"){if(val.length>=4)send();return}
     if(b.dataset.f==="no"){close();o.cancel&&o.cancel();return}
     if(b.dataset.f==="olv"){close();olvido(o.after);return}
-    if(b.dataset.f==="bio"){const r=await bioUnlock();if(r){close();o.bioOk&&o.bioOk()}else m.querySelector(".perr").textContent="No se pudo con Face ID"}});
+    if(b.dataset.f==="bio"){const r=await bioUnlock();if(r){if(o.guard)intSet({n:0,u:0});close();o.bioOk&&o.bioOk()}else m.querySelector(".perr").textContent="No se pudo con Face ID"}});
   const kd=e=>{if(!document.getElementById("enspin"))return;if(/^\d$/.test(e.key)){e.preventDefault();key(e.key)}else if(e.key==="Backspace"){val=val.slice(0,-1);draw()}else if(e.key==="Enter"&&!fijo&&val.length>=4){send()}else if(e.key==="Escape"){close();o.cancel&&o.cancel()}};
   document.addEventListener("keydown",kd,true)}
-function pedir(after,cancel){const c=pinCfg();if(!c)return after();
-  teclado({n:c.n||4,title:"Enseñanzas",sub:"Escriba su código",bio:true,olvido:true,after,cancel,bioOk:()=>{setUnl(true);after()},
+/* aviso «Contenido privado»: lo primero que ve quien intente entrar */
+function pedir(after,cancel){const c=pinCfg();if(!c)return after();const old=document.getElementById("enspin");if(old)old.remove();
+  const m=document.createElement("div");m.id="enspin";m.className="aviso";m.setAttribute("role","alertdialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Contenido privado");
+  m.innerHTML=`<div class="pc"><div class="pi av">${ic("cand")}</div><h2>Contenido privado</h2><p class="avt">Estas enseñanzas son privadas. Para verlas se necesita la autorización del pastor.</p>
+   <div class="pf"><button type="button" class="ok" data-a="si">Autorizar</button><button type="button" data-a="no">Volver</button></div></div>`;
+  document.body.appendChild(m);requestAnimationFrame(()=>m.classList.add("on"));
+  const close=()=>{m.classList.remove("on");setTimeout(()=>m.remove(),180)};
+  m.addEventListener("click",e=>{if(e.target===m){close();cancel&&cancel();return}const b=e.target.closest("[data-a]");if(!b)return;
+    if(b.dataset.a==="no"){close();cancel&&cancel();return}m.remove();codigo(after,cancel)})}
+function codigo(after,cancel){const c=pinCfg();if(!c)return after();
+  teclado({n:c.n||4,title:"Autorizar",sub:"Escriba el código de Enseñanzas",bio:true,olvido:true,guard:true,after,cancel,bioOk:()=>{setUnl(true);after()},
     done:async v=>{if(await pinOk(v)){setUnl(true);after();return true}return "Código incorrecto"}})}
 function crear(){let first="";
   teclado({title:"Código nuevo",sub:"Escoja de 4 a 6 números. Se lo pediré cada vez que entre a Enseñanzas.",done:v=>{first=v;setTimeout(()=>teclado({n:first.length,title:"Repita el código",sub:"Escríbalo otra vez para confirmar",
@@ -3854,25 +3882,37 @@ function menu(){const old=document.getElementById("enspin");if(old)old.remove();
    <div class="pf"><button type="button" data-m="no">Cerrar</button></div></div>`;
   document.body.appendChild(m);requestAnimationFrame(()=>m.classList.add("on"));const close=()=>{m.classList.remove("on");setTimeout(()=>m.remove(),180)};
   m.addEventListener("click",e=>{if(e.target===m)return close();const b=e.target.closest("[data-m]");if(!b)return;close();const c=pinCfg();
-    if(b.dataset.m==="chg")setTimeout(()=>teclado({n:c.n||4,title:"Código actual",sub:"Escriba el código que usa ahora",done:async v=>{if(!(await pinOk(v)))return "Código incorrecto";setTimeout(crear,200);return true}}),200);
-    if(b.dataset.m==="del")setTimeout(()=>teclado({n:c.n||4,title:"Quitar código",sub:"Escriba su código para quitarlo",done:async v=>{if(!(await pinOk(v)))return "Código incorrecto";ls.set("tp_enspin",null);toast("Código quitado");check();return true}}),200)})}
+    if(b.dataset.m==="chg")setTimeout(()=>teclado({n:c.n||4,guard:true,title:"Código actual",sub:"Escriba el código que usa ahora",done:async v=>{if(!(await pinOk(v)))return "Código incorrecto";setTimeout(crear,200);return true}}),200);
+    if(b.dataset.m==="del")setTimeout(()=>teclado({n:c.n||4,guard:true,title:"Quitar código",sub:"Escriba su código para quitarlo",done:async v=>{if(!(await pinOk(v)))return "Código incorrecto";ls.set("tp_enspin",null);toast("Código quitado");check();return true}}),200)})}
 
 /* ----- revisión: si algo abre Enseñanzas sin pasar por la puerta, se cierra ----- */
 let busy=false,G0=null;
 function check(){if(busy)return;busy=true;try{
   const v=document.getElementById("view");if(!v)return;document.body.classList.toggle("ens-closed",closed());
   const inG=typeof CURRENT!=="undefined"&&GATED.includes(CURRENT);
-  if(inG&&closed()){G0("inicio");setTimeout(()=>pedir(()=>G0("sermones")),60);return}
+  if(inG&&closed()){const was=CURRENT==="biblioteca"||CURRENT==="nuevas"||CURRENT==="nuevacmp"?"sermones":CURRENT;G0("inicio");setTimeout(()=>pedir(()=>G0(was)),60);return}
   if(inG&&!v.querySelector("#libpage")&&!v.querySelector("#e_titulo"))addLock(v);
+  if(inG&&on()&&unlocked()){const rb=v.querySelector(".rd-bar");if(rb&&!rb.querySelector(".pvlk"))rb.appendChild(cerrarBtn())}
   const bj=document.getElementById("bjbox");if(bj&&closed()&&!bj.previousElementSibling?.classList?.contains("pvbj")){const b=document.createElement("button");b.type="button";b.className="pvbj";b.innerHTML=ic("cand","")+"Ver la enseñanza (pide el código)";b.onclick=()=>pedir(()=>{check()});bj.parentNode.insertBefore(b,bj)}
   if(bj&&!closed()){const ph=bj.previousElementSibling;if(ph&&ph.classList.contains("pvbj"))ph.remove()}}finally{busy=false}}
-function addLock(v){const h=v.querySelector("h1");if(!h||v.querySelector(".pvlk"))return;const b=document.createElement("button");b.type="button";b.className="pvlk"+(on()?" on":"");
+function cerrar(msg){setUnl(false);const g=typeof CURRENT!=="undefined"&&GATED.includes(CURRENT);if(g)G0("inicio");document.body.classList.toggle("ens-closed",closed());check();toast(msg||"Enseñanzas cerradas")}
+function cerrarBtn(){const b=document.createElement("button");b.type="button";b.className="pvlk cz";b.innerHTML=ic("cand","")+"Cerrar";b.setAttribute("aria-label","Cerrar Enseñanzas ahora");b.onclick=()=>cerrar();return b}
+function addLock(v){const h=v.querySelector("h1");if(!h||v.querySelector(".pvlk"))return;
+  if(on()&&unlocked())h.parentNode.insertBefore(cerrarBtn(),h);
+  if(CURRENT!=="sermones")return;const b=document.createElement("button");b.type="button";b.className="pvlk"+(on()?" on":"");
   b.innerHTML=ic("cand","")+(on()?"Código":"Poner código");b.setAttribute("aria-label",on()?"Código de Enseñanzas":"Poner código a Enseñanzas");b.onclick=()=>on()?menu():crear();h.parentNode.insertBefore(b,h)}
 /* diapositivas de una enseñanza desde Inicio: también piden el código */
 document.addEventListener("click",e=>{const s=e.target.closest&&e.target.closest("[data-slides]");if(!s||!closed()||(typeof CURRENT!=="undefined"&&GATED.includes(CURRENT)))return;
   e.stopPropagation();e.preventDefault();pedir(()=>{if(typeof openSlides==="function")openSlides(s.dataset.slides)})},true);
 /* al salir de la app más de 2 minutos, también se cierra */
 let hid=0;document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")hid=Date.now();else if(hid&&Date.now()-hid>120000){hid=0;if(unlocked()){setUnl(false);check()}}});
+
+/* 3 minutos sin tocar nada dentro de Enseñanzas = se cierran solas.
+   No se cierra mientras hay una enseñanza abierta para leer o predicar (para que no se cierre en el púlpito). */
+let last=Date.now();["pointerdown","keydown","scroll","touchstart","wheel"].forEach(t=>document.addEventListener(t,()=>{last=Date.now()},{capture:true,passive:true}));
+setInterval(()=>{if(!on()||!unlocked()||document.getElementById("enspin"))return;if(Date.now()-last<INACT)return;
+  const v=document.getElementById("view");const leyendo=v&&(v.querySelector("#libpage")||v.querySelector("#e_titulo"));const enPulpito=document.querySelector(".pu")||document.documentElement.classList.contains("dp-open")||document.getElementById("bjbox");
+  if(enPulpito||(leyendo&&typeof CURRENT!=="undefined"&&GATED.includes(CURRENT)))return;last=Date.now();cerrar("Enseñanzas cerradas por inactividad")},10000);
 
 function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")return setTimeout(install,200);
   G0=go;go=function(id){const gated=GATED.includes(id);
