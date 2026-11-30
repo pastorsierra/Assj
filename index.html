@@ -3741,114 +3741,179 @@ function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")retur
 setTimeout(install,0);
 })();
 
-/* ---------- Enseñanzas protegidas y «Mostrar solo esta» (nov 2026) ----------
-   Si el pastor lo activa en Ajustes, entrar a Enseñanzas pide la contraseña de la app o Face ID.
-   Queda abierto en esta sesión hasta que toque «Cerrar con llave» o salga de la app más de 2 minutos.
-   «Mostrar solo esta»: deja ver una sola enseñanza a otra persona; todo lo demás de Enseñanzas queda cerrado.
-   Usa la misma contraseña y Face ID del bloqueo (lock.js). Claves: tp_ensprot (se sincroniza) y, en la sesión,
-   tp_ens_unl y tp_ens_guest (sessionStorage, no se sincronizan). */
+/* ---------- Enseñanzas privadas con código y enseñanzas de muestra (nov 2026) ----------
+   Si el pastor crea un código en Ajustes, al tocar «Enseñanzas» la app pide ese código (o Face ID, si está activado
+   en el bloqueo de la app). Mientras estén cerradas no se ven títulos ni cantidades en ninguna parte:
+   Inicio (próxima predicación, fijadas, recientes, pendientes), el panel «En sus enseñanzas» de la Biblia,
+   el buscador, el calendario, las series ni el banco.
+   «Enseñanzas de muestra»: las que el pastor marque con el botón del ojo se pueden ver sin código desde la
+   ventana del código («Ver enseñanzas de muestra»), sin editar, sin notas y sin pasar a las demás.
+   Claves: tp_enspin {s,h,it,n} (resumen PBKDF2, nunca el código), tp_ensmodo ("cada"|"sesion"),
+   tp_muestras [refs "L<i>"/"S<id>"]. En la sesión: tp_ens_unl (sessionStorage). */
 (function(){
-const PK="tp_ensprot";
 const ss={get(k){try{return sessionStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,String(v))}catch(_){}}};
-const on=()=>{const c=ls.get(PK,null);return !!(c&&c.on)&&typeof lockCfg==="function"&&!!lockCfg()};
-const unlocked=()=>{const t=+ss.get("tp_ens_unl")||0;return t>0};
-const guest=()=>ss.get("tp_ens_guest")||"";
-const GATED=["sermones","nuevas","nuevacmp"];
+const pinCfg=()=>{const c=ls.get("tp_enspin",null);return c&&c.h?c:null};
+const on=()=>!!pinCfg();
+const modo=()=>ls.get("tp_ensmodo","cada")==="sesion"?"sesion":"cada";
+const unlocked=()=>!!ss.get("tp_ens_unl");
+const setUnl=v=>ss.set("tp_ens_unl",v?Date.now():null);
+const closed=()=>on()&&!unlocked();
+const muestras=()=>{const l=ls.get("tp_muestras",[]);return Array.isArray(l)?l:[]};
+const GATED=["sermones","biblioteca","armar","armarnuevo","nuevas","nuevacmp","calendario","series","banco"];
+let MUESTRA=false;
+const B64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
+const UB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pinHash(pin,salt,it){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode("ens:"+pin),"PBKDF2",false,["deriveBits"]);
+  return B64(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},k,256))}
+async function pinSet(pin){const salt=crypto.getRandomValues(new Uint8Array(16));const it=150000;ls.set("tp_enspin",{s:B64(salt),h:await pinHash(pin,salt,it),it,n:pin.length,upd:Date.now()})}
+async function pinOk(pin){const c=pinCfg();if(!c)return true;return (await pinHash(pin,UB64(c.s),c.it))===c.h}
+const hasBio=()=>{try{const c=typeof lockCfg==="function"&&lockCfg();return !!(c&&c.cred)}catch(_){return false}};
 const escP=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const ICL='<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>';
-const ICE='<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
-const ICF='<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M9 9v1.5M15 9v1.5M12 9v4l-1 1M9.5 16.5c1.4 1 3.6 1 5 0"/>';
-const ico=(p,c)=>`<svg class="${c||"pvi"}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ICO={cand:'<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>',ojo:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  face:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M9 9v1.5M15 9v1.5M12 9v4l-1 1M9.5 16.5c1.4 1 3.6 1 5 0"/>',
+  borrar:'<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/>',atras:'<path d="m15 5-7 7 7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'};
+const ic=(k,c)=>`<svg class="${c||"pvi"}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 
 const st=document.createElement("style");st.textContent=`
-body.ens-locked #view>*:not(#ensgate){display:none!important}
-body.ens-closed #hlpend{display:none!important}
-body.ens-locked #hlbar,body.ens-locked .hlmemo,body.ens-locked #actionbar{display:none!important}
-#ensgate{display:flex;justify-content:center;padding:48px 16px 80px}
-#ensgate .eg{width:min(420px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
-#ensgate .eg-ic{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--azul,#1D3557);color:#E3C77E;box-shadow:0 0 0 6px var(--oro-soft,#F5EEDD)}
-#ensgate .eg-ic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#ensgate h1{margin:6px 0 0;font-size:30px}
-#ensgate p{margin:0;color:var(--muted,#69707C);font-size:15.5px;line-height:1.5}
-#ensgate .eg-row{display:flex;gap:8px;width:100%}
-#ensgate input{flex:1;min-height:48px;font-size:17px;padding:10px 14px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:var(--ink,#1B2230)}
-#ensgate .btn{min-height:48px;border-radius:12px}
-#ensgate .eg-bio{width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
-#ensgate .eg-bio svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#ensgate .eg-err{min-height:20px;color:#9A3B2E;font-size:14px}
-#ensgate .eg-g{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--oro-soft,#F5EEDD);color:#6A5320;font-size:14px;line-height:1.45;text-align:left;width:100%;box-sizing:border-box}
-.ensbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:9px 12px 9px 14px;border-radius:12px;background:var(--oro-soft,#F5EEDD);color:#5E4A1C;font-size:14px;font-family:var(--f-ui,-apple-system,system-ui,sans-serif)}
-.ensbar svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.ensbar span{flex:1;line-height:1.35}.ensbar b{font-weight:700}
-.ensbar button{flex:none;height:34px;padding:0 14px;border:0;border-radius:9px;background:var(--azul,#1D3557);color:#fff;font:600 13.5px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer}
-.ensbar.g{background:var(--azul,#1D3557);color:#F3EEE2}.ensbar.g button{background:#E3C77E;color:#1D3557}
-body.ens-guest #lsave,body.ens-guest #lprep,body.ens-guest [data-px="#lsave"],body.ens-guest .predbox,body.ens-guest .vnnote,body.ens-guest .rd-side .predbox,body.ens-guest #lback,body.ens-guest [data-rel],body.ens-guest [data-sermon],body.ens-guest [data-fav]{display:none!important}
-body.ens-guest .libread .section-head:has(+ .grid2 [data-rel]){display:none}
-body.ens-guest mark.hlm{background:none!important;cursor:auto}body.ens-guest .hlpin{display:none!important}
-.pvbtn{display:inline-flex;align-items:center;gap:6px}.pvbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#enspin{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,22,40,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .18s}
+#enspin.on{opacity:1}
+#enspin .pc{width:min(340px,100%);padding:26px 22px 18px;border-radius:24px;background:var(--surface,#fff);color:var(--ink,#1B2230);box-shadow:0 30px 70px rgba(10,20,40,.35);text-align:center;transform:translateY(10px) scale(.98);transition:transform .22s cubic-bezier(.3,1.3,.5,1);font-family:var(--f-ui,-apple-system,system-ui,sans-serif)}
+#enspin.on .pc{transform:none}
+#enspin .pi{width:52px;height:52px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--azul,#1D3557);color:#E3C77E}
+#enspin .pi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#enspin h2{margin:0;font-family:var(--f-title,Georgia,serif);font-size:25px;font-weight:600}
+#enspin .ps{margin:4px 0 16px;color:var(--muted,#69707C);font-size:14px}
+#enspin .dots{display:flex;justify-content:center;gap:14px;height:16px;margin-bottom:20px}
+#enspin .dots i{width:13px;height:13px;border-radius:50%;border:1.6px solid var(--azul,#1D3557);transition:background .12s}
+#enspin .dots i.f{background:var(--azul,#1D3557)}
+#enspin .dots.err{animation:pvsh .42s}
+@keyframes pvsh{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#enspin .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center}
+#enspin .kp button{width:68px;height:68px;border-radius:50%;border:0;background:var(--sunk,#F0EEE8);color:var(--ink,#1B2230);font:500 27px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+#enspin .kp button:active{background:var(--line,#E2DFD7)}
+#enspin .kp button.fn{background:transparent;color:var(--azul,#1D3557)}
+#enspin .kp button.fn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#enspin .kp button.vac{visibility:hidden}
+#enspin .pf{display:flex;flex-direction:column;align-items:stretch;margin-top:16px;gap:4px}
+#enspin .pf button{border:0;background:transparent;color:var(--azul,#1D3557);font:600 14.5px var(--f-ui,-apple-system,system-ui,sans-serif);padding:10px 6px;cursor:pointer}
+#enspin .pf .mu{order:-1;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;background:var(--oro-soft,#F5EEDD);color:#6A5320}
+#enspin .pf .mu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+#enspin .perr{min-height:18px;margin:-10px 0 8px;color:#9A3B2E;font-size:13px}
+body.ens-closed .section-head:has(+ #recent),body.ens-closed .section-head:has(+ #favs),body.ens-closed #homeq,body.ens-closed #hero,body.ens-closed #favs,body.ens-closed #recent,body.ens-closed #hlpend,body.ens-closed #refpanel,body.ens-closed #bjbox,body.ens-closed .jsi[data-act^="ens:"]{display:none!important}
+body.ens-closed .chapter .vs.cited sup{color:inherit!important}body.ens-closed .chapter .vs.cited sup::after{content:none!important}
+body.ens-guest #lsave,body.ens-guest #lprep,body.ens-guest [data-px="#lsave"],body.ens-guest .predbox,body.ens-guest .vnnote,body.ens-guest #lback,body.ens-guest [data-rel],body.ens-guest [data-sermon],body.ens-guest [data-fav],body.ens-guest [data-pvm],body.ens-guest #ldl,body.ens-guest #lcopy,body.ens-guest [data-rd="share"]{display:none!important}
+body.ens-guest .libread .section-head:has(+ .grid2 [data-rel]),body.ens-guest .libread .notice{display:none!important}
+body.ens-guest mark.hlm{background:none!important}body.ens-guest .hlpin{display:none!important}
+.pvback{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border:0;border-radius:10px;background:var(--sunk,#F0EEE8);color:var(--azul,#1D3557);font:600 14px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer}
+.pvback svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn[data-pvm].on{color:var(--oro,#8C6D2E)}
+#muestras .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:16px}
+#muestras .mcard{display:block;text-align:left;padding:16px 18px;border-radius:14px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit;cursor:pointer;font:inherit}
+#muestras .mcard b{display:block;font:600 19px/1.3 var(--f-title,Georgia,serif);color:var(--azul,#1D3557)}
+#muestras .mcard span{display:block;margin-top:4px;font-size:13.5px;color:var(--muted,#69707C)}
+#pvset .prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#pvset input[type=password]{max-width:200px;letter-spacing:.3em}
+#pvset .mrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line,#E2DFD7)}
+#pvset .mrow span{flex:1}
 `;document.head.appendChild(st);
 
-/* ¿qué enseñanza se está viendo? */
+/* ----- ventana del código ----- */
+function askPin(ok,opt={}){const old=document.getElementById("enspin");if(old)old.remove();const c=pinCfg();if(!c)return ok();
+  const n=c.n||4;let val="";const m=document.createElement("div");m.id="enspin";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Código de Enseñanzas");
+  const showM=!opt.noMuestra&&muestras().length>0;
+  m.innerHTML=`<div class="pc"><div class="pi">${ic("cand")}</div><h2>${escP(opt.title||"Enseñanzas")}</h2><p class="ps">${escP(opt.sub||"Escriba su código")}</p>
+   <div class="dots" aria-hidden="true">${"<i></i>".repeat(n)}</div><div class="perr" role="alert"></div>
+   <div class="kp">${[1,2,3,4,5,6,7,8,9].map(d=>`<button type="button" data-k="${d}">${d}</button>`).join("")}${hasBio()?`<button type="button" class="fn" data-f="bio" aria-label="Usar Face ID">${ic("face")}</button>`:`<button type="button" class="vac" tabindex="-1" aria-hidden="true"></button>`}<button type="button" data-k="0">0</button><button type="button" class="fn" data-f="del" aria-label="Borrar">${ic("borrar")}</button></div>
+   <div class="pf"><button type="button" data-f="no">Cancelar</button>${showM?`<button type="button" class="mu" data-f="mu">${ic("ojo")}Ver enseñanzas de muestra</button>`:""}</div></div>`;
+  document.body.appendChild(m);requestAnimationFrame(()=>m.classList.add("on"));
+  const dots=[...m.querySelectorAll(".dots i")];const draw=()=>dots.forEach((d,i)=>d.classList.toggle("f",i<val.length));
+  const close=()=>{m.classList.remove("on");setTimeout(()=>m.remove(),180);document.removeEventListener("keydown",kd,true)};
+  const done=()=>{close();ok()};
+  const tryIt=async()=>{if(await pinOk(val))return done();const d=m.querySelector(".dots");d.classList.remove("err");void d.offsetWidth;d.classList.add("err");m.querySelector(".perr").textContent="Código incorrecto";val="";setTimeout(draw,250)};
+  const key=k=>{if(val.length>=n)return;val+=k;draw();m.querySelector(".perr").textContent="";if(val.length===n)setTimeout(tryIt,120)};
+  m.addEventListener("click",async e=>{if(e.target===m){close();opt.cancel&&opt.cancel();return}const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.k!=null)return key(b.dataset.k);
+    if(b.dataset.f==="del"){val=val.slice(0,-1);draw();return}
+    if(b.dataset.f==="no"){close();opt.cancel&&opt.cancel();return}
+    if(b.dataset.f==="mu"){close();verMuestras();return}
+    if(b.dataset.f==="bio"){const r=await bioUnlock();if(r)done();else m.querySelector(".perr").textContent="No se pudo con Face ID"}});
+  const kd=e=>{if(!document.getElementById("enspin"))return;if(/^\d$/.test(e.key)){e.preventDefault();key(e.key)}else if(e.key==="Backspace"){val=val.slice(0,-1);draw()}else if(e.key==="Escape"){close();opt.cancel&&opt.cancel()}};
+  document.addEventListener("keydown",kd,true)}
+
+/* ----- enseñanzas de muestra ----- */
+function refInfo(r){try{return calRefInfo(r)}catch(_){return null}}
+function verMuestras(){MUESTRA=true;setUnl(false);document.body.classList.add("ens-guest");
+  const v=document.getElementById("view");if(!v)return;CURRENT="sermones";try{renderNav()}catch(_){}window.scrollTo({top:0});v.onclick=null;
+  const L=muestras().map(r=>[r,refInfo(r)]).filter(x=>x[1]);
+  v.innerHTML=`<section id="muestras"><p class="label" style="margin:0 0 4px">Enseñanzas</p><h1>Enseñanzas de muestra</h1><p class="lede">Escogidas por el pastor para compartir.</p>
+   <div class="mlist">${L.map(([r,i])=>`<button type="button" class="mcard" data-mo="${escP(r)}"><b>${escP(i.t)}</b><span>${escP(i.r||"")}</span></button>`).join("")||`<p class="muted">No hay enseñanzas de muestra.</p>`}</div></section>`;
+  check()}
+function abrirMuestra(r){if(!muestras().includes(r))return;MUESTRA=true;
+  if(r[0]==="L"){LSTATE.item=+r.slice(1);G0("biblioteca")}else G0("sermones",{open:r.slice(1)});setTimeout(check,0)}
+function salirMuestra(){MUESTRA=false;document.body.classList.remove("ens-guest");const b=document.getElementById("pvback");if(b)b.remove()}
+
+/* ¿qué enseñanza está abierta? */
 function curRef(){if(document.querySelector("#view #libpage")&&typeof LSTATE!=="undefined"&&LSTATE.item!=null)return"L"+LSTATE.item;
   if(document.querySelector("#view #e_titulo")&&typeof OPEN!=="undefined"&&OPEN&&OPEN.id)return"S"+OPEN.id;return""}
-function refTitle(r){try{const i=calRefInfo(r);return i?i.t:""}catch(_){return""}}
 
+/* ----- revisión continua: nada se ve si está cerrado ----- */
 let busy=false;
 function check(){if(busy)return;busy=true;try{
-  const body=document.body,v=document.getElementById("view");if(!v)return;
-  const inEns=typeof CURRENT!=="undefined"&&GATED.includes(CURRENT);
-  const g=guest();
-  body.classList.toggle("ens-guest",!!g&&inEns&&curRef()===g);
-  let need=false;
-  if(inEns&&on()){if(g)need=curRef()!==g;else need=!unlocked()}
-  body.classList.toggle("ens-locked",need);
-  body.classList.toggle("ens-closed",on()&&(!unlocked()||!!g));
-  const gate=document.getElementById("ensgate");
-  if(need&&!gate)drawGate(v);else if(!need&&gate)gate.remove();
-  if(!need&&inEns)bars(v)}finally{busy=false}}
-function bars(v){const old=v.querySelector(".ensbar");const g=guest();const r=curRef();
-  let html="";
-  if(g&&r===g)html=`<div class="ensbar g">${ico(ICE)}<span><b>Modo visita.</b> Solo se puede ver esta enseñanza.</span><button type="button" data-pv="fin">Terminar</button></div>`;
-  else if(on()&&unlocked())html=`<div class="ensbar">${ico(ICL)}<span>Sus enseñanzas están abiertas en este equipo.${r?" Para enseñarle solo esta a otra persona, toque «Mostrar solo esta».":""}</span>${r?`<button type="button" data-pv="solo">${"Mostrar solo esta"}</button>`:""}<button type="button" data-pv="cerrar">Cerrar con llave</button></div>`;
-  const sig=html.length+"|"+g+"|"+r;if(old&&old.dataset.sig===sig)return;if(old)old.remove();if(!html)return;
-  const t=document.createElement("div");t.innerHTML=html;const el=t.firstElementChild;el.dataset.sig=sig;
-  const host=v.querySelector(".rd-grid")||v.querySelector("#e_titulo")?.closest(".card,section,div")||null;
-  if(host&&host.parentNode)host.parentNode.insertBefore(el,host);else v.insertBefore(el,v.firstElementChild)}
-function drawGate(v){const c=lockCfg()||{};const g=guest();const el=document.createElement("div");el.id="ensgate";
-  el.innerHTML=`<div class="eg"><div class="eg-ic">${ico(ICL)}</div><h1>${g?"Solo una enseñanza":"Enseñanzas protegidas"}</h1>
-   <p>${g?`Ahora solo se puede ver «${escP(refTitle(g))}». Para ver las demás, hace falta la contraseña del pastor.`:"Para ver las enseñanzas, escriba la contraseña de la app o use Face ID."}</p>
-   ${c.cred?`<button type="button" class="btn primary eg-bio" data-pv="bio">${ico(ICF)}Usar Face ID</button>`:""}
-   <form class="eg-row" autocomplete="off"><input type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password"><button class="btn${c.cred?"":" primary"}">Abrir</button></form>
-   <div class="eg-err" role="alert"></div>
-   ${g?`<button type="button" class="btn ghost" data-pv="volver">Volver a «${escP(refTitle(g))}»</button>`:""}</div>`;
-  v.appendChild(el);
-  el.querySelector("form").onsubmit=async e=>{e.preventDefault();const i=el.querySelector("input");const ok=await lockCheck(i.value);if(ok)return abrir();i.value="";el.querySelector(".eg-err").textContent="La contraseña no coincide."};
-  if(c.cred&&!g)setTimeout(()=>{if(document.getElementById("ensgate")===el&&document.visibilityState==="visible")bio()},350)}
-async function bio(){const ok=await bioUnlock();if(ok)abrir();else{const e=document.querySelector("#ensgate .eg-err");if(e)e.textContent="No se pudo con Face ID. Escriba la contraseña."}}
-function abrir(){ss.set("tp_ens_unl",Date.now());ss.set("tp_ens_guest",null);document.body.classList.remove("ens-guest");const gt=document.getElementById("ensgate");if(gt)gt.remove();check();toast("Enseñanzas abiertas")}
-function cerrar(){ss.set("tp_ens_unl",null);check();toast("Enseñanzas cerradas con llave")}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pv]");if(!b)return;const a=b.dataset.pv;
-  if(a==="bio")return bio();
-  if(a==="cerrar"){if(typeof OPEN!=="undefined"&&OPEN&&typeof flushSave==="function")try{flushSave()}catch(_){}cerrar();return}
-  if(a==="solo"){const r=curRef();if(!r)return;ss.set("tp_ens_guest",r);ss.set("tp_ens_unl",null);check();window.scrollTo({top:0});toast("Modo visita: solo esta enseñanza");return}
-  if(a==="fin"){ss.set("tp_ens_guest",null);ss.set("tp_ens_unl",null);if(typeof go==="function")go("inicio");else check();toast("Enseñanzas cerradas con llave");return}
-  if(a==="volver"){const g=guest();const i=g&&calRefInfo(g);if(i&&i.open)i.open()}});
-/* al salir de la app más de 2 minutos, se vuelven a cerrar */
-let hid=0;document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")hid=Date.now();else if(hid&&Date.now()-hid>120000){hid=0;if(unlocked()){ss.set("tp_ens_unl",null);check()}}});
+  const b=document.body,v=document.getElementById("view");if(!v)return;
+  b.classList.toggle("ens-closed",closed());
+  const inG=typeof CURRENT!=="undefined"&&GATED.includes(CURRENT);
+  if(MUESTRA){b.classList.add("ens-guest");const r=curRef();const enLista=!!v.querySelector("#muestras");
+    if(!inG){salirMuestra()}
+    else if(!enLista&&!(r&&muestras().includes(r))){verMuestras()}
+    else if(r){addBack(v)}}
+  else{b.classList.remove("ens-guest");if(inG&&closed()){G0("inicio");setTimeout(()=>askPin(()=>{setUnl(true);G0("sermones")}),50)}}
+  if(closed()){limpiarBuscar(v);const sug=document.getElementById("jsug");if(sug)limpiarSug(sug)}
+  if(!closed()&&!MUESTRA&&on())addOjo(v)}finally{busy=false}}
+function addBack(v){if(v.querySelector("#pvback"))return;const bar=v.querySelector(".rd-bar");const btn=document.createElement("button");btn.type="button";btn.id="pvback";btn.className="pvback";btn.innerHTML=ic("atras","")+"Muestras";btn.onclick=()=>verMuestras();
+  if(bar)bar.insertBefore(btn,bar.firstChild);else v.insertBefore(btn,v.firstChild)}
+function addOjo(v){const bar=v.querySelector(".rd-bar");const r=curRef();if(!bar||!r||bar.querySelector("[data-pvm]"))return;const inM=muestras().includes(r);
+  const b=document.createElement("button");b.type="button";b.className="ibtn"+(inM?" on":"");b.dataset.pvm=r;b.setAttribute("aria-pressed",inM);b.setAttribute("aria-label","Enseñanza de muestra");b.title="Enseñanza de muestra";b.innerHTML=ic("ojo","ico");
+  const fav=bar.querySelector("[data-fav]");if(fav)bar.insertBefore(b,fav);else bar.appendChild(b)}
+function limpiarSug(box){box.querySelectorAll(".jsh").forEach(h=>{const n=h.nextElementSibling;if(n&&n.matches('.jsi[data-act^="ens:"]'))h.remove()});box.querySelectorAll('.jsi[data-act^="ens:"]').forEach(x=>x.remove())}
+function limpiarBuscar(v){v.querySelectorAll(".refrow[data-li],.refrow[data-sm],.refrow[data-ser]").forEach(x=>{const l=x.closest(".reflist");if(!l)return x.remove();const h=l.previousElementSibling;if(h&&h.classList.contains("section-head"))h.remove();l.remove()})}
 
-/* Ajustes: dentro de «Seguridad de la app» */
-function ajustesHTML(){const c=ls.get(PK,null)||{};const hasLock=typeof lockCfg==="function"&&!!lockCfg();
-  return `<div class="card" style="display:grid;gap:10px;margin-top:12px" id="pvcard"><b style="font-size:16px">Enseñanzas protegidas</b>
-   <p class="muted" style="margin:0">Si le muestra la app a otra persona, no podrá abrir sus enseñanzas sin su contraseña o Face ID. Para enseñarle solo una, ábrala y toque «Mostrar solo esta».</p>
-   ${hasLock?`<label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="pvon" ${c.on?"checked":""} style="width:22px;height:22px"> <span>Pedir la contraseña para entrar a Enseñanzas</span></label>`:`<p class="muted" style="margin:0;font-size:14px"><b>Primero cree la contraseña de la app</b> aquí arriba. Se usa la misma contraseña y el mismo Face ID.</p>`}</div>`}
+document.addEventListener("click",e=>{const o=e.target.closest&&e.target.closest("[data-mo]");if(o){abrirMuestra(o.dataset.mo);return}
+  const m=e.target.closest&&e.target.closest("[data-pvm]");if(m){const r=m.dataset.pvm;let l=muestras();const inM=l.includes(r);l=inM?l.filter(x=>x!==r):[r,...l];ls.set("tp_muestras",l);
+    m.classList.toggle("on",!inM);m.setAttribute("aria-pressed",!inM);toast(inM?"Ya no es de muestra":"Agregada a las enseñanzas de muestra")}});
+/* al salir de la app más de 2 minutos se vuelven a cerrar */
+let hid=0;document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")hid=Date.now();else if(hid&&Date.now()-hid>120000){hid=0;if(unlocked()){setUnl(false);check()}}});
+
+/* ----- Ajustes: dentro de «Seguridad de la app» ----- */
+function ajustesHTML(){const c=pinCfg();const L=muestras().map(r=>[r,refInfo(r)]).filter(x=>x[1]);
+  return `<div class="card" style="display:grid;gap:10px;margin-top:12px" id="pvset"><b style="font-size:16px">Enseñanzas privadas</b>
+   <p class="muted" style="margin:0">Con un código, al tocar «Enseñanzas» la app lo pide. Mientras estén cerradas no se ven sus títulos ni cuántas tiene en ninguna parte de la app.</p>
+   ${c?`<div class="prow"><label for="pvmodo" style="font-weight:600">Pedir el código</label><select id="pvmodo"><option value="cada" ${modo()==="cada"?"selected":""}>Cada vez que entre a Enseñanzas</option><option value="sesion" ${modo()==="sesion"?"selected":""}>Una vez cada vez que abra la app</option></select></div>
+     <div class="prow"><button class="btn" id="pvchg">Cambiar código</button><button class="btn" id="pvdel">Quitar código</button></div>`
+   :`<div class="prow"><input type="password" id="pvn1" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Código (4 a 6 números)" autocomplete="off"><input type="password" id="pvn2" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Repítalo" autocomplete="off"><button class="btn primary" id="pvset1">Crear código</button></div>`}
+   <p id="pvmsg" class="muted" style="margin:0;font-size:14px"></p>
+   <div><b style="font-size:15px">Enseñanzas de muestra</b><p class="muted" style="margin:4px 0 6px;font-size:14px">Para enseñarle una a otra persona sin abrir las demás. Márquela con el ojo ${ic("ojo","ico")} en la barra de la enseñanza. En la ventana del código aparecerá «Ver enseñanzas de muestra».</p>
+   ${L.length?L.map(([r,i])=>`<div class="mrow"><span>${escP(i.t)}</span><button class="btn small ghost" data-pvq="${escP(r)}">Quitar</button></div>`).join(""):`<p class="muted" style="margin:0;font-size:14px">Todavía no ha marcado ninguna.</p>`}</div></div>`}
+function wireAjustes(){const m=t=>{const e=document.getElementById("pvmsg");if(e)e.textContent=t};const again=()=>{if(typeof viewAjustes==="function")viewAjustes(document.getElementById("view"))};
+  const s1=document.getElementById("pvset1");if(s1)s1.onclick=async()=>{const a=document.getElementById("pvn1").value.trim(),b=document.getElementById("pvn2").value.trim();
+    if(!/^\d{4,6}$/.test(a))return m("Use de 4 a 6 números.");if(a!==b)return m("Los dos códigos no coinciden.");await pinSet(a);setUnl(true);toast("Código creado. Sus enseñanzas quedan privadas.");again()};
+  const md=document.getElementById("pvmodo");if(md)md.onchange=()=>{ls.set("tp_ensmodo",md.value);toast("Guardado")};
+  const ch=document.getElementById("pvchg");if(ch)ch.onclick=()=>askPin(()=>{setTimeout(()=>{const nw=prompt("Nuevo código (4 a 6 números):")||"";if(!/^\d{4,6}$/.test(nw.trim()))return m("Use de 4 a 6 números.");
+    const r2=prompt("Repita el nuevo código:")||"";if(r2.trim()!==nw.trim())return m("Los dos códigos no coinciden.");pinSet(nw.trim()).then(()=>{toast("Código cambiado");again()})},250)},{title:"Código actual",sub:"Escriba el código que usa ahora",noMuestra:true});
+  const dl=document.getElementById("pvdel");if(dl)dl.onclick=()=>askPin(()=>{ls.set("tp_enspin",null);setUnl(false);toast("Código quitado");again()},{title:"Quitar código",sub:"Escriba su código para quitarlo",noMuestra:true});
+  document.querySelectorAll("[data-pvq]").forEach(b=>b.onclick=()=>{ls.set("tp_muestras",muestras().filter(x=>x!==b.dataset.pvq));again()})}
+
+let G0=null;
 function install(){if(typeof go!=="function"||typeof CURRENT==="undefined"||typeof lockSection!=="function")return setTimeout(install,200);
   const ls0=lockSection;lockSection=function(){return ls0.apply(this,arguments)+ajustesHTML()};
-  const lw0=lockWire;lockWire=function(v){lw0.apply(this,arguments);const cb=document.getElementById("pvon");if(cb)cb.onchange=async()=>{
-    if(!cb.checked){const pw=prompt("Contraseña de la app para quitar la protección de Enseñanzas:")||"";if(!(await lockCheck(pw))){cb.checked=true;toast("La contraseña no coincide");return}}
-    ls.set(PK,{on:cb.checked,upd:Date.now()});if(cb.checked)ss.set("tp_ens_unl",Date.now());toast(cb.checked?"Enseñanzas protegidas":"Protección de Enseñanzas quitada")}};
-  const g0=go;go=function(){const r=g0.apply(this,arguments);setTimeout(check,0);return r};
-  const v=document.getElementById("view");if(v)new MutationObserver(()=>{if(!busy)check()}).observe(v,{childList:true,subtree:false});
-  setInterval(check,1500);check()}
+  const lw0=lockWire;lockWire=function(v){lw0.apply(this,arguments);wireAjustes()};
+  G0=go;go=function(id,opts){const gated=GATED.includes(id);
+    if(gated&&on()&&!unlocked()){const args=arguments;askPin(()=>{setUnl(true);salirMuestra();G0.apply(this,args);setTimeout(check,0)});return}
+    if(!gated){salirMuestra();if(on()&&modo()==="cada"&&unlocked())setUnl(false)}
+    else if(MUESTRA)salirMuestra();
+    const r=G0.apply(this,arguments);setTimeout(check,0);return r};
+  const v=document.getElementById("view");if(v)new MutationObserver(()=>{if(!busy)check()}).observe(v,{childList:true,subtree:true});
+  const js=document.getElementById("jumpform");if(js)new MutationObserver(()=>{if(closed()){const s=document.getElementById("jsug");if(s)limpiarSug(s)}}).observe(js,{childList:true,subtree:true});
+  check()}
 setTimeout(install,0);
 })();
 
