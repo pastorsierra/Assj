@@ -3471,16 +3471,17 @@ mark.hlm.flash{animation:hlflash 1.4s ease 2}
 .hlpin{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 2px 0 3px;padding:0;vertical-align:.18em;border:0;border-radius:4px;background:#FCEBA6;color:#7A5E14;box-shadow:0 1px 2px rgba(80,60,0,.25),inset 0 -2px 0 rgba(0,0,0,.05);transform:rotate(-5deg);cursor:pointer;line-height:1}
 .hlpin svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hlpin.p{background:#F8D9A0;color:#8A4B0C}.hlpin.p.ven{background:#F4C2B5;color:#8E2E1F}.hlpin.p.ok{background:#CDE8D9;color:#1F6B57}
-#hlbar{position:absolute;z-index:120;display:flex;align-items:center;gap:4px;padding:6px;border-radius:16px;background:#1B2230;color:#fff;box-shadow:0 12px 32px rgba(15,20,30,.28),0 2px 6px rgba(15,20,30,.18);opacity:0;transform:translateY(-4px) scale(.97);transition:opacity .16s,transform .16s;pointer-events:none;-webkit-user-select:none;user-select:none;font:600 14px/1 var(--f-ui,-apple-system,system-ui,sans-serif)}
-#hlbar.on{opacity:1;transform:none;pointer-events:auto}
-#hlbar:before{content:"";position:absolute;top:-6px;left:var(--ax,40px);border:6px solid transparent;border-top:0;border-bottom-color:#1B2230}
+#hlbar{position:fixed;z-index:130;left:50%;bottom:var(--hlb,22px);display:flex;align-items:center;gap:4px;padding:7px;border-radius:18px;background:#1B2230;color:#fff;box-shadow:0 14px 36px rgba(15,20,30,.32),0 2px 6px rgba(15,20,30,.18);opacity:0;transform:translate(-50%,14px);transition:opacity .18s,transform .22s cubic-bezier(.3,1.3,.5,1);pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:600 14px/1 var(--f-ui,-apple-system,system-ui,sans-serif)}
+#hlbar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#hlbar .hl-lbl{padding:0 8px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#E3C77E}
+
 #hlbar .hd{width:30px;height:30px;border-radius:50%;border:0;padding:0;background:rgb(var(--hlc));box-shadow:inset 0 0 0 2px rgba(255,255,255,.85);cursor:pointer}
 #hlbar .hd:active{transform:scale(.9)}
 #hlbar .hs{width:1px;height:26px;background:rgba(255,255,255,.2);margin:0 4px}
 #hlbar .hb{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;cursor:pointer}
 #hlbar .hb:active{background:rgba(255,255,255,.12)}
 #hlbar .hli{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:560px){#hlbar{gap:2px;padding:5px;max-width:calc(100vw - 20px)}#hlbar .hd{width:28px;height:28px}#hlbar .hb{padding:0 8px;font-size:0;gap:0}#hlbar .hb .hli{width:20px;height:20px}#hlbar .hs{margin:0 2px}}
+@media (max-width:560px){#hlbar .hl-lbl{display:none}#hlbar{gap:2px;padding:5px;max-width:calc(100vw - 20px)}#hlbar .hd{width:28px;height:28px}#hlbar .hb{padding:0 8px;font-size:0;gap:0}#hlbar .hb .hli{width:20px;height:20px}#hlbar .hs{margin:0 2px}}
 .hlmemo,.hlmemo *{box-sizing:border-box}
 .hlmemo{position:absolute;z-index:121;width:min(380px,calc(100vw - 32px));padding:20px 18px 14px;border-radius:4px 4px 14px 4px;background:#FFF6C9;color:#3A3115;box-shadow:0 22px 44px -10px rgba(70,52,0,.35),0 3px 8px rgba(70,52,0,.12);transform:rotate(-.6deg) scale(.92);transform-origin:var(--ox,30px) 0;opacity:0;transition:transform .26s cubic-bezier(.3,1.35,.5,1),opacity .18s;font-family:var(--f-ui,-apple-system,system-ui,sans-serif)}
 .hlmemo.on{transform:rotate(-.6deg) scale(1);opacity:1}
@@ -3600,12 +3601,12 @@ function hLabel(ctx,range){
 
 /* ----- barra del resaltador ----- */
 let PEND=null,keep=0;const bar=document.createElement("div");bar.id="hlbar";bar.setAttribute("role","toolbar");bar.setAttribute("aria-label","Resaltar");
-bar.innerHTML=Object.entries(HC).map(([k,[n,c]])=>`<button type="button" class="hd" data-c="${k}" style="--hlc:${c}" aria-label="Resaltar en ${n}" title="${n}"></button>`).join("")+
+bar.innerHTML=`<span class="hl-lbl">Resaltar</span>`+Object.entries(HC).map(([k,[n,c]])=>`<button type="button" class="hd" data-c="${k}" style="--hlc:${c}" aria-label="Resaltar en ${n}" title="${n}"></button>`).join("")+
  `<span class="hs"></span><button type="button" class="hb" data-a="nota">${svg("nota")}Nota</button><button type="button" class="hb" data-a="pend">${svg("pend")}Pendiente</button><button type="button" class="hb" data-a="copia">${svg("copia")}Copiar</button>`;
 const hideBar=()=>{bar.classList.remove("on")};
-function showBar(rect){document.body.appendChild(bar);const sx=window.scrollX,sy=window.scrollY;bar.classList.add("on");const bw=bar.offsetWidth,bh=bar.offsetHeight;
-  let x=rect.left+rect.width/2-bw/2;x=Math.max(12,Math.min(x,innerWidth-bw-12));let y=rect.bottom+14;if(y+bh>innerHeight-10)y=rect.top-bh-58;
-  bar.style.left=(x+sx)+"px";bar.style.top=(y+sy)+"px";bar.style.setProperty("--ax",Math.max(14,Math.min(bw-26,rect.left+rect.width/2-x-6))+"px")}
+function bottomOff(){let off=16;const ys=[innerHeight-3];for(const x of [innerWidth/2,40,innerWidth-40])for(const y of ys){let e=document.elementFromPoint(x,y);while(e&&e!==document.body){const cs=getComputedStyle(e);if(cs.position==="fixed"||cs.position==="sticky"){const r=e.getBoundingClientRect();if(r.top>innerHeight*.55&&r.height<innerHeight*.4)off=Math.max(off,innerHeight-r.top+12);break}e=e.parentElement}}
+  document.querySelectorAll(".vozbar,.bib-float,#tabnav,.tabs").forEach(e=>{const r=e.getBoundingClientRect();if(r.height&&r.top>innerHeight*.55)off=Math.max(off,innerHeight-r.top+12)});return off}
+function showBar(rect){if(!bar.isConnected)document.body.appendChild(bar);if(!bar.classList.contains("on"))bar.style.setProperty("--hlb",bottomOff()+"px");bar.classList.add("on");if(typeof hideActionbar==="function")try{hideActionbar()}catch(_){}}
 bar.addEventListener("pointerdown",e=>{e.preventDefault();keep=Date.now()});
 bar.addEventListener("mousedown",e=>e.preventDefault());
 bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!PEND)return;const P=PEND;
@@ -3719,6 +3720,117 @@ window.hlVerTodos=verTodos;
 function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")return setTimeout(install,200);
   const g0=go;go=function(){closeMemo();clearSel();return g0.apply(this,arguments)};
   window.addEventListener("resize",()=>{hideBar()});startObs()}
+setTimeout(install,0);
+})();
+
+/* ---------- Enseñanzas protegidas y «Mostrar solo esta» (nov 2026) ----------
+   Si el pastor lo activa en Ajustes, entrar a Enseñanzas pide la contraseña de la app o Face ID.
+   Queda abierto en esta sesión hasta que toque «Cerrar con llave» o salga de la app más de 2 minutos.
+   «Mostrar solo esta»: deja ver una sola enseñanza a otra persona; todo lo demás de Enseñanzas queda cerrado.
+   Usa la misma contraseña y Face ID del bloqueo (lock.js). Claves: tp_ensprot (se sincroniza) y, en la sesión,
+   tp_ens_unl y tp_ens_guest (sessionStorage, no se sincronizan). */
+(function(){
+const PK="tp_ensprot";
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(_){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,String(v))}catch(_){}}};
+const on=()=>{const c=ls.get(PK,null);return !!(c&&c.on)&&typeof lockCfg==="function"&&!!lockCfg()};
+const unlocked=()=>{const t=+ss.get("tp_ens_unl")||0;return t>0};
+const guest=()=>ss.get("tp_ens_guest")||"";
+const GATED=["sermones","nuevas","nuevacmp"];
+const escP=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ICL='<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>';
+const ICE='<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
+const ICF='<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M9 9v1.5M15 9v1.5M12 9v4l-1 1M9.5 16.5c1.4 1 3.6 1 5 0"/>';
+const ico=(p,c)=>`<svg class="${c||"pvi"}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+
+const st=document.createElement("style");st.textContent=`
+body.ens-locked #view>*:not(#ensgate){display:none!important}
+body.ens-closed #hlpend{display:none!important}
+body.ens-locked #hlbar,body.ens-locked .hlmemo,body.ens-locked #actionbar{display:none!important}
+#ensgate{display:flex;justify-content:center;padding:48px 16px 80px}
+#ensgate .eg{width:min(420px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
+#ensgate .eg-ic{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--azul,#1D3557);color:#E3C77E;box-shadow:0 0 0 6px var(--oro-soft,#F5EEDD)}
+#ensgate .eg-ic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#ensgate h1{margin:6px 0 0;font-size:30px}
+#ensgate p{margin:0;color:var(--muted,#69707C);font-size:15.5px;line-height:1.5}
+#ensgate .eg-row{display:flex;gap:8px;width:100%}
+#ensgate input{flex:1;min-height:48px;font-size:17px;padding:10px 14px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:var(--ink,#1B2230)}
+#ensgate .btn{min-height:48px;border-radius:12px}
+#ensgate .eg-bio{width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
+#ensgate .eg-bio svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#ensgate .eg-err{min-height:20px;color:#9A3B2E;font-size:14px}
+#ensgate .eg-g{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--oro-soft,#F5EEDD);color:#6A5320;font-size:14px;line-height:1.45;text-align:left;width:100%;box-sizing:border-box}
+.ensbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:9px 12px 9px 14px;border-radius:12px;background:var(--oro-soft,#F5EEDD);color:#5E4A1C;font-size:14px;font-family:var(--f-ui,-apple-system,system-ui,sans-serif)}
+.ensbar svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ensbar span{flex:1;line-height:1.35}.ensbar b{font-weight:700}
+.ensbar button{flex:none;height:34px;padding:0 14px;border:0;border-radius:9px;background:var(--azul,#1D3557);color:#fff;font:600 13.5px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer}
+.ensbar.g{background:var(--azul,#1D3557);color:#F3EEE2}.ensbar.g button{background:#E3C77E;color:#1D3557}
+body.ens-guest #lsave,body.ens-guest #lprep,body.ens-guest [data-px="#lsave"],body.ens-guest .predbox,body.ens-guest .vnnote,body.ens-guest .rd-side .predbox,body.ens-guest #lback,body.ens-guest [data-rel],body.ens-guest [data-sermon],body.ens-guest [data-fav]{display:none!important}
+body.ens-guest .libread .section-head:has(+ .grid2 [data-rel]){display:none}
+body.ens-guest mark.hlm{background:none!important;cursor:auto}body.ens-guest .hlpin{display:none!important}
+.pvbtn{display:inline-flex;align-items:center;gap:6px}.pvbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+`;document.head.appendChild(st);
+
+/* ¿qué enseñanza se está viendo? */
+function curRef(){if(document.querySelector("#view #libpage")&&typeof LSTATE!=="undefined"&&LSTATE.item!=null)return"L"+LSTATE.item;
+  if(document.querySelector("#view #e_titulo")&&typeof OPEN!=="undefined"&&OPEN&&OPEN.id)return"S"+OPEN.id;return""}
+function refTitle(r){try{const i=calRefInfo(r);return i?i.t:""}catch(_){return""}}
+
+let busy=false;
+function check(){if(busy)return;busy=true;try{
+  const body=document.body,v=document.getElementById("view");if(!v)return;
+  const inEns=typeof CURRENT!=="undefined"&&GATED.includes(CURRENT);
+  const g=guest();
+  body.classList.toggle("ens-guest",!!g&&inEns&&curRef()===g);
+  let need=false;
+  if(inEns&&on()){if(g)need=curRef()!==g;else need=!unlocked()}
+  body.classList.toggle("ens-locked",need);
+  body.classList.toggle("ens-closed",on()&&(!unlocked()||!!g));
+  const gate=document.getElementById("ensgate");
+  if(need&&!gate)drawGate(v);else if(!need&&gate)gate.remove();
+  if(!need&&inEns)bars(v)}finally{busy=false}}
+function bars(v){const old=v.querySelector(".ensbar");const g=guest();const r=curRef();
+  let html="";
+  if(g&&r===g)html=`<div class="ensbar g">${ico(ICE)}<span><b>Modo visita.</b> Solo se puede ver esta enseñanza.</span><button type="button" data-pv="fin">Terminar</button></div>`;
+  else if(on()&&unlocked())html=`<div class="ensbar">${ico(ICL)}<span>Sus enseñanzas están abiertas en este equipo.${r?" Para enseñarle solo esta a otra persona, toque «Mostrar solo esta».":""}</span>${r?`<button type="button" data-pv="solo">${"Mostrar solo esta"}</button>`:""}<button type="button" data-pv="cerrar">Cerrar con llave</button></div>`;
+  const sig=html.length+"|"+g+"|"+r;if(old&&old.dataset.sig===sig)return;if(old)old.remove();if(!html)return;
+  const t=document.createElement("div");t.innerHTML=html;const el=t.firstElementChild;el.dataset.sig=sig;
+  const host=v.querySelector(".rd-grid")||v.querySelector("#e_titulo")?.closest(".card,section,div")||null;
+  if(host&&host.parentNode)host.parentNode.insertBefore(el,host);else v.insertBefore(el,v.firstElementChild)}
+function drawGate(v){const c=lockCfg()||{};const g=guest();const el=document.createElement("div");el.id="ensgate";
+  el.innerHTML=`<div class="eg"><div class="eg-ic">${ico(ICL)}</div><h1>${g?"Solo una enseñanza":"Enseñanzas protegidas"}</h1>
+   <p>${g?`Ahora solo se puede ver «${escP(refTitle(g))}». Para ver las demás, hace falta la contraseña del pastor.`:"Para ver las enseñanzas, escriba la contraseña de la app o use Face ID."}</p>
+   ${c.cred?`<button type="button" class="btn primary eg-bio" data-pv="bio">${ico(ICF)}Usar Face ID</button>`:""}
+   <form class="eg-row" autocomplete="off"><input type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password"><button class="btn${c.cred?"":" primary"}">Abrir</button></form>
+   <div class="eg-err" role="alert"></div>
+   ${g?`<button type="button" class="btn ghost" data-pv="volver">Volver a «${escP(refTitle(g))}»</button>`:""}</div>`;
+  v.appendChild(el);
+  el.querySelector("form").onsubmit=async e=>{e.preventDefault();const i=el.querySelector("input");const ok=await lockCheck(i.value);if(ok)return abrir();i.value="";el.querySelector(".eg-err").textContent="La contraseña no coincide."};
+  if(c.cred&&!g)setTimeout(()=>{if(document.getElementById("ensgate")===el&&document.visibilityState==="visible")bio()},350)}
+async function bio(){const ok=await bioUnlock();if(ok)abrir();else{const e=document.querySelector("#ensgate .eg-err");if(e)e.textContent="No se pudo con Face ID. Escriba la contraseña."}}
+function abrir(){ss.set("tp_ens_unl",Date.now());ss.set("tp_ens_guest",null);document.body.classList.remove("ens-guest");const gt=document.getElementById("ensgate");if(gt)gt.remove();check();toast("Enseñanzas abiertas")}
+function cerrar(){ss.set("tp_ens_unl",null);check();toast("Enseñanzas cerradas con llave")}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pv]");if(!b)return;const a=b.dataset.pv;
+  if(a==="bio")return bio();
+  if(a==="cerrar"){if(typeof OPEN!=="undefined"&&OPEN&&typeof flushSave==="function")try{flushSave()}catch(_){}cerrar();return}
+  if(a==="solo"){const r=curRef();if(!r)return;ss.set("tp_ens_guest",r);ss.set("tp_ens_unl",null);check();window.scrollTo({top:0});toast("Modo visita: solo esta enseñanza");return}
+  if(a==="fin"){ss.set("tp_ens_guest",null);ss.set("tp_ens_unl",null);if(typeof go==="function")go("inicio");else check();toast("Enseñanzas cerradas con llave");return}
+  if(a==="volver"){const g=guest();const i=g&&calRefInfo(g);if(i&&i.open)i.open()}});
+/* al salir de la app más de 2 minutos, se vuelven a cerrar */
+let hid=0;document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")hid=Date.now();else if(hid&&Date.now()-hid>120000){hid=0;if(unlocked()){ss.set("tp_ens_unl",null);check()}}});
+
+/* Ajustes: dentro de «Seguridad de la app» */
+function ajustesHTML(){const c=ls.get(PK,null)||{};const hasLock=typeof lockCfg==="function"&&!!lockCfg();
+  return `<div class="card" style="display:grid;gap:10px;margin-top:12px" id="pvcard"><b style="font-size:16px">Enseñanzas protegidas</b>
+   <p class="muted" style="margin:0">Si le muestra la app a otra persona, no podrá abrir sus enseñanzas sin su contraseña o Face ID. Para enseñarle solo una, ábrala y toque «Mostrar solo esta».</p>
+   ${hasLock?`<label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="pvon" ${c.on?"checked":""} style="width:22px;height:22px"> <span>Pedir la contraseña para entrar a Enseñanzas</span></label>`:`<p class="muted" style="margin:0;font-size:14px"><b>Primero cree la contraseña de la app</b> aquí arriba. Se usa la misma contraseña y el mismo Face ID.</p>`}</div>`}
+function install(){if(typeof go!=="function"||typeof CURRENT==="undefined"||typeof lockSection!=="function")return setTimeout(install,200);
+  const ls0=lockSection;lockSection=function(){return ls0.apply(this,arguments)+ajustesHTML()};
+  const lw0=lockWire;lockWire=function(v){lw0.apply(this,arguments);const cb=document.getElementById("pvon");if(cb)cb.onchange=async()=>{
+    if(!cb.checked){const pw=prompt("Contraseña de la app para quitar la protección de Enseñanzas:")||"";if(!(await lockCheck(pw))){cb.checked=true;toast("La contraseña no coincide");return}}
+    ls.set(PK,{on:cb.checked,upd:Date.now()});if(cb.checked)ss.set("tp_ens_unl",Date.now());toast(cb.checked?"Enseñanzas protegidas":"Protección de Enseñanzas quitada")}};
+  const g0=go;go=function(){const r=g0.apply(this,arguments);setTimeout(check,0);return r};
+  const v=document.getElementById("view");if(v)new MutationObserver(()=>{if(!busy)check()}).observe(v,{childList:true,subtree:false});
+  setInterval(check,1500);check()}
 setTimeout(install,0);
 })();
 
