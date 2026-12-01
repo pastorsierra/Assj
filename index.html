@@ -4065,7 +4065,7 @@ window.viewResumen=function(v){
      <p class="lede">Un resumen de sus predicaciones, para ver qué ha alimentado a la iglesia y qué ha dejado de lado. Se llena solo cada vez que toca «Predicar», y con lo que anote en «Predicaciones».</p>
      ${years.length>1?`<div class="rs-years">${years.map(y=>`<button type="button" class="chip${y===RY?" on":""}" data-ry="${y}">${y}</button>`).join("")}</div>`:""}
      ${!P.length?`<div class="card"><b>Todavía no hay predicaciones anotadas.</b><p class="muted" style="margin:6px 0 0">Desde ahora, cada vez que toque «Predicar» en una enseñanza, quedará anotada aquí. También puede anotar las de antes en el cuadro «Predicaciones» de cada enseñanza.</p></div>`:`
-     <div class="rs-nums"><div class="rs-num"><b>${Y.length}</b><span>predicaciones en ${RY}</span></div><div class="rs-num"><b>${distinct}</b><span>enseñanzas distintas</span></div><div class="rs-num"><b>${lugares||"—"}</b><span>${lugares===1?"lugar":"lugares"}</span></div></div>
+     <div class="rs-nums"><div class="rs-num"><b>${Y.length}</b><span>${Y.length===1?"predicación":"predicaciones"} en ${RY}</span></div><div class="rs-num"><b>${distinct}</b><span>${distinct===1?"enseñanza":"enseñanzas distintas"}</span></div><div class="rs-num"><b>${lugares||"—"}</b><span>${lugares===1?"lugar":"lugares"}</span></div></div>
      <div class="rs-card"><h2>Por mes</h2><div class="rs-months">${ms.map((n,i)=>`<div title="${MES[i]}: ${n}">${n?`<b>${n}</b>`:""}<i style="height:${n/mmax*86}%"></i><span>${MES[i]}</span></div>`).join("")}</div></div>
      <div class="rs-two">
       <div class="rs-card"><h2>Por tema</h2>${temas.length?bars(temas.slice(0,12),temas[0][1]):'<p class="muted">Sin datos este año.</p>'}
@@ -4076,6 +4076,115 @@ window.viewResumen=function(v){
      <div class="rs-card"><h2>Predicaciones de ${RY}</h2><ul class="rs-list">${Y.map(x=>{const i=I(x.k);return `<li><button type="button" data-rk="${esc(x.k)}"><span class="f">${esc(predShort(x.f))}</span><span class="t"><b>${esc(i.t||"Enseñanza")}</b><small>${esc([i.tema,x.l].filter(Boolean).join(" · "))}</small></span></button></li>`}).join("")||'<li class="muted" style="padding:10px 0">Ninguna en este año.</li>'}</ul></div>`}`;
     v.onclick=e=>{const y=e.target.closest("[data-ry]");if(y){RY=y.dataset.ry;viewResumen(v);return}
       const r=e.target.closest("[data-rk]");if(r){const inf=calRefInfo(r.dataset.rk);if(inf)inf.open()}}})};
+})();
+
+/* ---------- Copia de seguridad visible (dic 2026) ----------
+   Ya existían: la copia semanal automática en el repositorio privado (pulido.js: bkWeekly, tp_bk_last)
+   y la copia descargada a Archivos (Ajustes). Esto agrega:
+   · En Inicio, una línea que dice cuándo fue la última copia y avisa si pasó mucho tiempo.
+   · La copia descargada también queda anotada (tp_bk_file).
+   · En Ajustes: restaurar una copia del repositorio sin salir de la app, y «Revisar una copia» (ver qué trae sin restaurar).
+   · Restaurar ahora UNE: nunca reemplaza lo que hay en el equipo; solo agrega lo que falta. */
+(function(){
+const st=document.createElement("style");st.textContent=`
+#bkhome{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:14px;background:var(--surface,#fff);border:1px solid var(--line,#E2DFD7)}
+#bkhome .bd{flex:none;width:11px;height:11px;border-radius:50%;background:#2E8B57}
+#bkhome[data-n="pend"] .bd{background:var(--oro,#C9A24A)}#bkhome[data-n="mal"] .bd{background:#B3412F}
+#bkhome[data-n="mal"]{border-color:#E3B2A8;background:color-mix(in srgb,#B3412F 6%,var(--surface,#fff))}
+#bkhome .bt{flex:1 1 260px;font-size:15px;line-height:1.4}#bkhome .bt b{font-weight:600}
+#bkhome .bt small{display:block;color:var(--muted,#69707C);font-size:13.5px}
+#bkhome .row{display:flex;gap:8px;flex-wrap:wrap}
+.bkx{display:grid;gap:10px;padding-top:12px;margin-top:4px;border-top:1px solid var(--line,#E2DFD7)}
+.bkx .lst{display:grid;gap:6px;max-height:300px;overflow:auto}
+.bkx .lst button{display:flex;justify-content:space-between;gap:10px;width:100%;padding:11px 12px;border:1px solid var(--line,#E2DFD7);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#1B2230);font:inherit;text-align:left;cursor:pointer}
+.bkx .lst button small{color:var(--muted,#69707C);white-space:nowrap}
+.bkprev{border:1px solid var(--line,#E2DFD7);border-left:4px solid var(--oro,#C9A24A);border-radius:12px;padding:12px 14px;background:var(--surface,#fff)}
+.bkprev ul{margin:6px 0 10px;padding-left:20px}.bkprev li{margin:2px 0}
+`;document.head.appendChild(st);
+const DAY=864e5;
+const last=()=>({repo:+ls.get("tp_bk_last",0)||0,file:+ls.get("tp_bk_file",0)||0});
+const conRepo=()=>{try{return typeof syncCfg==="function"&&!!syncCfg()}catch(_){return false}};
+const hace=t=>typeof haceTxt==="function"?haceTxt(t):new Date(t).toLocaleDateString("es-CO");
+const fecha=t=>new Date(t).toLocaleDateString("es-CO",{day:"numeric",month:"long",year:"numeric"});
+function estado(){const L=last();const ult=Math.max(L.repo,L.file);const dias=ult?(Date.now()-ult)/DAY:Infinity;
+  const n=dias<=8?"ok":dias<=15?"pend":"mal";
+  let t,s;
+  if(!ult){t="<b>Todavía no tiene una copia de seguridad.</b>";s=conRepo()?"La primera se hace sola en unos segundos, o tóquela ahora.":"Descargue una copia y guárdela en Archivos o iCloud."}
+  else{t=`<b>Última copia de seguridad: ${esc(hace(ult))}</b>`;
+    s=[L.repo?"En su repositorio privado: "+hace(L.repo):"",L.file?"Descargada: "+hace(L.file):""].filter(Boolean).join(" · ");
+    if(n!=="ok")s+=(s?". ":"")+"Conviene hacer una nueva."}
+  return {n,t,s}}
+/* ----- en Inicio ----- */
+function home(){if(typeof CURRENT==="undefined"||CURRENT!=="inicio")return;const v=document.getElementById("view");if(!v||v.querySelector("#bkhome"))return;
+  const hello=v.querySelector(".hello");if(!hello)return;const e=estado();
+  const d=document.createElement("section");d.id="bkhome";d.dataset.n=e.n;d.setAttribute("aria-label","Copia de seguridad");
+  d.innerHTML=`<span class="bd" aria-hidden="true"></span><span class="bt">${e.t}<small>${esc(e.s)}</small></span><span class="row">${e.n!=="ok"||!last().repo&&!last().file?`<button class="btn small primary" type="button" data-bk="now">${conRepo()?"Hacer copia ahora":"Descargar copia"}</button>`:""}<button class="btn small ghost" type="button" data-bk="ver">Ver copias</button></span>`;
+  hello.insertAdjacentElement("afterend",d)}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#bkhome [data-bk]");if(!b)return;
+  if(b.dataset.bk==="ver"){go("ajustes");setTimeout(()=>{const x=document.getElementById("bkout");if(x)x.scrollIntoView({block:"center",behavior:"smooth"})},400);return}
+  b.disabled=true;if(conRepo()&&typeof bkWeekly==="function")await bkWeekly(true);else await descargar();b.disabled=false;refrescar()});
+function refrescar(){const h=document.getElementById("bkhome");if(h){h.remove();home()}const a=document.getElementById("bkxst");if(a)a.innerHTML=estado().t+" "+esc(estado().s)}
+/* ----- copia descargada: queda anotada ----- */
+async function descargar(){try{const data=typeof bkPayload==="function"?await bkPayload():null;if(!data){toast("No se pudo crear la copia");return}
+  const d=window.claude?await claude.use("downloads"):null;if(!d){toast("La descarga no está disponible aquí");return}
+  await d.save({filename:"Taller del Predicador - copia de seguridad "+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify(data)});
+  ls.set("tp_bk_file",Date.now());toast("Copia descargada: "+data.sermones.length+" enseñanzas preparadas, más sus marcas, calendario y series");refrescar()}
+  catch(e){if(e?.code!=="declined")toast("No se pudo crear la copia")}}
+window.bkDescargar=descargar;
+/* ----- qué trae una copia ----- */
+function resumen(d){const kv=d.kv||{};const len=k=>{const x=kv[k];return Array.isArray(x)?x.length:x&&typeof x==="object"?Object.keys(x).length:0};
+  const L=[[d.sermones.length,"enseñanza preparada en la app","enseñanzas preparadas en la app"],[len("tp_resaltes"),"resaltado, apunte o pendiente","resaltados, apuntes y pendientes"],[len("tp_marks"),"subrayado o nota de versículo","subrayados y notas de versículos"],[len("tp_predlog"),"enseñanza con predicaciones anotadas","enseñanzas con predicaciones anotadas"],[len("tp_cal"),"fecha en el calendario","fechas en el calendario"],[len("tp_series_user")||len("tp_series"),"serie","series"],[len("tp_banco"),"ilustración del banco","ilustraciones del banco"],[len("tp_cuadernos"),"cuaderno de estudio","cuadernos de estudio"]];
+  return L.filter(([n])=>n>0).map(([n,a,b])=>[n,n===1?a:b])}
+function valida(d){return d&&d.app==="taller-del-predicador"&&Array.isArray(d.sermones)}
+/* ----- restaurar: une, nunca reemplaza ----- */
+function unir(cur,bk){if(cur==null)return bk;if(bk==null)return cur;
+  if(Array.isArray(cur)&&Array.isArray(bk)){const idOf=x=>x&&typeof x==="object"?(x.id??x.k??null):null;if(cur.every(x=>idOf(x)!=null)&&bk.every(x=>idOf(x)!=null)){const have=new Set(cur.map(idOf));return [...cur,...bk.filter(x=>!have.has(idOf(x)))]}
+    const have=new Set(cur.map(x=>JSON.stringify(x)));return [...cur,...bk.filter(x=>!have.has(JSON.stringify(x)))]}
+  if(typeof cur==="object"&&typeof bk==="object"&&!Array.isArray(cur)&&!Array.isArray(bk)){const o={...cur};for(const [k,v] of Object.entries(bk))o[k]=k in cur?unir(cur[k],v):v;return o}
+  return cur}
+const NOKV=k=>!/^tp_/.test(k)||k==="tp_cfg"||k==="tp_sermones"||k==="tp_biblia_user"||k==="tp_biblia"||k.startsWith("tp_bv_")||k==="tp_libkey"||k==="tp_lock"||k==="tp_enspin";
+function restaurar(d){const cur=Store.localAll();const byId=new Map(cur.map(s=>[s.id,s]));let nuevas=0;
+  for(const s of d.sermones){const o=byId.get(s.id);if(!o){byId.set(s.id,s);nuevas++}else if((s.actualizado||"")>(o.actualizado||""))byId.set(s.id,s)}
+  Store.localSave([...byId.values()]);
+  for(const [k,val] of Object.entries(d.kv||{})){if(NOKV(k))continue;const now=ls.get(k,null);ls.set(k,unir(now,val))}
+  return nuevas}
+window.bkRestaurar=restaurar;window.bkValida=valida;
+function prevHTML(d,origen){const r=resumen(d);
+  return `<div class="bkprev"><b>Copia del ${esc(fecha(Date.parse(d.fecha)||Date.now()))}</b>${origen?` <span class="muted" style="font-size:13px">(${esc(origen)})</span>`:""}
+   <ul>${r.map(([n,t])=>`<li>${n} ${esc(t)}</li>`).join("")||"<li>Está vacía.</li>"}</ul>
+   <p class="muted" style="margin:0 0 10px;font-size:13.5px">Restaurar <b>une</b> la copia con lo que tiene ahora: agrega lo que falta y no borra ni cambia nada de lo actual.</p>
+   <div class="row" style="gap:8px"><button class="btn small primary" type="button" data-bkr="si">Restaurar esta copia</button><button class="btn small ghost" type="button" data-bkr="no">Cerrar</button></div></div>`}
+function mostrar(box,d,origen){box.innerHTML=prevHTML(d,origen);box.onclick=e=>{const b=e.target.closest("[data-bkr]");if(!b)return;
+  if(b.dataset.bkr==="no"){box.innerHTML="";return}
+  if(!confirm("¿Unir esta copia con lo que tiene ahora? No se borra nada."))return;const n=restaurar(d);toast(n?`Copia restaurada: ${n} enseñanzas recuperadas`:"Copia restaurada");setTimeout(()=>location.reload(),900)}}
+/* ----- en Ajustes ----- */
+function ajustes(){const out=document.getElementById("bkout");if(!out)return;const card=out.closest(".card");if(!card||card.querySelector(".bkx"))return;
+  const x=document.createElement("div");x.className="bkx";
+  x.innerHTML=`<p style="margin:0" id="bkxst" role="status">${estado().t} ${esc(estado().s)}</p>
+   <div class="row" style="gap:8px">${conRepo()?`<button class="btn" type="button" id="bkrepo">Restaurar desde mi repositorio</button>`:""}<button class="btn ghost" type="button" id="bkrev">Revisar una copia sin restaurar</button><input type="file" id="bkrevf" accept=".json,application/json" hidden></div>
+   <div id="bkpanel"></div>`;card.appendChild(x);
+  /* la descarga normal también queda anotada */
+  out.onclick=descargar;
+  const panel=x.querySelector("#bkpanel");
+  x.querySelector("#bkrev").onclick=()=>x.querySelector("#bkrevf").click();
+  x.querySelector("#bkrevf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!valida(d))throw 0;mostrar(panel,d,"archivo")}catch(_){toast("Ese archivo no es una copia del Taller del Predicador")}};
+  const rb=x.querySelector("#bkrepo");if(rb)rb.onclick=async()=>{const c=syncCfg();panel.innerHTML='<p class="muted" style="margin:0">Buscando sus copias…</p>';
+    try{const r=await fetch(ghUrl(c,"/contents/respaldos"),{headers:ghHead(c),cache:"no-store"});if(r.status===404){panel.innerHTML='<p class="muted" style="margin:0">Todavía no hay copias en su repositorio.</p>';return}if(!r.ok)throw new Error("GitHub respondió "+r.status);
+      const files=(await r.json()).filter(f=>/\.json$/.test(f.name)&&f.name.startsWith((typeof PU_PREFIX!=="undefined"?PU_PREFIX:"taller")+"-")).sort((a,b)=>b.name.localeCompare(a.name));
+      if(!files.length){panel.innerHTML='<p class="muted" style="margin:0">Todavía no hay copias en su repositorio.</p>';return}
+      panel.innerHTML=`<p class="label" style="margin:0 0 6px">Copias en su repositorio privado</p><div class="lst">${files.map((f,i)=>{const m=f.name.match(/(\d{4})-?(\d{2})-?(\d{2})/);const t=m?Date.parse(`${m[1]}-${m[2]}-${m[3]}T12:00`):0;return `<button type="button" data-i="${i}"><span>${esc(t?fecha(t):f.name)}</span><small>${Math.round(f.size/1024)} KB</small></button>`}).join("")}</div>`;
+      panel.onclick=async e=>{const b=e.target.closest("[data-i]");if(!b)return;const f=files[+b.dataset.i];b.disabled=true;
+        try{const g=await fetch(ghUrl(c,"/contents/"+f.path),{headers:ghHead(c,{"Accept":"application/vnd.github.raw"}),cache:"no-store"});if(!g.ok)throw new Error("GitHub respondió "+g.status);
+          const d=JSON.parse(await g.text());if(!valida(d))throw new Error("formato");mostrar(panel,d,"repositorio")}catch(err){b.disabled=false;toast("No se pudo abrir esa copia")}}}
+    catch(err){panel.innerHTML=`<p class="muted" style="margin:0">${esc(err.message==="Failed to fetch"?"Sin conexión a internet.":err.message)}</p>`}}}
+/* la restauración por archivo de siempre también une (en vez de reemplazar las marcas) */
+document.addEventListener("change",async e=>{if(e.target.id!=="bkfile")return;e.stopImmediatePropagation();const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!valida(d))throw 0;const panel=document.getElementById("bkpanel");if(panel){mostrar(panel,d,"archivo");panel.scrollIntoView({block:"center",behavior:"smooth"})}}catch(_){toast("Ese archivo no es una copia del Taller del Predicador")}},true);
+function scan(){home();ajustes()}
+function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")return setTimeout(install,200);
+  const v=document.getElementById("view");if(v)new MutationObserver(()=>{clearTimeout(install.t);install.t=setTimeout(scan,60)}).observe(v,{childList:true,subtree:false});scan();
+  setInterval(()=>{if(CURRENT==="inicio")refrescar()},60000)}
+setTimeout(install,0);
 })();
 
 /* Palabras de Jesús en rojo: dónde habla el Señor, versículo por versículo.
