@@ -339,6 +339,12 @@ a.btn.primary{color:var(--azul-ink,#fff)}
 .pg-minimal .pfoot{text-align:right;color:#7A7A7A}
 
 /* ===== modo predicar ===== */
+.pu-doc .pu-mark{position:relative}
+.pu-doc li.pu-mark::before{left:-36px}
+.pu-doc .pu-mark::before{content:"";position:absolute;left:-14px;top:.15em;bottom:.15em;width:5px;border-radius:3px;background:#C9A24A}
+.pu-doc .pu-here{animation:puhere 3.2s ease-out}
+@keyframes puhere{0%,35%{background:rgba(227,199,126,.45);box-shadow:0 0 0 8px rgba(227,199,126,.45)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+.pu-noche .pu-doc .pu-mark::before{background:#E3C77E}
 .pu{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;--pbg:#FBFAF7;--pfg:#1A1A1A;--pmut:#6F6F6F;--pline:#E3E0D8;--pq:#1F6B57;--pov:#7A5A00;--pacc:#1D3557;--pimp:#8E2A22;--phl:#FCEBB0;background:var(--pbg);color:var(--pfg)}
 .pu-sepia{--pbg:#F4ECD8;--pfg:#2B2116;--pmut:#7A6A55;--pline:#DFD2B5;--pq:#2E6650;--pov:#7A5200;--pacc:#3A2A16;--pimp:#8A2B1E;--phl:#EBD58E}
 .pu-noche{--pbg:#0E1116;--pfg:#D3D0C8;--pmut:#8C939E;--pline:#252B35;--pq:#8FD3BC;--pov:#E2B866;--pacc:#BFD3EE;--pimp:#F2A08F;--phl:#5A4A15;color-scheme:dark}
@@ -2244,8 +2250,11 @@ function vstudy(b,c,sel){const old=document.getElementById("vstudy");if(old)old.
     <div id="vlug"></div>
     <div id="vxref"><p class="muted" style="margin:0;font-size:13px">Buscando referencias cruzadas…</p></div>`;
   rp.parentElement.insertBefore(box,rp.nextSibling);
-  box.querySelectorAll("[data-mk]").forEach(x=>x.onclick=()=>{const col=x.dataset.mk;for(const n of sel){const k=`${b}.${c}.${n}`;const cur=mkAll()[k]||{};mkSet(k,{c:col,n:cur.n})}
-    box.querySelectorAll(".mkc").forEach(y=>y.classList.toggle("on",y.dataset.mk===col&&!!col));bibMarks(document.getElementById("view"),b,c);toast(col?"Subrayado":"Color quitado")});
+  box.querySelectorAll("[data-mk]").forEach(x=>x.onclick=()=>{const col=x.dataset.mk;
+    /* un solo sistema: el color va al resaltador (Mis marcas); el subrayado viejo de esos versículos se quita, la nota se queda */
+    const okN=typeof window.hlMarkVerses==="function"&&window.hlMarkVerses(b,c,sel,col);
+    for(const n of sel){const k=`${b}.${c}.${n}`;const cur=mkAll()[k]||{};mkSet(k,{c:okN?"":col,n:cur.n})}
+    box.querySelectorAll(".mkc").forEach(y=>y.classList.toggle("on",y.dataset.mk===col&&!!col));bibMarks(document.getElementById("view"),b,c);toast(col?"Resaltado":"Color quitado")});
   let tm;box.querySelector("#vnote").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const cur=mkAll()[key]||{};mkSet(key,{c:cur.c,n:e.target.value});bibMarks(document.getElementById("view"),b,c)},500)};
   /* lugares de este versículo */
   stLug().then(()=>{const ids=new Set();for(const n of sel)(ST.vlug.get(`${b}.${c}.${n}`)||[]).forEach(i=>ids.add(i));const el=box.querySelector("#vlug");if(!el||!ids.size)return;
@@ -2260,7 +2269,7 @@ function vstudy(b,c,sel){const old=document.getElementById("vstudy");if(old)old.
       <p class="muted" style="margin:6px 0 0;font-size:11.5px">Referencias cruzadas: OpenBible.info (CC BY).</p>`;
     el.onclick=e=>{const t=e.target.closest(".xrow");if(!t)return;goBible(+t.dataset.xb,+t.dataset.xc,[+t.dataset.xv,+t.dataset.xv2])}}).catch(()=>{const el=box.querySelector("#vxref");if(el)el.innerHTML='<p class="muted" style="margin:0;font-size:13px">No se pudieron abrir las referencias cruzadas.</p>'})}
 let MKF="";
-function viewMarcas(v){const o=mkAll();const keys=Object.keys(o).map(k=>{const [b,c,vv]=k.split(".").map(Number);return {k,b,c,v:vv,mk:o[k].c||"",n:o[k].n||""}}).sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v);
+function viewMarcas(v,opts){if(typeof window.hlMisMarcas==="function")return window.hlMisMarcas(v,opts);const o=mkAll();const keys=Object.keys(o).map(k=>{const [b,c,vv]=k.split(".").map(Number);return {k,b,c,v:vv,mk:o[k].c||"",n:o[k].n||""}}).sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v);
   const L=keys.filter(x=>!MKF||(MKF==="nota"?x.n:x.mk===MKF));
   v.innerHTML=`<p class="label" style="margin:0 0 4px">Escritura</p><h1>Subrayados y notas</h1><p class="lede">Los versículos que ha subrayado o anotado en la Biblia. Para subrayar, toque un versículo en la Biblia y escoja un color.</p>
   <div class="chips" style="margin:0 0 14px"><button class="chip${MKF?"":" on"}" data-f="">Todos (${keys.length})</button>${Object.entries(MKC).map(([k,[n,col]])=>`<button class="chip${MKF===k?" on":""}" data-f="${k}"><i class="mkdot" style="background:${col}"></i>${n} (${keys.filter(x=>x.mk===k).length})</button>`).join("")}<button class="chip${MKF==="nota"?" on":""}" data-f="nota">Con nota (${keys.filter(x=>x.n).length})</button></div>
@@ -2270,11 +2279,15 @@ function viewMarcas(v){const o=mkAll();const keys=Object.keys(o).map(k=>{const [
 /* ---------- 2. Lugares bíblicos con mapa ---------- */
 const LTIPO={settlement:"Ciudad o pueblo",region:"Región",river:"Río",mountain:"Monte","mountain range":"Cordillera",island:"Isla","body of water":"Mar o lago","people group":"Pueblo",valley:"Valle",spring:"Fuente",well:"Pozo",road:"Camino",hill:"Colina",garden:"Huerto",gate:"Puerta",tower:"Torre",pool:"Estanque",wadi:"Arroyo",field:"Campo",desert:"Desierto",plain:"Llanura",forest:"Bosque",ford:"Vado",cave:"Cueva",rock:"Peña",building:"Edificio",altar:"Altar",camp:"Campamento",landmark:"Lugar",district:"Barrio",canal:"Canal",harbor:"Puerto",mountain_pass:"Paso"};
 let LUG={q:"",sel:null,vb:null};
+{const st=document.createElement("style");st.textContent=`.linkbtn{border:0;background:none;padding:2px 0;color:var(--azul,#1D3557);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.pylseg{max-width:460px}`;document.head.appendChild(st)}
+/* «Personajes y lugares» es un solo lugar: personas y nombres (sin internet), el mapa (sin internet) y, con internet, preguntarle a la IA */
+function pylSeg(on){return `<div class="hlseg pylseg" role="tablist" aria-label="Personajes y lugares"><button type="button" data-go="quien" class="${on==="quien"?"on":""}" aria-selected="${on==="quien"}">Personas y nombres</button><button type="button" data-go="lugares" class="${on==="lugares"?"on":""}" aria-selected="${on==="lugares"}">Lugares en el mapa</button></div>
+  <p class="muted pylia" style="margin:-4px 0 12px;font-size:13.5px">Con internet, la IA le arma una biografía o la geografía de un lugar: <button type="button" class="linkbtn" data-go="personajes">Preguntar por un personaje</button> · <button type="button" class="linkbtn" data-go="geografia">Preguntar por un lugar</button></p>`}
 function lugXY(p,M){return [(p.x-M.lon0)*M.k*M.cx,(M.lat1-p.y)*M.k]}
 function viewLugares(v,opts={}){if(opts.sel!=null)LUG.sel=opts.sel;
-  v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Lugares bíblicos</h1><p class="lede">Más de mil lugares de la Biblia en el mapa, con los versículos donde aparecen y las enseñanzas suyas que los mencionan. Funciona sin internet.</p><p class="muted">Abriendo el mapa…</p>`;
+  v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Personajes y lugares</h1>${pylSeg("lugares")}<p class="lede">Más de mil lugares de la Biblia en el mapa, con los versículos donde aparecen y las enseñanzas suyas que los mencionan. Funciona sin internet.</p><p class="muted">Abriendo el mapa…</p>`;
   Promise.all([stLug(),stMapa(),loadLib().catch(()=>null)]).then(([L,M])=>{if(CURRENT!=="lugares")return;
-    v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Lugares bíblicos</h1>
+    v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Personajes y lugares</h1>${pylSeg("lugares")}
     <div class="lugwrap"><div class="lugmap"><div class="mapbox"><svg id="msvg" viewBox="0 0 ${M.w} ${M.h}" role="img" aria-label="Mapa de las tierras bíblicas"><rect class="sea" x="0" y="0" width="${M.w}" height="${M.h}"/><path class="land" d="${M.land}"/><path class="lake" d="${M.lakes}"/><path class="river" d="${M.rivers}"/><g id="mpts"></g></svg>
       <div class="mapctl"><button class="btn small" data-mz="in" aria-label="Acercar">+</button><button class="btn small" data-mz="out" aria-label="Alejar">−</button><button class="btn small" data-mz="ts">Tierra Santa</button><button class="btn small" data-mz="all">Todo</button></div></div>
       <p class="muted" style="font-size:11.5px;margin:6px 0 0">Ubicaciones: OpenBible.info (CC BY 4.0). Mapa: Natural Earth. Muchas ubicaciones antiguas son aproximadas.</p></div>
@@ -2315,7 +2328,7 @@ function viewLugares(v,opts={}){if(opts.sel!=null)LUG.sel=opts.sel;
     $("#lugres").onclick=e=>{const t=e.target.closest("button");if(!t)return;
       if(t.dataset.pick){pick(+t.dataset.pick);return}if(t.hasAttribute("data-back")){LUG.sel=null;draw();side();return}
       if(t.dataset.li){LSTATE.item=+t.dataset.li;go("biblioteca");return}
-      if(t.dataset.xb){goBible(+t.dataset.xb,+t.dataset.xc,[+t.dataset.xv,+t.dataset.xv])}};
+      if(t.dataset.hl){if(window.hlGo)window.hlGo(t.dataset.hl);return}if(t.dataset.xb){goBible(+t.dataset.xb,+t.dataset.xc,[+t.dataset.xv,+t.dataset.xv])}};
     let tm;$("#lugq").oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{LUG.q=e.target.value;side()},150)};
     requestAnimationFrame(()=>{if(LUG.sel!=null&&opts.sel!=null)pick(LUG.sel);else draw();side()});
   }).catch(()=>{v.innerHTML+=`<div class="card muted">No se pudieron abrir los datos del mapa. Abra la app una vez con internet para guardarlos.</div>`})}
@@ -2387,12 +2400,14 @@ function viewBuscar(v,opts={}){const q=String(opts.q||"").trim();const nq=norm(q
     const P=L.filter(p=>p._n.includes(nq)).sort((a,b)=>b.k-a.k).slice(0,12);if(P.length)sec("Lugares bíblicos",P.length,`<div class="chips">${P.map(p=>`<button class="chip" data-lug="${p.i}">${esc(p.n)} · ${p.k}</button>`).join("")}</div>`);
     /* notas y subrayados */
     const mk=Object.entries(mkAll()).filter(([k,m])=>norm(m.n||"").includes(nq));if(mk.length)sec("Mis notas en la Biblia",mk.length,`<div class="xlist">${mk.slice(0,12).map(([k,m])=>{const [b,c,vv]=k.split(".").map(Number);return `<button class="xrow" data-xb="${b}" data-xc="${c}" data-xv="${vv}"><b>${esc(vLabel(b,c,vv))}</b><span>✎ ${esc(stCut(m.n,150))}</span></button>`}).join("")}</div>`);
+    /* mis marcas: resaltados, apuntes y pendientes */
+    if(typeof window.hlFind==="function"){const H=window.hlFind(nq);if(H.length)sec("Mis marcas",H.length,`<div class="xlist">${H.slice(0,12).map(h=>`<button class="xrow" data-hl="${esc(h.id)}"><b>${esc([h.t?(h.t.h?"Pendiente hecho":"Pendiente"):h.n?"Apunte":"Resaltado",h.lab].filter(Boolean).join(" · "))}</b><span>${esc(stCut(h.n?h.n+" — «"+h.q+"»":"«"+h.q+"»",170))}</span></button>`).join("")}</div>`,H.length>12?`<button class="btn" data-go="marcas" style="margin-top:8px">Ver todas en Mis marcas</button>`:"")}
     /* banco */
     if(typeof bancoAll==="function"){const B=bancoAll().filter(x=>norm([x.texto,x.ref,(x.temas||[]).join(" ")].join(" ")).includes(nq));if(B.length)sec("Banco de ilustraciones",B.length,`<div class="xlist">${B.slice(0,8).map(x=>`<button class="xrow" data-go="banco"><b>${esc(x.ref||BTIPOS[x.tipo]||"")}</b><span>${esc(stCut(x.texto,160))}</span></button>`).join("")}</div>`)}
     /* biblia */
     if(BIBLE&&nq.length>=3){const hits=[];let n=0;for(let b=0;b<BIBLE.length;b++)BIBLE[b].chs.forEach((vs,c)=>vs.forEach((t,i)=>{if(t&&norm(t).includes(nq)){n++;if(hits.length<12)hits.push([b,c+1,i+1,t])}}));
       if(n)sec("En la Biblia",n+(n===1?" versículo":" versículos"),`<div class="xlist">${hits.map(([b,c,vv,t])=>`<button class="xrow" data-xb="${b}" data-xc="${c}" data-xv="${vv}"><b>${esc(vLabel(b,c,vv))}</b><span>${esc(stCut(t,170))}</span></button>`).join("")}</div>`,`<button class="btn" data-conc style="margin-top:8px">Ver los ${n} en la concordancia</button>`)}
-    const el=$("#busres");if(!el)return;el.innerHTML=out.join("")||`<div class="card muted">No se encontró «${esc(q)}» en sus enseñanzas, la Biblia, los lugares ni sus notas.</div>`;
+    const el=$("#busres");if(!el)return;el.innerHTML=out.join("")||`<div class="card muted">No se encontró «${esc(q)}» en sus enseñanzas, la Biblia, los lugares, sus notas ni sus marcas.</div>`;
     el.onclick=e=>{const t=e.target.closest("button");if(!t)return;
       if(t.dataset.li){LSTATE.item=+t.dataset.li;go("biblioteca");return}if(t.dataset.sm){go("sermones",{open:t.dataset.sm});return}
       if(t.dataset.ser){go("series",{open:t.dataset.ser});return}if(t.dataset.lug){go("lugares",{sel:+t.dataset.lug});return}
@@ -2613,7 +2628,7 @@ function quDesc(p){if(p.t==="Place")return "Lugar"+(p.ar&&p.ar!==">"?" · "+quTr
   if(p.tr&&p.tr!==">")s+=" · "+quTr(p.tr);return s.replace(/\bde el\b/g,"del")}
 let QU={q:"",tipo:""};
 function viewQuien(v,opts={}){if(opts.id){QU.id=opts.id}
-  v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Personajes y lugares</h1><p class="lede">Más de 4.000 personas y lugares de la Biblia, con su familia, sus versículos y su nombre en hebreo o griego. Sin internet.</p><div id="quw"><p class="muted">Cargando…</p></div>`;
+  v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Personajes y lugares</h1>${typeof pylSeg==="function"?pylSeg("quien"):""}<p class="lede">Más de 4.000 personas y lugares de la Biblia, con su familia, sus versículos y su nombre en hebreo o griego. Sin internet.</p><div id="quw"><p class="muted">Cargando…</p></div>`;
   bePer().then(P=>{if(CURRENT!=="quien")return;if(QU.id&&P.p[QU.id])return quDetail(v,P,QU.id);quList(v,P)}).catch(()=>{$("#quw").innerHTML=`<p>${esc(BE_SIN)}</p>`})}
 function quList(v,P){const w=$("#quw");if(!P._l){P._l=Object.entries(P.p).map(([u,p])=>({u,p,nn:norm(p.n+" "+p.en),n:(p.d||[]).length}))}
   w.innerHTML=`<form class="row" id="quf" autocomplete="off"><input type="search" id="quq" value="${esc(QU.q)}" placeholder="Nombre: Abraham, Débora, Betel, Bernabé…" style="flex:1;min-width:200px" aria-label="Buscar personaje o lugar"><select id="qut" style="width:auto" aria-label="Tipo"><option value="">Todos</option><option value="P" ${QU.tipo==="P"?"selected":""}>Personas</option><option value="Place" ${QU.tipo==="Place"?"selected":""}>Lugares</option></select></form><div id="qur" class="qu-list"></div>`;
@@ -3541,6 +3556,8 @@ mark.hlm.flash{animation:hlflash 1.4s ease 2}
 .hlseg button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 14px var(--f-ui,-apple-system,system-ui,sans-serif);cursor:pointer}
 .hlseg button.on{background:var(--surface,#fff);color:var(--azul,#1D3557);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .hllist{max-height:60vh;overflow:auto}
+.hllist.mmlist{max-height:none;overflow:visible}
+.mmseg{max-width:560px}
 .hlempty{padding:18px 4px;color:var(--muted);font-size:14.5px}
 #hlbar .hbx{color:#F4B3A6}#hlbar .hbx[hidden]{display:none}
 #hlsnack{position:fixed;z-index:131;left:50%;bottom:var(--hlb,22px);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:14px;background:#1B2230;color:#fff;box-shadow:0 12px 30px rgba(15,20,30,.3);font:500 15px var(--f-ui,-apple-system,system-ui,sans-serif);white-space:nowrap;opacity:0;transform:translate(-50%,12px);transition:opacity .18s,transform .2s;pointer-events:none;max-width:calc(100vw - 24px)}
@@ -3723,7 +3740,7 @@ function wireRows(box){box.onclick=e=>{const q=e.target.closest("[data-hrm]");if
     d.classList.toggle("ok",now);d.closest(".hlrow").classList.toggle("ok",now);if(now)toast("Pendiente hecho");
     if(box.id==="hlpend")setTimeout(()=>{const p=document.getElementById("hlpend");if(p){p.remove();homePend()}},1100);return}
   const g=e.target.closest("[data-hgo]");if(g){const x=hGet(g.dataset.hgo);if(x)hGo(x);return}
-  if(e.target.closest("[data-hall]"))verTodos("p")}}
+  if(e.target.closest("[data-hall]")){if(typeof go==="function")go("marcas",{tab:"p"});else verTodos("p")}}}
 function verTodos(tab){const L=hAll();const groups={p:L.filter(h=>h.t),a:L.filter(h=>!h.t&&h.n),r:L.filter(h=>!h.t&&!h.n)};
   const sh=typeof beSheet==="function"?beSheet:null;if(!sh)return;
   const body=t=>{const l=t==="p"?[...groups.p.filter(h=>!h.t.h).sort((a,b)=>(a.t.f||"9")>(b.t.f||"9")?1:-1),...groups.p.filter(h=>h.t.h)]:groups[t];
@@ -3733,6 +3750,46 @@ function verTodos(tab){const L=hAll();const groups={p:L.filter(h=>h.t),a:L.filte
   const list=box.querySelector(".hllist");const set=t=>{box.querySelectorAll("[data-htab]").forEach(b=>b.classList.toggle("on",b.dataset.htab===t));list.innerHTML=body(t)};set(tab||"p");
   box.addEventListener("click",e=>{const t=e.target.closest("[data-htab]");if(t){set(t.dataset.htab);return}if(e.target.closest("[data-hclose]")){closeSheet();return}});wireRows(list)}
 window.hlVerTodos=verTodos;
+/* ----- «Mis marcas»: un solo lugar (dic 2026) -----
+   Junta lo del resaltador (tp_resaltes) con los subrayados y notas viejos de versículo (tp_marks, que no se borran).
+   Desde el panel del versículo, los colores ahora crean un resaltado de versículo completo en tp_resaltes. */
+let MMT=null,MMC="";
+const oldMarks=()=>{try{const o=typeof mkAll==="function"?mkAll():{};return Object.keys(o).map(k=>{const [b,c,v]=k.split(".").map(Number);return {k,b,c,v,mk:o[k].c||"",n:o[k].n||"",f:o[k].f||""}})}catch(_){return []}};
+const OCOL={am:"242,201,76",ve:"111,207,151",az:"125,183,240",ro:"242,160,190"};
+function oldRow(x){const lab=typeof vLabel==="function"?vLabel(x.b,x.c,x.v):"";const t=typeof vText==="function"?vText(x.b,x.c,x.v):"";
+  return `<div class="hlrow" style="--hlc:${OCOL[x.mk]||"205,205,205"}"><span class="dot"></span><button type="button" class="tx" data-mkgo="${x.k}"><b>${escH(x.n||("«"+t.slice(0,120)+(t.length>120?"…":"")+"»"))}</b>${x.n?`<i>«${escH(t.slice(0,140))}»</i>`:""}<span>${escH(lab)}${x.f?" · "+escH(fLabel(x.f)):""}</span></button><button type="button" class="rm" data-mkrm="${x.k}" aria-label="Quitar">${svg("cerrar","")}</button></div>`}
+function misMarcas(v,opts){opts=opts||{};if(opts.tab)MMT=opts.tab;
+  const L=hAll();const O=oldMarks();const tm=h=>h.upd||h.ts||0;const to=x=>Date.parse(x.f||"")||0;
+  const P=L.filter(h=>h.t);const A=L.filter(h=>!h.t&&h.n);const R=L.filter(h=>!h.t&&!h.n);const OA=O.filter(x=>x.n),OR=O.filter(x=>!x.n&&x.mk);
+  const np=P.filter(h=>!h.t.h).length;if(!MMT)MMT=np?"p":(A.length+OA.length?"a":"r");
+  const colOk=c=>!MMC||c===MMC;
+  let rows="";
+  if(MMT==="p"){const l=[...P.filter(h=>!h.t.h).sort((a,b)=>(a.t.f||"9")>(b.t.f||"9")?1:-1),...P.filter(h=>h.t.h)];rows=l.map(h=>rowHTML(h,true,true)).join("")}
+  else{const nw=(MMT==="a"?A:R).filter(h=>colOk(h.c)).map(h=>({t:tm(h),html:rowHTML(h,false,true)}));const od=(MMT==="a"?OA:OR).filter(x=>colOk(x.mk)).map(x=>({t:to(x),html:oldRow(x)}));
+    rows=[...nw,...od].sort((a,b)=>b.t-a.t).map(x=>x.html).join("")}
+  const empty=MMT==="p"?"No tiene pendientes. Para crear uno, mantenga el dedo sobre un texto de la Biblia o de una enseñanza, arrastre y toque «Pendiente».":MMT==="a"?"Todavía no tiene apuntes. Resalte un texto y toque «Nota», o toque un versículo en la Biblia y escriba en «Mi nota».":"Todavía no ha resaltado nada. Mantenga el dedo sobre una palabra y arrastre, o toque un versículo en la Biblia y escoja un color.";
+  v.innerHTML=`<p class="label" style="margin:0 0 4px">Escritura</p><h1>Mis marcas</h1><p class="lede">Todo lo que ha resaltado, anotado o dejado pendiente, en la Biblia y en sus enseñanzas.</p>
+   <div class="hlseg mmseg" role="tablist"><button type="button" data-mmt="p" class="${MMT==="p"?"on":""}">Pendientes (${np})</button><button type="button" data-mmt="a" class="${MMT==="a"?"on":""}">Apuntes (${A.length+OA.length})</button><button type="button" data-mmt="r" class="${MMT==="r"?"on":""}">Resaltados (${R.length+OR.length})</button></div>
+   ${MMT!=="p"?`<div class="chips mmcol" style="margin:0 0 10px"><button type="button" class="chip${MMC?"":" on"}" data-mmc="">Todos los colores</button>${Object.entries(HC).map(([k,[n,c]])=>`<button type="button" class="chip${MMC===k?" on":""}" data-mmc="${k}"><i class="mkdot" style="background:rgb(${c})"></i>${n}</button>`).join("")}</div>`:""}
+   <div class="hllist mmlist">${rows||`<div class="hlempty">${empty}</div>`}</div>`;
+  const list=v.querySelector(".mmlist");wireRows(list);
+  v.onclick=e=>{const t=e.target.closest("[data-mmt]");if(t){MMT=t.dataset.mmt;misMarcas(v);return}const cc=e.target.closest("[data-mmc]");if(cc){MMC=cc.dataset.mmc;misMarcas(v);return}
+    const g=e.target.closest("[data-mkgo]");if(g){const [b,c,vv]=g.dataset.mkgo.split(".").map(Number);if(typeof goBible==="function")goBible(b,c,[vv,vv]);return}
+    const r=e.target.closest("[data-mkrm]");if(r){const k=r.dataset.mkrm;const o=mkAll();const old=o[k];if(!old)return;delete o[k];ls.set("tp_marks",o);r.closest(".hlrow").remove();
+      snack("Marca quitada",()=>{const o2=mkAll();o2[k]=old;ls.set("tp_marks",o2);if(CURRENT==="marcas")misMarcas(v)})}}}
+window.hlMisMarcas=misMarcas;window.hlAll=hAll;window.hlGo=id=>{const h=hGet(id);if(h)hGo(h)};
+/* buscar en mis marcas: texto resaltado, apunte o dónde está */
+window.hlFind=nq=>hAll().filter(h=>norm([h.q,h.n,h.lab,h.sec].join(" ")).includes(nq));
+/* colorear versículos completos desde el panel del versículo */
+window.hlMarkVerses=function(b,c,sel,col){const ch=document.querySelector("#view .chapter");if(!ch)return false;const ctx=hCtx(ch);if(!ctx||ctx.el!==ch)return false;const k=ctx.k;
+  const v1=Math.min(...sel),v2=Math.max(...sel);const L=hAll();
+  const quitar=L.filter(h=>h.k===k&&h.v1&&h.v1>=v1&&(h.v2||h.v1)<=v2&&!h.n&&!h.t).map(h=>h.id);let L2=L.filter(h=>!quitar.includes(h.id));
+  if(col){const a=ch.querySelector(`.vs[data-v="${v1}"]`),z=ch.querySelector(`.vs[data-v="${v2}"]`);if(!a||!z)return false;
+    const na=hNodes(a),nzs=hNodes(z);if(!na.length||!nzs.length)return false;const ln=nzs[nzs.length-1];
+    let s=hPos(ch,na[0],0),e=hPos(ch,ln,ln.data.length);if(s<0||e<0)return false;const txt=hText(ch);while(s<e&&/\s/.test(txt[s]))s++;while(e>s&&/\s/.test(txt[e-1]))e--;
+    L2.unshift({id:hId(),k,s,e,q:txt.slice(s,e),pre:txt.slice(Math.max(0,s-30),s),c:col,n:"",t:null,lab:typeof vLabel==="function"?vLabel(b,c,v1,v2):"",sec:(typeof BVER!=="undefined"&&BVER&&BVER.abbr)||"",v1,v2,ts:Date.now(),upd:Date.now()})}
+  hSave(L2);refresh(k);return true};
+
 
 /* se instala cuando la app ya cargó (igual que los demás módulos) */
 function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")return setTimeout(install,200);
@@ -3756,7 +3813,7 @@ const on=()=>!!pinCfg();
 const unlocked=()=>!!ss.get("tp_ens_unl");
 const setUnl=v=>ss.set("tp_ens_unl",v?Date.now():null);
 const closed=()=>on()&&!unlocked();
-const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco"];
+const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen"];
 /* freno contra intentos: 5 fallos seguidos = 1 minuto de espera (solo en este equipo, no se sincroniza) */
 const INT="ens_int";
 const intGet=()=>{try{return JSON.parse(localStorage.getItem(INT))||{n:0,u:0}}catch(_){return {n:0,u:0}}};
@@ -3922,6 +3979,87 @@ function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")retur
   const v=document.getElementById("view");if(v)new MutationObserver(()=>{if(!busy)check()}).observe(v,{childList:true,subtree:true});
   check()}
 setTimeout(install,0);
+})();
+
+/* ---------- Lo que he predicado: resumen (dic 2026) ----------
+   Usa el registro de predicaciones (tp_predlog y tp_pred, el mismo del cuadro «Predicaciones» y de la marca
+   automática al tocar «Predicar»). Muestra por año: cuántas veces predicó, por tema (carpetas), por libro de la Biblia,
+   por mes, y «hace X meses que no predica sobre…». No guarda nada nuevo. Vista: go("resumen"). */
+(function(){
+const st=document.createElement("style");st.textContent=`
+.rs-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 18px}
+.rs-num{background:var(--surface,#fff);border:1px solid var(--line,#E2DFD7);border-radius:16px;padding:14px 14px 12px}
+.rs-num b{display:block;font:600 30px/1.05 var(--f-title,Georgia,serif);color:var(--azul,#1D3557)}
+.rs-num span{display:block;margin-top:4px;color:var(--muted,#69707C);font-size:13.5px;line-height:1.3}
+.rs-card{background:var(--surface,#fff);border:1px solid var(--line,#E2DFD7);border-radius:16px;padding:16px;margin:0 0 14px}
+.rs-card h2{margin:0 0 10px;font-size:19px}
+.rs-bar{display:grid;grid-template-columns:minmax(110px,38%) 1fr 34px;align-items:center;gap:10px;padding:5px 0;font-size:14.5px}
+.rs-bar .tr{height:10px;border-radius:6px;background:var(--sunk,#F0EEE8);overflow:hidden}
+.rs-bar .tr i{display:block;height:100%;border-radius:6px;background:var(--azul,#1D3557)}
+.rs-bar .n{text-align:right;font-weight:700;color:var(--azul,#1D3557)}
+.rs-bar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:120px;margin-top:4px}
+.rs-months div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11.5px;color:var(--muted,#69707C)}
+.rs-months i{display:block;width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:#C9A24A;min-height:2px}
+.rs-months b{font-size:12px;color:var(--ink,#1B2230)}
+.rs-ago{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,#E2DFD7);font-size:15px}
+.rs-ago:last-child{border-bottom:0}.rs-ago small{color:var(--muted,#69707C);text-align:right;flex:none}
+.rs-ago.nunca small{color:#9A3B2E;font-weight:600}
+.rs-chips{display:flex;flex-wrap:wrap;gap:6px}.rs-chips span{padding:5px 10px;border-radius:999px;background:var(--sunk,#F0EEE8);font-size:13.5px}
+.rs-list{list-style:none;margin:0;padding:0}.rs-list li{border-bottom:1px solid var(--line,#E2DFD7)}.rs-list li:last-child{border-bottom:0}
+.rs-list button{display:grid;grid-template-columns:96px 1fr;gap:10px;width:100%;padding:10px 0;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.rs-list .f{color:var(--muted,#69707C);font-size:13.5px}.rs-list .t b{display:block;font-weight:600}.rs-list .t small{color:var(--muted,#69707C)}
+.rs-years{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.rs-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.qu-list{grid-template-columns:minmax(0,1fr)!important}.qu-list>*{min-width:0}.seg2{display:flex!important;flex-wrap:wrap;max-width:100%}#bkf>*{min-width:0}#bkf .row{flex-wrap:wrap!important}#bkf .btn{white-space:normal}#bkf .field{min-width:0!important;flex:1 1 100%!important}.mmseg button,.pylseg button{font-size:13px;padding:0 4px}.mmcol{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.mmcol .chip{flex:none}}
+@media (max-width:760px){.rs-two{grid-template-columns:1fr}.rs-nums{gap:8px}.rs-num{padding:12px 10px}.rs-num b{font-size:24px}.rs-bar{grid-template-columns:minmax(90px,42%) 1fr 30px}.rs-list button{grid-template-columns:78px 1fr}}
+`;document.head.appendChild(st);
+const MES=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+let RY=null;
+/* todas las predicaciones: [{k,f,l}] */
+function allPreds(){const out=[];const log=ls.get("tp_predlog",{})||{};const keys=new Set([...Object.keys(log),...Object.keys(predAll())]);
+  for(const k of keys){for(const x of predLog(k))if(x.f)out.push({k,f:x.f,l:x.l||""})}return out.sort((a,b)=>b.f.localeCompare(a.f))}
+/* tema (carpeta) y libro de una enseñanza */
+function infoOf(k){let tema="",ref="",t="";
+  if(k[0]==="L"&&LIB){const it=LIB.items[+k.slice(1)];if(it){t=it.t;ref=it.r||"";tema=(LIB.carpetas[it.c]||{}).t||""}}
+  else if(k[0]==="S"){const sm=(SERMONS||[]).find(x=>"S"+x.id===k);if(sm){t=sm.titulo||"Sin título";ref=sm.texto||"";tema=(typeof catLabel==="function"&&catLabel(sm.categoria))||"Preparadas en la app"}}
+  let b=null;try{const r=ref&&typeof parseRef==="function"?parseRef(String(ref).split(/[;,]/)[0].trim()):null;if(r)b=r.b}catch(_){}
+  return {t,tema:tema||"Sin carpeta",b}}
+const hace=f=>{const d=(Date.now()-Date.parse(f+"T12:00"))/864e5;if(d<1)return "hoy";if(d<45)return `hace ${Math.max(1,Math.round(d))} día${Math.round(d)===1?"":"s"}`;const m=Math.round(d/30.4);if(m<24)return `hace ${m} meses`;return `hace ${Math.round(m/12)} años`};
+function bars(rows,max){return rows.map(([t,n])=>`<div class="rs-bar"><span class="t" title="${esc(t)}">${esc(t)}</span><span class="tr"><i style="width:${Math.max(3,n/max*100)}%"></i></span><span class="n">${n}</span></div>`).join("")}
+window.viewResumen=function(v){
+  loadLib().catch(()=>null).then(()=>{if(CURRENT!=="resumen")return;
+    const P=allPreds();const years=[...new Set(P.map(x=>x.f.slice(0,4)))].sort().reverse();const yNow=String(new Date().getFullYear());
+    if(!RY)RY=years.includes(yNow)?yNow:(years[0]||yNow);
+    const Y=P.filter(x=>x.f.startsWith(RY));const info=new Map();const I=k=>{if(!info.has(k))info.set(k,infoOf(k));return info.get(k)};
+    const distinct=new Set(Y.map(x=>x.k)).size;const lugares=new Set(Y.map(x=>x.l).filter(Boolean)).size;
+    /* por tema */
+    const tm=new Map();Y.forEach(x=>{const t=I(x.k).tema;tm.set(t,(tm.get(t)||0)+1)});const temas=[...tm].sort((a,b)=>b[1]-a[1]);
+    const todas=(LIB&&LIB.carpetas||[]).map(c=>c.t).filter(Boolean);const sinTema=todas.filter(t=>!tm.has(t));
+    /* por libro */
+    const bm=new Map();Y.forEach(x=>{const b=I(x.k).b;if(b!=null)bm.set(b,(bm.get(b)||0)+1)});const libros=[...bm].sort((a,b)=>b[1]-a[1]).map(([b,n])=>[BIBLE&&BIBLE[b]?BIBLE[b].name:"Libro "+(b+1),n]);
+    const at=[...bm].filter(([b])=>b<39).reduce((a,[,n])=>a+n,0),nt=[...bm].filter(([b])=>b>=39).reduce((a,[,n])=>a+n,0);
+    /* por mes */
+    const ms=Array(12).fill(0);Y.forEach(x=>{ms[+x.f.slice(5,7)-1]++});const mmax=Math.max(1,...ms);
+    /* hace cuánto no predica sobre cada tema (todas las fechas) */
+    const last=new Map();P.forEach(x=>{const t=I(x.k).tema;if(!last.has(t)||last.get(t)<x.f)last.set(t,x.f)});
+    const ago=[...todas.map(t=>[t,last.get(t)||""]),...[...last].filter(([t])=>!todas.includes(t))].filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i)
+      .sort((a,b)=>(a[1]||"0").localeCompare(b[1]||"0")).slice(0,10);
+    v.innerHTML=`<p class="label" style="margin:0 0 4px">Mis enseñanzas</p><h1>Lo que he predicado</h1>
+     <p class="lede">Un resumen de sus predicaciones, para ver qué ha alimentado a la iglesia y qué ha dejado de lado. Se llena solo cada vez que toca «Predicar», y con lo que anote en «Predicaciones».</p>
+     ${years.length>1?`<div class="rs-years">${years.map(y=>`<button type="button" class="chip${y===RY?" on":""}" data-ry="${y}">${y}</button>`).join("")}</div>`:""}
+     ${!P.length?`<div class="card"><b>Todavía no hay predicaciones anotadas.</b><p class="muted" style="margin:6px 0 0">Desde ahora, cada vez que toque «Predicar» en una enseñanza, quedará anotada aquí. También puede anotar las de antes en el cuadro «Predicaciones» de cada enseñanza.</p></div>`:`
+     <div class="rs-nums"><div class="rs-num"><b>${Y.length}</b><span>predicaciones en ${RY}</span></div><div class="rs-num"><b>${distinct}</b><span>enseñanzas distintas</span></div><div class="rs-num"><b>${lugares||"—"}</b><span>${lugares===1?"lugar":"lugares"}</span></div></div>
+     <div class="rs-card"><h2>Por mes</h2><div class="rs-months">${ms.map((n,i)=>`<div title="${MES[i]}: ${n}">${n?`<b>${n}</b>`:""}<i style="height:${n/mmax*86}%"></i><span>${MES[i]}</span></div>`).join("")}</div></div>
+     <div class="rs-two">
+      <div class="rs-card"><h2>Por tema</h2>${temas.length?bars(temas.slice(0,12),temas[0][1]):'<p class="muted">Sin datos este año.</p>'}
+        ${sinTema.length?`<p class="label" style="margin:14px 0 6px">Sin predicar en ${RY}</p><div class="rs-chips">${sinTema.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}</div>
+      <div class="rs-card"><h2>Por libro de la Biblia</h2>${libros.length?`<p class="muted" style="margin:-4px 0 8px;font-size:13.5px">Antiguo Testamento: ${at} · Nuevo Testamento: ${nt}</p>${bars(libros.slice(0,12),libros[0][1])}`:'<p class="muted">Sin datos este año.</p>'}</div>
+     </div>
+     <div class="rs-card"><h2>Hace tiempo que no predica sobre…</h2>${ago.map(([t,f])=>`<div class="rs-ago${f?"":" nunca"}"><span>${esc(t)}</span><small>${f?hace(f)+" · "+esc(predShort(f)):"nunca anotado"}</small></div>`).join("")}</div>
+     <div class="rs-card"><h2>Predicaciones de ${RY}</h2><ul class="rs-list">${Y.map(x=>{const i=I(x.k);return `<li><button type="button" data-rk="${esc(x.k)}"><span class="f">${esc(predShort(x.f))}</span><span class="t"><b>${esc(i.t||"Enseñanza")}</b><small>${esc([i.tema,x.l].filter(Boolean).join(" · "))}</small></span></button></li>`}).join("")||'<li class="muted" style="padding:10px 0">Ninguna en este año.</li>'}</ul></div>`}`;
+    v.onclick=e=>{const y=e.target.closest("[data-ry]");if(y){RY=y.dataset.ry;viewResumen(v);return}
+      const r=e.target.closest("[data-rk]");if(r){const inf=calRefInfo(r.dataset.rk);if(inf)inf.open()}}})};
 })();
 
 /* Palabras de Jesús en rojo: dónde habla el Señor, versículo por versículo.
@@ -4840,23 +4978,25 @@ const ICO={
  cuadernos:'<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 3.5v17M11.5 8h4.5M11.5 11.5h4.5"/>',
  libros:'<path d="M5 4.5h3.5v15H5zM10 4.5h3.5v15H10z"/><path d="m15.2 5.3 3.3-.8 2.8 14.4-3.3.8z"/>',
  quien:'<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.5 14.4c2.6-.4 4.5 1.2 5 4.1"/>',
- original:'<path d="M4 6h7M7.5 6v12M14 18l3-12 3 12M15 14.5h4"/>'};
+ original:'<path d="M4 6h7M7.5 6v12M14 18l3-12 3 12M15 14.5h4"/>',
+ resumen:'<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx=".8"/><rect x="10.5" y="6.5" width="3" height="11" rx=".8"/><rect x="15.5" y="9" width="3" height="8.5" rx=".8"/>'};
 const icon=(k,c)=>`<svg class="${c||"ico"}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||""}</svg>`;
 const TABS=[["inicio","Inicio"],["sermones","Enseñanzas"],["biblia","Biblia"],["estudio","Estudio"],["diapositivas","Diapositivas"]];
-function tabOf(id){if(["biblia","concordancia","marcas","lectura","paralelo"].includes(id))return "biblia";if(["lugares","cronologia","guia","quien","esquema","cuadernos","libros"].includes(id))return "estudio";if(["sermones","armar","biblioteca","nuevas","nuevacmp","calendario","series"].includes(id))return "sermones";if(id==="estudio"||id==="consulta"||TOOLS[id])return "estudio";return id}
+function tabOf(id){if(["biblia","concordancia","marcas","lectura","paralelo"].includes(id))return "biblia";if(["lugares","cronologia","guia","quien","esquema","cuadernos","libros"].includes(id))return "estudio";if(["sermones","armar","biblioteca","nuevas","nuevacmp","calendario","series","resumen"].includes(id))return "sermones";if(id==="estudio"||id==="consulta"||TOOLS[id])return "estudio";return id}
 const NAV=[
   {grupo:"",items:[["inicio","Inicio"]]},
-  {grupo:"Escritura",items:[["biblia","Biblia"],["paralelo","Biblias en paralelo"],["concordancia","Concordancia"],["marcas","Subrayados y notas"],["lectura","Plan de lectura"]]},
+  {grupo:"Escritura",items:[["biblia","Biblia"],["paralelo","Biblias en paralelo"],["concordancia","Concordancia"],["marcas","Mis marcas"],["lectura","Plan de lectura"]]},
   {grupo:"Estudiar el pasaje",items:[["guia","Guía del pasaje"],["esquema","Esquema del pasaje"],["quien","Personajes y lugares"],["cuadernos","Cuadernos de estudio"],["libros","Biblioteca de consulta"]]},
-  {grupo:"Estudio",items:[["lugares","Lugares bíblicos"],["cronologia","Línea de tiempo"],["palabras","Palabras originales"],["diccionario","Diccionario bíblico"],["geografia","Geografía bíblica"],["personajes","Personajes"],["temas","Biblia temática"],["paralelos","Referencias cruzadas"]]},
-  {grupo:"Preparación",items:[["comentario","Comentario bíblico"],["bosquejo","Exégesis y homilética"],["consulta","Consulta libre"],["banco","Banco de ilustraciones"]]},
-  {grupo:"Mis enseñanzas",items:[["sermones","Mis enseñanzas"],["calendario","Calendario de predicación"],["series","Series para predicar"]]},
+  {grupo:"Mis enseñanzas",items:[["sermones","Mis enseñanzas"],["calendario","Calendario de predicación"],["series","Series para predicar"],["resumen","Lo que he predicado"],["banco","Banco de ilustraciones"]]},
+  {grupo:"Con internet",items:[["comentario","Comentario bíblico"],["bosquejo","Exégesis y homilética"],["consulta","Consulta libre"]]},
 ];
 let CURRENT="inicio";
+/* vistas que viven dentro de otra entrada del menú */
+const NAVALIAS={lugares:"quien",personajes:"quien",geografia:"quien",cronologia:"guia",nuevas:"sermones",nuevacmp:"sermones",armar:"sermones"};
 function renderNav(){
   const t=tabOf(CURRENT);const prim=TABS.map(([id,n])=>id==="diapositivas"?`<a class="nav" href="diapositivas.html">${icon(id,"")}${n}</a>`:`<button class="nav" data-go="${id}" ${id===t?'aria-current="page"':""}>${icon(id,"")}${n}</button>`).join("");
   const enPrim=new Set(TABS.map(x=>x[0]));
-  const side=`<div class="navgroup primary">${prim}</div>`+NAV.map(g=>{const its=g.items.filter(([id])=>!enPrim.has(id));if(!its.length)return "";return `<div class="navgroup">${g.grupo?`<h6>${g.grupo}</h6>`:""}${its.map(([id,n])=>`<button class="nav" data-go="${id}" ${id===CURRENT?'aria-current="page"':""}>${icon(id,"")}${n}</button>`).join("")}</div>`}).join("")
+  const side=`<div class="navgroup primary">${prim}</div>`+NAV.map(g=>{const its=g.items.filter(([id])=>!enPrim.has(id));if(!its.length)return "";return `<div class="navgroup">${g.grupo?`<h6>${g.grupo}</h6>`:""}${its.map(([id,n])=>`<button class="nav" data-go="${id}" ${id===(NAVALIAS[CURRENT]||CURRENT)?'aria-current="page"':""}>${icon(id,"")}${n}</button>`).join("")}</div>`}).join("")
     +`<div class="sidefoot"><button class="nav" data-go="ajustes" ${CURRENT==="ajustes"?'aria-current="page"':""}>${icon("ajustes","")}Ajustes</button>${typeof lockCfg==="function"&&lockCfg()?`<button class="ibtn" type="button" id="sidelock" aria-label="Bloquear ahora" title="Bloquear ahora">${icon("bloquear","")}</button>`:""}</div><button class="savebadge side" type="button" data-go="ajustes" id="sidesave"></button>`;
   $("#sidenav").innerHTML=side;if(typeof homeSave==="function")homeSave();
   $("#tabnav").innerHTML=TABS.map(([id,n])=>id==="diapositivas"?`<a class="nav" href="diapositivas.html">${icon(id,"")}${n}</a>`:`<button class="nav" data-go="${id}" ${id===t?'aria-current="page"':""}>${icon(id,"")}${n}</button>`).join("");
@@ -4879,6 +5019,7 @@ function _go(id,opts={}){
   if(id==="nuevacmp")return viewNuevaCmp(v,opts);
   if(id==="biblioteca"){CURRENT="sermones";renderNav();return viewBiblioteca(v,opts)}
   if(id==="calendario")return viewCalendario(v,opts);
+  if(id==="resumen"&&typeof viewResumen==="function")return viewResumen(v,opts);
   if(id==="series"&&typeof viewSeries==="function")return viewSeries(v,opts);
   if(id==="marcas"&&typeof viewMarcas==="function")return viewMarcas(v,opts);
   if(id==="lugares"&&typeof viewLugares==="function")return viewLugares(v,opts);
@@ -4921,7 +5062,7 @@ function viewCalendario(v){
   const yearN=calAll().filter(e=>e.fecha.startsWith(String(y))).length;
   v.innerHTML=`<p class="label" style="margin:0 0 4px">Mis enseñanzas</p><h1>Calendario de predicación</h1>
   <p class="lede">Ponga cada enseñanza en su fecha. La app recuerda qué predicó, cuándo y dónde, y le avisa si va a repetir un tema que predicó hace poco.</p>
-  <div class="calbar"><button class="btn" id="calp" aria-label="Mes anterior">‹</button><h2 class="calm">${esc(mes.charAt(0).toUpperCase()+mes.slice(1))}</h2><button class="btn" id="caln" aria-label="Mes siguiente">›</button><button class="btn ghost small" id="calh">Hoy</button><span class="grow"></span><button class="btn primary" id="caladd">Agendar enseñanza</button></div>
+  <div class="calbar"><button class="btn" id="calp" aria-label="Mes anterior">‹</button><h2 class="calm">${esc(mes.charAt(0).toUpperCase()+mes.slice(1))}</h2><button class="btn" id="caln" aria-label="Mes siguiente">›</button><button class="btn ghost small" id="calh">Hoy</button><span class="grow"></span><button class="btn" data-go="resumen">Lo que he predicado</button><button class="btn primary" id="caladd">Agendar enseñanza</button></div>
   <div class="calgrid">${["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(x=>`<div class="cwd">${x}</div>`).join("")}${cells}</div>
   <div class="section-head"><h2>Próximas</h2><span class="muted" style="font-size:13px">${yearN} agendadas en ${y}</span></div>
   <div class="reflist">${prox.length?prox.map(e=>{const inf=calRefInfo(e.ref);return `<button class="refrow" data-day="${e.fecha}"><b>${esc(inf?inf.t:(e.titulo||"Sin enseñanza"))}</b><span>${esc(fmtDate(e.fecha))}${e.lugar?" · "+esc(e.lugar):""}</span></button>`}).join(""):'<p class="muted" style="margin:0">No hay nada agendado todavía. Toque un día o «Agendar enseñanza».</p>'}</div>`;
@@ -5091,10 +5232,11 @@ function recAdd(ref){try{const l=(ls.get("tp_recientes",[])||[]).filter(x=>x&&x.
 function viewEstudio(v){
   const groups={};for(const [id,t] of Object.entries(TOOLS)){(groups[t.grupo]=groups[t.grupo]||[]).push([id,t.nombre,t.desc])}
   (groups["Preparación"]=groups["Preparación"]||[]).push(["consulta","Consulta libre","Pregunte lo que necesite para su preparación."]);
-  v.innerHTML=`<h1>Estudio</h1><p class="lede">Herramientas para estudiar el pasaje antes de predicar. Las responde Claude (necesitan internet y su clave de la IA); lo que encuentre lo puede guardar en la enseñanza que está preparando.</p>
-  ${Object.entries(groups).map(([g,items])=>`<div class="section-head tgroup"><h2>${esc(g)}</h2></div><div class="grid2" style="margin-top:12px">${items.map(([id,n,d])=>`<button class="tool-card" data-go="${id}">${ICO[id]?icon(id,"ico"):""}<b>${esc(n)}</b><span>${esc(d)}</span></button>`).join("")}</div>`).join("")}
+  v.innerHTML=`<h1>Estudio</h1><p class="lede">Herramientas para estudiar el pasaje antes de predicar. Primero lo que funciona siempre, sin internet; al final, las que responde la IA (necesitan internet y su clave).</p>
   ${typeof viewGuia==="function"?`<div class="section-head tgroup"><h2>Estudiar el pasaje, sin internet</h2></div><div class="grid2" style="margin-top:12px">${[["guia","Guía del pasaje","El libro, las palabras originales, personas, referencias, sus enseñanzas y sus notas de un pasaje."],["original","Interlineal hebreo y griego","Cada palabra del original con su significado, su gramática y dónde más aparece."],["quien","Personajes y lugares","Más de 4.000, con su familia, sus versículos y su nombre original."],["paralelo","Biblias en paralelo","Sus versiones y el texto original, versículo por versículo."],["esquema","Esquema del pasaje","Divida el pasaje en frases y vea su estructura para el bosquejo."],["cuadernos","Cuadernos de estudio","Junte versículos, palabras, personajes y notas por tema o serie."],["libros","Biblioteca de consulta","Léxico, introducciones a los 66 libros y sus libros en PDF."]].map(([id,n,d])=>`<button class="tool-card" data-go="${id==="original"?"biblia":id}" ${id==="original"?'data-il="1"':""}>${icon(id,"ico")}<b>${n}</b><span>${d}</span></button>`).join("")}</div>`:""}
-  <div class="section-head tgroup"><h2>En la Biblia, sin internet</h2></div><div class="grid2" style="margin-top:12px"><button class="tool-card" data-go="concordancia"><b>Concordancia</b><span>Busque cualquier palabra en toda la Biblia, con conteo por libro.</span></button>${typeof viewLugares==="function"?`<button class="tool-card" data-go="lugares"><b>Lugares bíblicos</b><span>Más de mil lugares en el mapa, con sus versículos y sus enseñanzas.</span></button><button class="tool-card" data-go="cronologia"><b>Línea de tiempo</b><span>En qué época va cada libro, rey y profeta.</span></button><button class="tool-card" data-go="marcas"><b>Subrayados y notas</b><span>Lo que subrayó y anotó en la Biblia, con referencias cruzadas.</span></button><button class="tool-card" data-go="lectura"><b>Plan de lectura</b><span>La Biblia en un año, el Nuevo Testamento en 90 días y otros.</span></button>`:""}${typeof viewBanco==="function"?`<button class="tool-card" data-go="banco"><b>Banco de ilustraciones</b><span>Frases de impacto, ejemplos e historias para sus mensajes.</span></button>`:""}</div>`;
+  <div class="section-head tgroup"><h2>En la Biblia, sin internet</h2></div><div class="grid2" style="margin-top:12px"><button class="tool-card" data-go="concordancia"><b>Concordancia</b><span>Busque cualquier palabra en toda la Biblia, con conteo por libro.</span></button>${typeof viewLugares==="function"?`<button class="tool-card" data-go="lugares"><b>Mapa de lugares</b><span>Más de mil lugares en el mapa, con sus versículos y sus enseñanzas.</span></button><button class="tool-card" data-go="cronologia"><b>Línea de tiempo</b><span>En qué época va cada libro, rey y profeta.</span></button><button class="tool-card" data-go="marcas"><b>Mis marcas</b><span>Lo que resaltó, anotó o dejó pendiente en la Biblia y en sus enseñanzas.</span></button><button class="tool-card" data-go="lectura"><b>Plan de lectura</b><span>La Biblia en un año, el Nuevo Testamento en 90 días y otros.</span></button>`:""}${typeof viewBanco==="function"?`<button class="tool-card" data-go="banco"><b>Banco de ilustraciones</b><span>Frases de impacto, ejemplos e historias para sus mensajes.</span></button>`:""}</div>
+  <div class="section-head tgroup"><h2>Con internet (IA)</h2></div><p class="muted" style="margin:6px 0 0;font-size:14px">Las responde la IA según la doctrina de la IPUC. Lo que encuentre lo puede guardar en la enseñanza que está preparando.</p>
+  ${Object.entries(groups).map(([g,items])=>`<p class="label" style="margin:14px 0 0">${esc(g)}</p><div class="grid2" style="margin-top:8px">${items.map(([id,n,d])=>`<button class="tool-card" data-go="${id}">${ICO[id]?icon(id,"ico"):""}<b>${esc(n)}</b><span>${esc(d)}</span></button>`).join("")}</div>`).join("")}`;
 }
 function renderRecent(){const el=$("#recent");if(!el)return;
   const L=[];for(const x of (ls.get("tp_recientes",[])||[]))if(x&&x.r)L.push({ref:x.r,t:x.t});
@@ -5476,7 +5618,7 @@ function viewBiblioteca(v,opts){
   $("#newform").onsubmit=async e=>{e.preventDefault();const mode=e.submitter?.dataset.mode||"open";const t=$("#nt").value.trim();if(!t){$("#nt").focus();return}const id=await Store.saveSermon({titulo:t,texto:$("#ntx").value.trim(),categoria:$("#ncat").value,culto:"dominical",estado:"idea",fecha:"",notas:"",enserie:false,serie:""});mode==="armar"?go("armar",{id}):go("sermones",{open:id})};
   if(LSTATE.openNew){LSTATE.openNew=false;$("#newform").hidden=false;$("#nt").focus()}
   viewSermones.draw=draw;draw();
-  const vnb=()=>{const el=$("#vnbanner");if(!el||!VN)return;if(ls.get("tp_vnhide",false)){el.innerHTML="";return}const ids=vnIds();if(!ids.length)return;const p=ids.filter(i=>vnStatus(i)==="pend").length;
+  const vnb=()=>{const el=$("#vnbanner");if(!el||!VN)return;/* dic 2026: el aviso ya no se muestra; las versiones nuevas quedan guardadas como respaldo */el.innerHTML="";return;const ids=vnIds();if(!ids.length)return;const p=ids.filter(i=>vnStatus(i)==="pend").length;
     el.innerHTML=`<button class="vnbanner" data-go="nuevas"><b>Versiones nuevas</b><span>${p?`${p} de ${ids.length} enseñanzas de su archivo, pasadas al modelo nuevo, esperan su revisión.`:`Revisó las ${ids.length} versiones nuevas.`}</span><i>›</i></button><button class="vnx" type="button" aria-label="Ocultar este aviso" title="Ocultar este aviso">×</button>`;el.classList.add("vnwrap");
     el.querySelector(".vnx").onclick=()=>{if(!confirm("¿Ocultar el aviso de versiones nuevas? Las versiones siguen disponibles en cada enseñanza, y puede volver a mostrar el aviso en Ajustes → Apariencia."))return;ls.set("tp_vnhide",true);el.innerHTML="";toast("Aviso oculto")}};
   if(VN)vnb();else loadVN().then(vnb).catch(()=>{});
@@ -5590,8 +5732,8 @@ function viewNuevaCmp(v,opts){
   const op=$("#vnopen");if(op)op.onclick=()=>go("sermones",{open:used.id});
   const no=$("#vnno");if(no)no.onclick=()=>{vnSet(i,"no");toast("Descartada. La original sigue igual.");nx!=null?go("nuevacmp",{vn:nx}):viewNuevaCmp(v,opts)};
   const bk=$("#vnback");if(bk)bk.onclick=()=>{vnSet(i,null);viewNuevaCmp(v,opts)};
-  $("#vnpulpit").onclick=()=>openPulpit(md,it.t);
-  $("#vnpulpitorig").onclick=()=>openPulpit(orig,it.t);
+  $("#vnpulpit").onclick=()=>openPulpit(md,it.t,"L"+it.i);
+  $("#vnpulpitorig").onclick=()=>openPulpit(orig,it.t,"L"+it.i);
   $("#vncopy").onclick=()=>copyText(md.replace(/==/g,"").replace(/\*\*/g,""));
 }
 function libToText(it){if(it.md)return it.md.replace(/^#+\s*/gm,"").replace(/==|\*\*/g,"").replace(/^> /gm,"");return [it.T||it.t,...it.p.map(([k,t])=>k==="li"?"• "+t:t)].join("\n\n")}
@@ -5622,7 +5764,7 @@ function libRead(v,it){
   $("#lcopy").onclick=()=>copyText(libToText(it));
   v.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>{const y0=window.scrollY;LSTATE.item=+b.dataset.rel;viewBiblioteca($("#view"),{});window.scrollTo({top:0});navRecord({},y0)});
   const vo=v.querySelector("[data-vnopen]");if(vo)vo.onclick=()=>go("nuevacmp",{vn:it.i});
-  $("#lpulpit").onclick=()=>openPulpit(mdText,it.t);
+  $("#lpulpit").onclick=()=>openPulpit(mdText,it.t,"L"+it.i);
   $("#lslides").onclick=()=>openSlides("lib="+it.i);
   v.querySelector(".out-actions").addEventListener("click",e=>{const a=e.target.closest("[data-p]")?.dataset.p;if(a==="w_lib_cur")exportWord(mdText,curStyle(),"",{titulo:it.t})});
   $("#libpage").onclick=e=>{const d=e.target.closest("[data-e^='ds_']");if(!d)return;ls.set("tp_wstyle",d.dataset.e.slice(3));$("#libpage").innerHTML=designPicker("lib")+pageHTML(mdText,curStyle());$("#ldl").textContent="Descargar Word · "+WSHORT[curStyle()]};
@@ -5697,7 +5839,7 @@ function openSermon(v,id,opts={}){
   $("#prepgo").onclick=()=>runPrep(id);
   $("#sv2").onclick=()=>saveToFolder(id);
   $("#armgo").onclick=()=>{clearTimeout(saveTimer);saveOpen();go("armar",{id})};
-  const af=$("#armfrom");if(af)af.onclick=()=>{clearTimeout(saveTimer);saveOpen();go("armar",{id,fromEns:true})};$("#savebar").onclick=e=>{if(e.target.closest("[data-e=tofolder]"))saveToFolder(id);if(e.target.closest("[data-e=pulpit]"))openPulpit(OPEN.ensenanza,OPEN.titulo)};
+  const af=$("#armfrom");if(af)af.onclick=()=>{clearTimeout(saveTimer);saveOpen();go("armar",{id,fromEns:true})};$("#savebar").onclick=e=>{if(e.target.closest("[data-e=tofolder]"))saveToFolder(id);if(e.target.closest("[data-e=pulpit]"))openPulpit(OPEN.ensenanza,OPEN.titulo,"S"+OPEN.id)};
   renderEns(id);renderPrep(id);drawSaveBar(id);
   if(opts.prepFocus)setTimeout(()=>$("#prepcard")?.scrollIntoView({block:"start"}),50);
   if(opts.prepare){$("#p_chat").checked=true;$("#prepcard").scrollIntoView({block:"start"});runPrep(id)}
@@ -5994,7 +6136,7 @@ function viewArmar(v,opts){
   $("#armback").onclick=()=>{flushArm();go("sermones",{open:id})};
   document.querySelector(".arm-tabs").onclick=e=>{const t=e.target.closest("[data-tab]");if(!t)return;document.querySelectorAll(".arm-tabs .btn").forEach(x=>x.classList.toggle("on",x===t));$("#arm").dataset.show=t.dataset.tab;if(t.dataset.tab==="p")drawArmPrev()};
   $("#armprev").onclick=e=>{const d=e.target.closest("[data-e^='ds_']");if(d){ls.set("tp_wstyle",d.dataset.e.slice(3));drawArmPrev()}};
-  $("#armpul").onclick=()=>openPulpit(croquisToMd(ARM),ARM.titulo);
+  $("#armpul").onclick=()=>openPulpit(croquisToMd(ARM),ARM.titulo,OPEN&&OPEN.id?"S"+OPEN.id:null);
   $("#armdl").onclick=()=>exportWord(croquisToMd(ARM),curStyle(),"",{...OPEN,titulo:ARM.titulo||OPEN.titulo});
   $("#armview").onclick=()=>commitArm(id,false);
   $("#armdone").onclick=()=>commitArm(id,true);
@@ -6108,8 +6250,12 @@ function puChromeOff(){
     document.getElementById("pu-theme")?.remove();sv.metas.forEach(m=>document.head.append(m));PUCHROME.saved=null;
   }catch{}
 }
-function openPulpit(mdText,titulo){
+/* al tocar «Predicar» la enseñanza queda anotada como predicada hoy (una sola vez por día) */
+function autoPred(k){try{if(!k)return;const hoy=predToday();const l=predLog(k);if(l.some(x=>x.f===hoy))return;l.push({f:hoy,l:""});predLogSave(k,l);predSync(k,true);
+  setTimeout(()=>toast("Quedó anotada como predicada hoy. Si fue por error, quítela en «Predicaciones»."),400)}catch(e){}}
+function openPulpit(mdText,titulo,k){
   if(!mdText){toast("Todavía no hay una enseñanza para predicar");return}
+  autoPred(k);PUL.k=k||null;PUL.last=null;
   const {h,sec}=pulpitHTML(mdText);
   const pref=ls.get("tp_pulpit",{size:(window.innerWidth<640?19:26),theme:"claro"});
   let m=$("#pulpit");if(!m){m=document.createElement("div");m.id="pulpit";document.body.append(m)}
@@ -6146,7 +6292,7 @@ function openPulpit(mdText,titulo){
   tm.onpointerdown=()=>{press=setTimeout(()=>{PUL.acc=0;PUL.t0=Date.now();press=null;drawT();toast("Tiempo reiniciado")},700)};
   tm.onpointerup=()=>{if(press){clearTimeout(press);press=null;if(PUL.run){PUL.acc+=Date.now()-PUL.t0;PUL.run=false}else{PUL.t0=Date.now();PUL.run=true}drawT()}};
   m.onclick=e=>{const rl=e.target.closest(".reflink");
-    if(rl&&!e.target.closest(".pu-bib")){e.stopPropagation();const [b,c,v1,v2]=rl.dataset.ref.split("|");return puBible({b:+b,c:+c,v1:v1?+v1:null,v2:v2?+v2:(v1?+v1:null)})}
+    if(rl&&!e.target.closest(".pu-bib")){e.stopPropagation();PUL.last=rl.closest("li, .pu-doc > *")||rl;const [b,c,v1,v2]=rl.dataset.ref.split("|");return puBible({b:+b,c:+c,v1:v1?+v1:null,v2:v2?+v2:(v1?+v1:null)})}
     const a=e.target.closest("[data-u]")?.dataset.u;if(!a||a==="timer")return;
     if(a==="bibback")return puBibleClose(true);
     if(a==="bibprev"||a==="bibnext")return puBibleStep(a==="bibnext"?1:-1);
@@ -6160,7 +6306,7 @@ function openPulpit(mdText,titulo){
   document.addEventListener("keydown",PUL.key);
   document.addEventListener("visibilitychange",PUL.vis=()=>{if(!m.hidden&&document.visibilityState==="visible")keepAwake(true)});
 }
-function closePulpit(){const m=$("#pulpit");if(!m)return;if(PUL.bib){window.removeEventListener("popstate",PUL.bibPop);PUL.bib=null}m.hidden=true;m.innerHTML="";m.classList.remove("nobar");try{window.removeEventListener("resize",PUL.rs)}catch{}puChromeOff();document.body.style.overflow="";clearInterval(PUL.tick);keepAwake(false);
+function closePulpit(){const m=$("#pulpit");if(!m)return;setTimeout(()=>{try{document.querySelectorAll(".predbox[data-pk]").forEach(b=>{b.outerHTML=predBox(b.dataset.pk)})}catch(e){}},50);if(PUL.bib){window.removeEventListener("popstate",PUL.bibPop);PUL.bib=null}m.hidden=true;m.innerHTML="";m.classList.remove("nobar");try{window.removeEventListener("resize",PUL.rs)}catch{}puChromeOff();document.body.style.overflow="";clearInterval(PUL.tick);keepAwake(false);
   document.removeEventListener("keydown",PUL.key);document.removeEventListener("visibilitychange",PUL.vis);
   try{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch{}}
 
@@ -6193,10 +6339,15 @@ function puBibleStep(d){
   else if(c>BIBLE[b].chs.length){if(b<BIBLE.length-1){b++;c=1}else c=BIBLE[b].chs.length}
   PUL.bib.r={b,c,v1:null,v2:null};puBibleRender();
 }
+/* al volver de la Biblia: se ilumina el párrafo donde iba y queda una marquita dorada al lado */
+function puHere(){const m=$("#pulpit");const el=PUL.last;if(!m||!el||!el.isConnected)return;
+  m.querySelectorAll(".pu-mark").forEach(x=>x.classList.remove("pu-mark"));el.classList.add("pu-mark");
+  const sc=$(".pu-scroll",m);const r=el.getBoundingClientRect(),rs=sc.getBoundingClientRect();if(r.top<rs.top+60||r.bottom>rs.bottom-20)sc.scrollTo({top:sc.scrollTop+(r.top-rs.top)-rs.height*.3,behavior:"auto"});
+  el.classList.remove("pu-here");void el.offsetWidth;el.classList.add("pu-here");setTimeout(()=>el.classList.remove("pu-here"),3200)}
 function puBibleClose(useHistory){
   const m=$("#pulpit");const st=PUL.bib;if(!st)return;
   window.removeEventListener("popstate",PUL.bibPop);PUL.bib=null;
-  $(".pu-bib",m)?.remove();
+  $(".pu-bib",m)?.remove();puHere();
   if(useHistory&&st.pushed){NAVPOP=1;setTimeout(()=>{NAVPOP=0},400);try{history.back()}catch{NAVPOP=0}}
 }
 
@@ -6280,7 +6431,7 @@ function renderEns(id){
     if(k==="undo"){const t=OPEN.ensenanza;OPEN.ensenanza=OPEN.ensanterior;OPEN.ensanterior=t;saveOpen();renderEns(id);toast("Volvió a la versión anterior");return}
     if(k==="ask")return reviseEns(id,$("#ens_ask").value.trim());
     if(k==="tofolder")return saveToFolder(id);
-    if(k==="pulpit")return openPulpit(OPEN.ensenanza,OPEN.titulo);
+    if(k==="pulpit")return openPulpit(OPEN.ensenanza,OPEN.titulo,"S"+OPEN.id);
     if(k==="dl")return exportWord(OPEN.ensenanza,curStyle(),"");
     if(k.startsWith("ds_")){ls.set("tp_wstyle",k.slice(3));renderEns(id);return}
     if(k==="cmporig")return compareOrigin();
@@ -6336,16 +6487,19 @@ function drawMats(id){
   const draw=()=>{const q=inp.value.trim();const n=norm(q);if(n.length<2){close();return}const out=[];
     const r=typeof parseRef==="function"&&BIBLE?parseRef(q):null;if(r)out.push(`<p class="jsh">Pasaje</p>`+item("p","biblia","Abrir "+esc(BIBLE[r.b].name+" "+r.c+(r.v1?":"+r.v1+(r.v2&&r.v2!==r.v1?"-"+r.v2:""):"")),BVER.abbr,"ref:"+JSON.stringify([r.b,r.c,r.v1||0,r.v2||0])));
     const tools=[];NAV.forEach(g=>g.items.forEach(([id,nm])=>{if(norm(nm).includes(n)&&!tools.some(x=>x[0]===id))tools.push([id,nm])}));
+    for(const [id,t] of Object.entries(TOOLS)){if(norm(t.nombre).includes(n)&&!tools.some(x=>x[0]===id))tools.push([id,t.nombre])}
     if(tools.length)out.push(`<p class="jsh">Herramientas</p>`+tools.slice(0,3).map(([id,nm])=>item("t",id,esc(nm),"","go:"+id)).join(""));
     const ens=[];if(LIB)for(const it of LIB.items){if(it._t&&it._t.includes(n)){ens.push(["L"+it.i,it.t,[it.r,LIB.carpetas[it.c]?.t].filter(Boolean).join(" · ")]);if(ens.length>=5)break}}
     SERMONS.forEach(x=>{if(ens.length<6&&norm(x.titulo||"").includes(n))ens.push(["S"+x.id,x.titulo||"Sin título",x.texto||"Preparada en la app"])});
     if(ens.length)out.push(`<p class="jsh">Sus enseñanzas</p>`+ens.map(([k,t,d])=>item("e","sermones",esc(t),d,"ens:"+k)).join(""));
     if(typeof mkAll==="function"){const nt=[];for(const [key,m] of Object.entries(mkAll()||{})){if(m&&m.n&&norm(m.n).includes(n)){const [b,c,v]=key.split(".").map(Number);if(BIBLE&&BIBLE[b])nt.push([b,c,v,m.n]);if(nt.length>=3)break}}
       if(nt.length)out.push(`<p class="jsh">Sus notas</p>`+nt.map(([b,c,v,t])=>item("n","marcas",esc(BIBLE[b].name+" "+c+":"+v),t.slice(0,80),"ref:"+JSON.stringify([b,c,v,v]))).join(""))}
-    out.push(`<div class="jsf">${item("b","buscar","Buscar «"+esc(q)+"» en todo","La Biblia, sus enseñanzas, lugares y notas","all:")}</div>`);
+    if(typeof window.hlFind==="function"){const H=window.hlFind(n).slice(0,4);
+      if(H.length)out.push(`<p class="jsh">Mis marcas</p>`+H.map(h=>item("h","marcas",esc(h.n?h.n.slice(0,70):"«"+h.q.slice(0,70)+"»"),[h.t?(h.t.h?"Pendiente hecho":"Pendiente"):h.n?"Apunte":"Resaltado",h.lab].filter(Boolean).join(" · "),"hl:"+h.id)).join(""))}
+    out.push(`<div class="jsf">${item("b","buscar","Buscar «"+esc(q)+"» en todo","La Biblia, sus enseñanzas, lugares, notas y marcas","all:")}</div>`);
     box.innerHTML=out.join("");box.hidden=false;sel=-1};
   const run=act=>{close();inp.blur();const [k,...rest]=act.split(":");const v=rest.join(":");
-    if(k==="ref"){const [b,c,v1,v2]=JSON.parse(v);goBible(b,c,v1?[v1,v2||v1]:null)}else if(k==="go")go(v);else if(k==="ens"){if(v[0]==="S")go("sermones",{open:v.slice(1)});else{LSTATE.item=+v.slice(1);go("biblioteca")}}else if(k==="all")form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event("submit",{cancelable:true}))};
+    if(k==="ref"){const [b,c,v1,v2]=JSON.parse(v);goBible(b,c,v1?[v1,v2||v1]:null)}else if(k==="go")go(v);else if(k==="ens"){if(v[0]==="S")go("sermones",{open:v.slice(1)});else{LSTATE.item=+v.slice(1);go("biblioteca")}}else if(k==="hl"){if(window.hlGo)window.hlGo(v)}else if(k==="all")form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event("submit",{cancelable:true}))};
   inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!LIB&&typeof loadLib==="function")loadLib().then(draw).catch(()=>{});draw()},120)});
   inp.addEventListener("focus",()=>{if(inp.value.trim().length>1)draw()});
   inp.addEventListener("keydown",e=>{const its=[...box.querySelectorAll(".jsi")];if(e.key==="Escape"){close();return}
