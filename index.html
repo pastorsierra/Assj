@@ -890,6 +890,22 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 @media (max-width:739px){[data-ui="moderno"] .bib-jt{display:none}[data-ui="moderno"] .bib-pick{font-size:23px}}
 [data-ui="moderno"] .bib-body{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:26px}
 @media (min-width:1100px){[data-ui="moderno"] .bib-body{grid-template-columns:minmax(0,1fr) 300px}[data-ui="moderno"] .bib.junto .bib-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* Biblia junto a una enseñanza en el iPad vertical: lado a lado, cada columna con su propio desplazamiento (dic 2026) */
+@media (min-width:740px) and (max-width:1099.98px){[data-ui="moderno"] .bib.junto .bib-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+[data-ui="moderno"] .bib.junto .bib-side{border-left:1px solid var(--line);padding-left:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 132px);align-self:start;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+[data-ui="moderno"] .bib.junto .chapter{font-size:calc(var(--read-fs,21px) - 2px)}
+[data-ui="moderno"] .bib.junto .bib-num{font-size:48px}
+[data-ui="moderno"] .bib.junto .bj-doc{max-height:none;overflow:visible;padding:14px 16px;font-size:calc(var(--read-fs,21px) - 5px)}}
+/* en el iPad vertical, mientras está «junto a una enseñanza» se esconde el menú lateral para dar espacio a las dos columnas
+   (se vuelve a ver al cerrar la enseñanza con la X) */
+@media (min-width:740px) and (max-width:1099.98px){
+:root:has(#view .bib.junto) [data-ui="moderno"] .app,[data-ui="moderno"]:has(#view .bib.junto) .app{grid-template-columns:minmax(0,1fr)!important}
+:root:has(#view .bib.junto) [data-ui="moderno"] .side,[data-ui="moderno"]:has(#view .bib.junto) .side{display:none!important}
+:root:has(#view .bib.junto) [data-ui="moderno"] .actionbar,[data-ui="moderno"]:has(#view .bib.junto) .actionbar{left:0!important}
+:root:has(#view .bib.junto) [data-ui="moderno"] .content,[data-ui="moderno"]:has(#view .bib.junto) .content{max-width:none;padding:22px 22px calc(40px + env(safe-area-inset-bottom,0px))!important}
+[data-ui="moderno"] .bib.junto .bj-doc blockquote,[data-ui="moderno"] .bib.junto .bj-doc .pqk,[data-ui="moderno"] .bib.junto .bj-doc .pqb{margin-left:0!important;margin-right:0!important;padding-left:12px!important}
+[data-ui="moderno"] .bib.junto .bj-doc ul,[data-ui="moderno"] .bib.junto .bj-doc ol{padding-left:20px}
+[data-ui="moderno"] .bib.junto .bib-bar{margin-left:-22px!important;margin-right:-22px!important;margin-top:-22px!important;padding-left:22px!important;padding-right:22px!important}}
 [data-ui="moderno"] .bib .chapter{max-width:640px;width:100%;margin:0 auto;font-family:var(--f-read);font-size:var(--read-fs,21px);line-height:var(--read-lh,1.75);color:var(--ink)}
 [data-ui="moderno"] .bib-h{display:flex;flex-direction:column;align-items:center;gap:0;margin:6px 0 22px;font-weight:400}
 [data-ui="moderno"] .bib-book{font-family:var(--f-ui);font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--oro-t)}
