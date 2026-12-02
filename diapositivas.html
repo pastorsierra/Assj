@@ -801,9 +801,15 @@ function tick(){if(!P.on)return;const d=curDeck(),t=$('#tmT'),sc=$('#tmS');if(!t
   document.addEventListener('fullscreenchange',()=>{if(P.on&&P.mode==='p'&&!document.fullscreenElement){/* el usuario salió de pantalla completa: se mantiene la proyección */}})})();
 
 /* ===== Exportar: PDF, PowerPoint y hoja para asistentes ===== */
-const LIBS={};const loadScript=u=>LIBS[u]||(LIBS[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete LIBS[u];rej(new Error('No pude cargar una herramienta de exportación. Revisa tu conexión.'))};document.head.appendChild(s)}));
+const LIBS={};const loadScript=u=>LIBS[u]||(LIBS[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=()=>{try{h2cPatch()}catch(e){}res()};s.onerror=()=>{delete LIBS[u];rej(new Error('No pude cargar una herramienta de exportación. Revisa tu conexión.'))};document.head.appendChild(s)}));
 const L_H2C='html2canvas.min.js',L_PDF='jspdf.umd.min.js',L_PPT='pptxgen.bundle.js';
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const H2C_RX=/(?:color|oklch|oklab|lch|lab|color-mix|hwb)\(/i;let H2C_CV=null;
+function h2cRGB(v){if(!H2C_CV){H2C_CV=document.createElement('canvas');H2C_CV.width=H2C_CV.height=1}const x=H2C_CV.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,1,1);x.fillStyle='#000';x.fillStyle=v;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return 'rgba('+d[0]+','+d[1]+','+d[2]+','+(Math.round(d[3]/255*1000)/1000)+')'}
+function h2cFixVal(v){let out='',i=0;const rx=/(?:color-mix|color|oklch|oklab|lch|lab|hwb)\(/gi;let m;while((m=rx.exec(v))){let k=m.index+m[0].length,dep=1;while(k<v.length&&dep){if(v[k]==='(')dep++;else if(v[k]===')')dep--;k++}out+=v.slice(i,m.index)+h2cRGB(v.slice(m.index,k));i=k;rx.lastIndex=k}return out+v.slice(i)}
+const H2C_PROPS=['color','background-color','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','column-rule-color','fill','stroke','box-shadow','text-shadow','background-image','-webkit-text-stroke-color','-webkit-text-fill-color','caret-color'];
+function h2cFixDoc(doc){const w=doc.defaultView||window;doc.querySelectorAll('*').forEach(el=>{let cs;try{cs=w.getComputedStyle(el)}catch(e){return}for(const p of H2C_PROPS){const v=cs.getPropertyValue(p);if(v&&H2C_RX.test(v)){try{el.style.setProperty(p,h2cFixVal(v),'important')}catch(e){}}}})}
+function h2cPatch(){const o=window.html2canvas;if(!o||o.__fix)return;const f=(el,opt)=>{opt=opt||{};const oc=opt.onclone;return o(el,Object.assign({},opt,{onclone:(d,c)=>{try{h2cFixDoc(d)}catch(e){}return oc?oc(d,c):undefined}}))};f.__fix=1;window.html2canvas=f}
 function anchorSave(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000)}
 /* iPad y iPhone: Safari no descarga archivos dentro de la app instalada; se entregan con «Compartir».
    Si el iPad no deja compartir, se avisa y se ofrece abrir el archivo (nunca queda en silencio). */
