@@ -805,13 +805,21 @@ const LIBS={};const loadScript=u=>LIBS[u]||(LIBS[u]=new Promise((res,rej)=>{cons
 const L_H2C='html2canvas.min.js',L_PDF='jspdf.umd.min.js',L_PPT='pptxgen.bundle.js';
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function anchorSave(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000)}
+/* iPad y iPhone: Safari no descarga archivos dentro de la app instalada; se entregan con «Compartir».
+   Si el iPad no deja compartir, se avisa y se ofrece abrir el archivo (nunca queda en silencio). */
+function iosDeliver(files,o){return new Promise(res=>{const dev=/iPhone|iPod/.test(navigator.userAgent)?'iPhone':'iPad';
+  let fs=files;try{if(navigator.canShare&&!navigator.canShare({files:fs})){const g=files.map(f=>new File([f],f.name,{type:'application/octet-stream'}));if(navigator.canShare({files:g}))fs=g}}catch(e){}
+  const urls=files.map(f=>URL.createObjectURL(f));const puede=!!navigator.share;
+  openSheet(sheetHead(o.title)+(o.sub?'<p style="margin:0">'+esc(o.sub)+'</p>':'')+'<div class="row">'+(puede?'<button class="btn pri" id="shgo">'+ic('download')+'Compartir o guardar</button>':'')+'</div><p class="hint" id="shmsg" style="margin:0">'+(puede?o.hint:'Toque «Abrir»: se abre el archivo con el botón de compartir arriba.')+'</p><div class="row" id="shalt"'+(puede?' hidden':'')+'>'+files.map((f,k)=>'<a class="btn" href="'+urls[k]+'" target="_blank" rel="noopener" data-sho style="text-decoration:none;color:inherit">'+ic('download')+'Abrir '+esc(files.length>1?f.name:'el archivo')+'</a>').join('')+'</div>');
+  const fin=v=>{setTimeout(()=>urls.forEach(u=>URL.revokeObjectURL(u)),120000);closeSheet();res(v)};
+  const go=$('#shgo');if(go)go.onclick=()=>{let pr;try{pr=navigator.share({files:fs})}catch(e){pr=Promise.reject(e)}
+    pr.then(()=>fin(true),e=>{if(e&&e.name==='AbortError')return;$('#shmsg').innerHTML='El '+dev+' no dejó compartir este archivo ('+esc((e&&e.name)||'error')+'). Toque «Abrir»: se abre una vista con el botón de compartir arriba, desde donde puede enviarlo por WhatsApp o guardarlo.';$('#shalt').hidden=false})};
+  document.querySelectorAll('[data-sho]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>res(true),400)))})}
 async function saveFile(name,data){
   const type=/\.pdf$/i.test(name)?'application/pdf':/\.pptx$/i.test(name)?'application/vnd.openxmlformats-officedocument.presentationml.presentation':'application/octet-stream';
   const blob=new Blob([data],{type});const file=new File([blob],name,{type});
-  if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){
-    /* en el iPad el archivo se entrega con un toque, porque Safari pide un toque para compartir */
-    return await new Promise(res=>{openSheet(sheetHead('Su archivo está listo')+'<p style="margin:0">'+esc(name)+'</p><div class="row"><button class="btn pri" id="shgo">'+ic('download')+'Guardar o compartir</button></div><p class="hint" style="margin:0">Elija «Guardar en Archivos», AirDrop, WhatsApp o la app que quiera.</p>');
-      $('#shgo').onclick=async()=>{try{await navigator.share({files:[file]});closeSheet();res(true)}catch(e){if(e&&e.name==='AbortError')return;anchorSave(blob,name);closeSheet();res(true)}}})}
+  if(isIOS){const pdf=/\.pdf$/i.test(name);
+    return await iosDeliver([file],{title:'Su archivo está listo',sub:name,hint:'Elija WhatsApp, «Guardar en Archivos» o la app que quiera.'+(pdf?'':' Si WhatsApp no aparece en la lista, toque «Guardar en Archivos» y luego en WhatsApp adjunte el documento desde Archivos.')})}
   anchorSave(blob,name);return true}
 function fontsOf(ids){const out=new Set();ids.forEach(id=>{const t=THEMES.find(x=>x.id===id);if(!t)return;['fd','fb'].forEach(k=>{const m=t.vars.match(new RegExp('--'+k+':([^;]+)'));if(m){const f=m[1].split(',')[0].replace(/["']/g,'').trim();if(f)out.add(f)}})});return [...out]}
 async function ensureFonts(ids){try{await Promise.all(fontsOf(ids).flatMap(f=>['400','700'].map(w=>document.fonts.load(w+' 40px "'+f+'"'))));await document.fonts.ready}catch(e){}}
@@ -1451,8 +1459,7 @@ ACT.donew=()=>{const t=$('#ntitle').value.trim()||'Presentación sin título',k=
   const d=newDeck(t,th,k==='taller'?'taller':null,sl||undefined);S.set.lastTh=th;saveSettings();S.decks[d.id]=d;saveDeck(d);closeSheet();openDeck(d.id)};
 
 /* ---------- 11. Compartir: imágenes para WhatsApp y estados, y hoja con líneas para apuntes ---------- */
-async function v26ShareFiles(files){if(isIOS&&navigator.canShare&&navigator.canShare({files})){return await new Promise(res=>{openSheet(sheetHead(files.length>1?'Sus '+files.length+' imágenes están listas':'Su imagen está lista')+'<div class="row"><button class="btn pri" id="v26sh">'+ic('share')+'Compartir o guardar</button></div><p class="hint" style="margin:0">Elija WhatsApp, «Guardar imagen» o la app que quiera.</p>');
-    $('#v26sh').onclick=async()=>{try{await navigator.share({files});closeSheet();res(true)}catch(e){if(e&&e.name==='AbortError')return;files.forEach(f=>anchorSave(f,f.name));closeSheet();res(true)}}})}
+async function v26ShareFiles(files){if(isIOS)return await iosDeliver(files,{title:files.length>1?'Sus '+files.length+' imágenes están listas':'Su imagen está lista',hint:'Elija WhatsApp, «Guardar imagen» o la app que quiera.'});
   files.forEach(f=>anchorSave(f,f.name));return true}
 async function v26Img(sl,i,n,fmt){const d=curDeck();const W=fmt==='sq'?1080:fmt==='vt'?1080:1920,H=fmt==='sq'?1080:fmt==='vt'?1920:1080;const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px;height:'+H+'px;pointer-events:none';
   host.innerHTML='<div class="fit" style="width:'+W+'px;height:'+H+'px;aspect-ratio:auto;container-type:normal;--u:'+(fmt==='hz'?19.2:fmt==='vt'?13.5:12.4)+'px">'+slideHTML(sl,{deck:d,i,n})+'</div>';document.body.appendChild(host);

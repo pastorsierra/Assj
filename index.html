@@ -1922,7 +1922,7 @@ document.addEventListener("click",e=>{const t=e.target.closest(".brand b,.top .m
 const SLD={wrap:null,frame:null};
 function openSlides(qs){
   if(!SLD.wrap){const w=document.createElement("div");w.id="dpwrap";w.hidden=true;
-    w.innerHTML='<iframe id="dpf" title="Diapositivas" allow="fullscreen; screen-wake-lock; camera" allowfullscreen></iframe>';
+    w.innerHTML='<iframe id="dpf" title="Diapositivas" allow="fullscreen; screen-wake-lock; camera; web-share; clipboard-write" allowfullscreen></iframe>';
     document.body.appendChild(w);SLD.wrap=w;SLD.frame=w.querySelector("iframe")}
   const q=String(qs||"").replace(/^\?/,"");
   if(q||!SLD.frame.getAttribute("src"))SLD.frame.src="diapositivas.html"+(q?"?"+q:"");
