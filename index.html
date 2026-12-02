@@ -1940,6 +1940,35 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   "#dpwrap iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}"+
   "html.dp-open,html.dp-open body{overflow:hidden}";document.head.appendChild(s)})();
 
+/* ============ Fotos de páginas y diapositivas en iPad y iPhone ============
+   html2canvas 1.4 no entiende los colores modernos que Safari devuelve (color(), color-mix(), oklch()…)
+   y se detiene con «unsupported color function». Antes de dibujar, en la copia que hace html2canvas,
+   esos colores se pasan a rgba. Si aun así falla, se intenta otra vez revisando toda la página. */
+(function(){
+  const RX=/(?:color-mix|color|oklch|oklab|lch|lab|hwb)\(/i;let CV=null;
+  function rgb(v){if(!CV){CV=document.createElement("canvas");CV.width=CV.height=1}const x=CV.getContext("2d",{willReadFrequently:true});
+    x.clearRect(0,0,1,1);x.fillStyle="#000";try{x.fillStyle=v}catch(e){}x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;
+    return "rgba("+d[0]+","+d[1]+","+d[2]+","+(Math.round(d[3]/255*1000)/1000)+")"}
+  function fixVal(v){let out="",i=0,m;const rx=/(?:color-mix|color|oklch|oklab|lch|lab|hwb)\(/gi;
+    while((m=rx.exec(v))){let k=m.index+m[0].length,dep=1;while(k<v.length&&dep){if(v[k]==="(")dep++;else if(v[k]===")")dep--;k++}
+      out+=v.slice(i,m.index)+rgb(v.slice(m.index,k));i=k;rx.lastIndex=k}
+    return out+v.slice(i)}
+  function fixEl(el,w){let cs;try{cs=w.getComputedStyle(el)}catch(e){return}
+    for(let i=0;i<cs.length;i++){const p=cs[i];const v=cs.getPropertyValue(p);if(v&&RX.test(v)){try{el.style.setProperty(p,fixVal(v),"important")}catch(e){}}}}
+  function fixDoc(doc,ref){const w=doc.defaultView||window;const L=[doc.documentElement,doc.body];
+    if(ref){L.push(ref);ref.querySelectorAll("*").forEach(e=>L.push(e));for(let a=ref.parentElement;a;a=a.parentElement)L.push(a)}
+    else doc.querySelectorAll("*").forEach(e=>L.push(e));
+    L.forEach(e=>{if(e)fixEl(e,w)})}
+  function wrap(o){if(typeof o!=="function"||o.__fix)return o;
+    const run=(el,opt,todo)=>{const oc=opt.onclone;return o(el,Object.assign({},opt,{onclone:(d,c)=>{try{fixDoc(d,todo?null:c)}catch(e){}return oc?oc(d,c):undefined}}))};
+    const f=function(el,opt){opt=opt||{};return run(el,opt,false).catch(e=>{if(/color|parse/i.test(String((e&&e.message)||e)))return run(el,opt,true);throw e})};
+    f.__fix=1;return f}
+  let cur=wrap(window.html2canvas);
+  try{Object.defineProperty(window,"html2canvas",{configurable:true,get(){return cur},set(v){cur=wrap(v)}})}catch(e){}
+  window.h2cPatch=function(){if(window.html2canvas&&!window.html2canvas.__fix)cur=wrap(window.html2canvas)};
+  window.h2cFixVal=fixVal;
+})();
+
 /* ============ Compartir una enseñanza en PDF, con su formato ============
    Borde, marca de agua, colores de las citas, resaltados, firma y fecha, página por página. */
 function pdfLoadLibs(){const need=[];if(!window.html2canvas)need.push("html2canvas.min.js");if(!(window.jspdf&&window.jspdf.jsPDF))need.push("jspdf.umd.min.js");
@@ -4162,7 +4191,13 @@ function ajustes(){const out=document.getElementById("bkout");if(!out)return;con
   const x=document.createElement("div");x.className="bkx";
   x.innerHTML=`<p style="margin:0" id="bkxst" role="status">${estado().t} ${esc(estado().s)}</p>
    <div class="row" style="gap:8px">${conRepo()?`<button class="btn" type="button" id="bkrepo">Restaurar desde mi repositorio</button>`:""}<button class="btn ghost" type="button" id="bkrev">Revisar una copia sin restaurar</button><input type="file" id="bkrevf" accept=".json,application/json" hidden></div>
-   <div id="bkpanel"></div>`;card.appendChild(x);
+   <div id="bkpanel"></div>
+   <div class="row" style="gap:8px;align-items:center;border-top:1px solid var(--line,#E2DFD7);padding-top:10px"><span class="muted" id="appver" style="flex:1">Versión de la app: …</span><button class="btn ghost" type="button" id="appupd">Buscar actualización</button></div>`;card.appendChild(x);
+  try{caches.keys().then(ks=>{const v=ks.find(k=>/^(tp|ar)-[0-9a-f]{6,}$/.test(k));const e=document.getElementById("appver");if(e)e.textContent="Versión de la app: "+(v?v.replace(/^(tp|ar)-/,"").slice(0,8):"sin instalar")}).catch(()=>{})}catch(_){}
+  x.querySelector("#appupd").onclick=async()=>{toast("Buscando actualización…",15000);let nueva=false;
+    try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.update();const w=r.installing||r.waiting;
+      if(w){nueva=true;await new Promise(res=>{const t=setTimeout(res,25000);w.addEventListener("statechange",()=>{if(w.state==="activated"||w.state==="redundant"){clearTimeout(t);res()}})})}}}catch(_){}
+    if(nueva){toast("Actualización lista: la app se vuelve a abrir");setTimeout(()=>location.reload(),900)}else toast("Ya tiene la última versión")};
   /* la descarga normal también queda anotada */
   out.onclick=descargar;
   const panel=x.querySelector("#bkpanel");

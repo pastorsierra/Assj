@@ -2,7 +2,7 @@
    Reemplaza lo que daba Claude: la IA (API de Anthropic con su clave), las descargas y el almacenamiento en el equipo. */
 (function(){
 "use strict";
-const TP=window.TP={kv:new Map(),cfgKey:"tp_cfg",version:"6f0886ac"};
+const TP=window.TP={kv:new Map(),cfgKey:"tp_cfg",version:"0f10dd09"};
 /* ---------- almacenamiento: IndexedDB con copia en memoria ---------- */
 let idb=null;
 /* Safari en iPad/iPhone a veces deja «dormido» IndexedDB al pasar de una página a otra (por ejemplo, al volver
@@ -75,24 +75,29 @@ TP.ping=async function(key,model){
   let res;try{res=await fetch(API,{method:"POST",headers:headers(key),body:JSON.stringify({model,max_tokens:16,messages:[{role:"user",content:"Responde solo: listo"}]})})}catch{throw mk("network")}
   if(!res.ok)throw await httpError(res);return true};
 /* ---------- descargas ---------- */
-function showDeliver(file){
-  const sh=document.getElementById("sheet");if(!sh)return;
-  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>Su archivo está listo</h2><p class="muted">${file.name.replace(/[<>&]/g,"")}</p><div class="row" style="margin-top:12px"><button class="btn primary" id="dlgo">Guardar o compartir</button><button class="btn ghost" id="dlno">Cerrar</button></div></div>`;
-  sh.hidden=false;
-  sh.querySelector("#dlno").onclick=()=>{sh.hidden=true;sh.innerHTML=""};
-  sh.querySelector("#dlgo").onclick=async()=>{try{await navigator.share({files:[file]});sh.hidden=true;sh.innerHTML=""}catch(e){if(e&&e.name==="AbortError")return;anchorDownload(file)}};
+function showDeliver(file,motivo){
+  const sh=document.getElementById("sheet");if(!sh){anchorDownload(file);return}
+  const dev=/iPhone|iPod/.test(navigator.userAgent)?"iPhone":"iPad";const url=URL.createObjectURL(file);const nm=file.name.replace(/[<>&]/g,"");
+  let fs=[file];try{if(navigator.canShare&&!navigator.canShare({files:fs})){const g=new File([file],file.name,{type:"application/octet-stream"});if(navigator.canShare({files:[g]}))fs=[g]}}catch(e){}
+  const puede=!!navigator.share;
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>Su archivo está listo</h2><p class="muted">${nm}</p><div class="row" style="margin-top:12px">${puede?'<button class="btn primary" id="dlgo">Guardar o compartir</button>':""}<button class="btn ghost" id="dlno">Cerrar</button></div><p class="muted" id="dlmsg" style="margin:10px 0 0">${motivo||(puede?"Elija WhatsApp, «Guardar en Archivos» o la app que quiera.":"Toque «Abrir el archivo»: se abre con el botón de compartir arriba.")}</p><div class="row" id="dlalt" style="margin-top:8px"${puede&&!motivo?" hidden":""}><a class="btn" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">Abrir el archivo</a></div></div>`;
+  sh.hidden=false;const fin=()=>{sh.hidden=true;sh.innerHTML="";setTimeout(()=>URL.revokeObjectURL(url),120000)};
+  sh.querySelector("#dlno").onclick=fin;
+  const go=sh.querySelector("#dlgo");if(go)go.onclick=()=>{let pr;try{pr=navigator.share({files:fs})}catch(e){pr=Promise.reject(e)}
+    pr.then(fin,e=>{if(e&&e.name==="AbortError")return;sh.querySelector("#dlmsg").textContent="El "+dev+" no dejó compartir este archivo ("+((e&&e.name)||"error")+"). Toque «Abrir el archivo»: se abre una vista con el botón de compartir arriba, desde donde puede enviarlo o guardarlo.";sh.querySelector("#dlalt").hidden=false})};
 }
 function anchorDownload(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name||blob.name||"archivo";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 async function save({filename,data}){
   const type=/\.docx$/i.test(filename)?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":/\.json$/i.test(filename)?"application/json":"text/plain;charset=utf-8";
   const blob=data instanceof Blob?data:new Blob([data],{type});
-  if(isIOS&&navigator.canShare){
+  if(isIOS){
     const file=new File([blob],filename,{type:blob.type||type});
-    if(navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file]});return}
-      catch(e){if(e&&e.name==="AbortError")return;showDeliver(file);return}
-    }
+    let ok=false;try{ok=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+    /* si el toque sigue vigente se comparte de una vez; si no, se muestra el aviso con el botón */
+    const act=navigator.userActivation?navigator.userActivation.isActive:true;
+    if(ok&&act){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==="AbortError")return}}
+    showDeliver(file);return
   }
   anchorDownload(blob,filename);
 }
@@ -115,6 +120,8 @@ window.addEventListener("pageshow",e=>{if(e.persisted||TP.closed)location.reload
 if("serviceWorker" in navigator){
   const had=!!navigator.serviceWorker.controller;
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(e=>console.warn("sw",e))});
+  /* el iPad deja la app abierta por días: al volver a ella se busca si hay versión nueva */
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had){try{toast("Hay una versión nueva. Cierre la app y ábrala de nuevo.")}catch{}}});
 }
 })();
