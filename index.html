@@ -346,6 +346,10 @@ a.btn.primary{color:var(--azul-ink,#fff)}
 @keyframes puhere{0%,35%{background:rgba(227,199,126,.45);box-shadow:0 0 0 8px rgba(227,199,126,.45)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
 .pu-noche .pu-doc .pu-mark::before{background:#E3C77E}
 .pu{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;--pbg:#FBFAF7;--pfg:#1A1A1A;--pmut:#6F6F6F;--pline:#E3E0D8;--pq:#1F6B57;--pov:#7A5A00;--pacc:#1D3557;--pimp:#8E2A22;--phl:#FCEBB0;background:var(--pbg);color:var(--pfg)}
+.pu-pred{gap:6px}.pu-pred.on{color:var(--pq);border-color:color-mix(in srgb,var(--pq) 45%,transparent)}
+.pu-aviso{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:14px;background:var(--pfg);color:var(--pbg);padding:10px 12px 10px 16px;border-radius:12px;font:500 15px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.18);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;transition:opacity .4s}
+@media (max-width:640px){.pu-bar:has([data-u=pred]) .pu-sel{grid-area:1/2/2/4}.pu-bar [data-u=pred]{grid-area:1/4;font-size:0;gap:0}.pu-bar [data-u=pred] .pu-i{width:20px;height:20px}}
+.pu-aviso.out{opacity:0}.pu-aviso button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;padding:6px 12px;font:600 14px system-ui,-apple-system,sans-serif;min-height:36px}
 .pu-sepia{--pbg:#F4ECD8;--pfg:#2B2116;--pmut:#7A6A55;--pline:#DFD2B5;--pq:#2E6650;--pov:#7A5200;--pacc:#3A2A16;--pimp:#8A2B1E;--phl:#EBD58E}
 .pu-noche{--pbg:#0E1116;--pfg:#D3D0C8;--pmut:#8C939E;--pline:#252B35;--pq:#8FD3BC;--pov:#E2B866;--pacc:#BFD3EE;--pimp:#F2A08F;--phl:#5A4A15;color-scheme:dark}
 .navbtns{display:flex;gap:6px;flex:none}.navbtns .btn{min-width:42px;height:40px;padding:0 12px;font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
@@ -4494,6 +4498,88 @@ function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")retur
 setTimeout(install,0);
 })();
 
+/* ============ Citas incompletas en otro color ============
+   Una cita «…» (Ref) que trae el versículo completo se ve en verde, como siempre.
+   Si trae solo una parte del versículo (o de los versículos citados), se pinta en otro tono (azul índigo),
+   para que al predicar se sepa de un vistazo que no está completo. No se añade ninguna etiqueta.
+   Se compara con la RVR1960 que el pastor tiene cargada; si no la tiene, no se cambia nada. */
+(function(){
+  const css=document.createElement("style");
+  css.textContent=`
+  :root{--vpart:#3D4F9F}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--vpart:#A9B4F5}}
+  :root[data-theme="dark"]{--vpart:#A9B4F5}
+  .pq.vpart,.bq.vpart{color:var(--vpart)!important}
+  [data-vista="lectura"] #view .pg .pq.vpart{color:var(--vpart)!important}
+  .pu .pu-doc .pq.vpart{color:var(--pqp,#3D4F9F)!important}
+  .pu{--pqp:#3D4F9F}.pu-sepia{--pqp:#3B4A8C}.pu-noche{--pqp:#A9B4F5}
+  .pg-clasico .pq.vpart,.pg-editorial .pq.vpart,.pg-minimal .pq.vpart{color:var(--vpart)!important}`;
+  document.head.appendChild(css);
+
+  const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const toks=s=>norm(s).match(/[a-zñ]+/g)||[];
+  function version(){try{if(typeof bvHas==="function"&&bvHas("RVR1960"))return "RVR1960"}catch(_){}
+    /* sin la RVR1960 no se juzga (otra versión cambia las palabras); window.__citasAny solo para pruebas */
+    try{return window.__citasAny&&BVER?BVER.abbr:null}catch(_){return null}}
+  function verseText(ref){ // ref = "b|c|v1|v2" (de linkRefs) o texto «Juan 3:16»
+    try{
+      let b,c,a,z;
+      if(/^\d+\|/.test(ref)){const p=ref.split("|");b=+p[0];c=+p[1];a=+p[2]||0;z=+p[3]||a}
+      else{const x=parseVRef(ref);if(!x)return null;b=x.b;c=x.c;a=x.a;z=x.z}
+      if(!a)return null; // capítulo entero: no se juzga
+      const ab=version();if(!ab)return null;
+      let ch=typeof bvChapter==="function"?bvChapter(ab,b,c):null;
+      if(!ch&&typeof BIBLE!=="undefined"&&BIBLE&&BIBLE[b]&&BIBLE[b].chs)ch=BIBLE[b].chs[c-1];
+      if(!ch)return null;
+      const out=[];for(let v=a;v<=z&&v<=ch.length;v++)if(ch[v-1])out.push(typeof ch[v-1]==="string"?ch[v-1]:(ch[v-1].t||""));
+      return out.length?{t:out.join(" "),exact:ab==="RVR1960"}:null;
+    }catch(_){return null}
+  }
+  // ¿la cita trae todo el versículo?
+  function completa(frag,full,exact){
+    if(/…|\.\.\./.test(frag))return false;
+    const F=toks(full),Q=toks(frag);if(!F.length||!Q.length)return null;
+    while(F.length>1&&/^(y|e|pues|pero|mas|porque|entonces|empero)$/.test(F[0])&&Q[0]!==F[0])F.shift(); // la «Y» inicial no cuenta
+    const bag={};for(const w of Q)bag[w]=(bag[w]||0)+1;
+    let hit=0;for(const w of F)if(bag[w]){bag[w]--;hit++}
+    const cov=hit/F.length;
+    return cov>=(exact?0.9:0.8);
+  }
+  window.citaCompleta=function(frag,ref){const v=verseText(ref);if(!v)return null;return completa(frag,v.t,v.exact)};
+
+  function refOf(el){
+    // dentro de la cita (Modo Predicar y lectura): <small>(Ref)</small> con o sin enlace
+    const r=el.querySelector(".reflink[data-ref]");if(r)return r.dataset.ref;
+    const sm=el.querySelector("small");if(sm)return sm.textContent.replace(/[()]/g,"").trim();
+    // justo después de la cita (vista de edición): « … » (Ref)
+    let n=el.nextSibling,txt="";
+    for(let i=0;i<3&&n;i++,n=n.nextSibling){
+      if(n.nodeType===1&&n.matches(".reflink[data-ref]")&&/^\s*\(?\s*$/.test(txt))return n.dataset.ref;
+      txt+=n.textContent||"";if(txt.length>40)break;
+    }
+    const m=txt.match(/^\s*\(([^)]+)\)/);return m?m[1]:null;
+  }
+  function fragOf(el){
+    const c=el.cloneNode(true);c.querySelectorAll("small").forEach(x=>x.remove());
+    return c.textContent.replace(/[«»“”"]/g,"").trim();
+  }
+  function marcar(root){
+    const L=(root.querySelectorAll?root:document).querySelectorAll(".pq:not([data-vc]),.bq:not([data-vc])");
+    for(const el of L){
+      const ref=refOf(el);if(!ref){el.dataset.vc="-";continue}
+      if(/\b(NTV|NVI|DHH|TLA|PDT|LBLA|BLP|NBV|NBLA|RVC)\b/.test(ref)){el.dataset.vc="-";continue}
+      const ok=window.citaCompleta(fragOf(el),ref);
+      if(ok==null)continue; // la Biblia aún no está lista: se intenta luego
+      el.dataset.vc=ok?"1":"0";el.classList.toggle("vpart",!ok);
+    }
+  }
+  window.citasMarcar=marcar;
+  let t=null;const prog=()=>{clearTimeout(t);t=setTimeout(()=>marcar(document),120)};
+  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches&&n.matches(".pq,.bq")||n.querySelector&&n.querySelector(".pq,.bq"))){prog();return}}).observe(document.documentElement,{childList:true,subtree:true});
+  // reintento suave mientras carga la Biblia
+  let k=0;const iv=setInterval(()=>{marcar(document);if(++k>20)clearInterval(iv)},1500);
+})();
+
 /* ============ Escuchar: la Biblia y las enseñanzas en voz alta (nov 2026) ============
    Usa las voces en español que trae el iPad/iPhone (funciona sin internet y sin costo).
    Lee párrafo por párrafo, resalta lo que va leyendo y deja pausar, adelantar, cambiar velocidad y voz. */
@@ -5404,9 +5490,9 @@ function renderRecent(){const el=$("#recent");if(!el)return;
   const rows=L.sort((a,b)=>b.t-a.t).map(x=>({...x,inf:calRefInfo(x.ref)})).filter(x=>x.inf).slice(0,5);
   el.innerHTML=rows.length?rows.map(x=>`<button class="hrow" ${x.ref[0]==="S"?`data-sermon="${esc(x.ref.slice(1))}"`:`data-ref="${esc(x.ref)}"`}><span class="hrow-t"><b>${esc(x.inf.t)}</b><small>${esc([x.inf.r,x.inf.f,haceTxt(x.t)].filter(Boolean).join(" · "))}</small></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true">${ICO.adelante}</svg></button>`).join(""):`<div class="empty-note">${icon("sermones","")}<span>Aquí aparecerán las enseñanzas que abra o esté preparando.</span></div>`}
 function sItem(s){return `<button class="sitem" data-sermon="${esc(s.id)}"><b>${esc(s.titulo||"Sin título")}${predTag("S"+s.id)}</b>${s.reemplaza?`<span class="tag ready">Mejorada</span>`:s.ensenanza?`<span class="tag ready">Enseñanza lista</span>`:"<span></span>"}<span class="pill ${esc(s.estado||"idea")}">${esc(ESTADOS[s.estado||"idea"])}</span><small>${esc([catLabel(s.categoria),s.texto,s.enserie&&s.serie&&("Serie: "+s.serie),s.fecha&&("para el "+fmtDate(s.fecha))].filter(Boolean).join(" · "))}</small></button>`}
-const CATS=[["01","💜","Oración y Adoración"],["02","❤️","Evangelísticas"],["03","💙","Doctrinales"],["04","🟨","El Tabernáculo y el Arca"],["05","🟫","El Arca",1],["06","🖤","Profecía y Escatología"],["07","💛","Fechas y Ocasiones Especiales"],["08","💚","Renovación"],["09","🧡","Personajes Bíblicos"],["10","🩵","Vida Cristiana"],["11","🟦","Servicio y Ministerio"],["12","🟪","Fe en la Prueba"],["13","🟩","Dinámicas",1],["14","🟧","Enseñanzas Especiales",1],["15","🎞️","Talleres y Dinámicas"],["16","📘","Estudios Bíblicos"],["17","🕯️","Mensajes Breves"],["18","🔥","Avivamiento, Milagros y Campañas"],["19","💰","Mayordomía"],["20","🏠","Enseñanzas para la Familia"],["21","📜","Las Dispensaciones"],["22","✝️","La Pasión y la Gloria de Cristo"],["23","📖","Mensajes para el Púlpito"],["24","📚","Series para predicar"],["25","🐑","El Pastor y el Rebaño"],["26","✉️","Predicando las Cartas"],["27","🌾","Las Parábolas de Jesús"],["28","🧭","Obediencia y Carácter"],["29","🕊️","Sermones para convenciones"],["30","🎺","Predicaciones con fuego"]];
+const CATS=[["01","💜","Oración y Adoración"],["02","❤️","Evangelísticas"],["03","💙","Doctrinales"],["04","🟨","El Tabernáculo y el Arca"],["05","🟫","El Arca",1],["06","🖤","Profecía y Escatología"],["07","💛","Fechas y Ocasiones Especiales"],["08","💚","Renovación"],["09","🧡","Personajes Bíblicos"],["10","🩵","Vida Cristiana"],["11","🟦","Servicio y Ministerio"],["12","🟪","Fe en la Prueba"],["13","🟩","Dinámicas",1],["14","🟧","Enseñanzas Especiales",1],["15","🎞️","Talleres y Dinámicas"],["16","📘","Estudios Bíblicos"],["17","🕯️","Mensajes Breves"],["18","🔥","Avivamiento, Milagros y Campañas"],["19","💰","Mayordomía"],["20","🏠","Enseñanzas para la Familia"],["21","📜","Las Dispensaciones"],["22","✝️","La Pasión y la Gloria de Cristo"],["23","📖","Mensajes para el Púlpito"],["24","📚","Series para predicar"],["25","🐑","El Pastor y el Rebaño"],["26","✉️","Predicando las Cartas"],["27","🌾","Las Parábolas de Jesús"],["28","🧭","Obediencia y Carácter"],["29","🕊️","Sermones para convenciones"]];
 const CATORD=()=>{let L=null;try{L=LIB}catch(e){}const o=i=>(L&&L.carpetas&&L.carpetas[i]&&L.carpetas[i].o)||i+100;return CATS.map((c,i)=>i).sort((a,b)=>o(a)-o(b))};
-const FOLDER_ICO={"Predicaciones con fuego": "<path d=\"M4 18h16\"/><path d=\"M5 18 3.5 8.5l5 4L12 6l3.5 6.5 5-4L19 18\"/><circle cx=\"12\" cy=\"4.2\" r=\"1.2\"/>", "Todas": "<path d=\"M4 6.5h16M4 12h16M4 17.5h16\"/>", "Sermones para convenciones": "<circle cx=\"12\" cy=\"7.5\" r=\"2.6\"/><path d=\"M7.2 20v-1.4a4.8 4.8 0 0 1 9.6 0V20\"/><circle cx=\"5\" cy=\"10.5\" r=\"2\"/><circle cx=\"19\" cy=\"10.5\" r=\"2\"/><path d=\"M2 19.5v-.8a3.3 3.3 0 0 1 4-3.2M22 19.5v-.8a3.3 3.3 0 0 0-4-3.2\"/>", "El Pastor y el Rebaño": "<path d=\"M8 21V8.5a4 4 0 0 1 8 0c0 1.9-1.4 3.3-3.2 3.3\"/><path d=\"M4.5 21h7\"/>", "Predicando las Cartas": "<rect x=\"3.5\" y=\"6\" width=\"17\" height=\"12.5\" rx=\"1.5\"/><path d=\"m4 7 8 6.2L20 7\"/>", "Las Parábolas de Jesús": "<path d=\"M12 21V8\"/><path d=\"M12 8c-2.2-.9-3.2-2.8-3.2-4.8 2.2.9 3.2 2.8 3.2 4.8zM12 8c2.2-.9 3.2-2.8 3.2-4.8-2.2.9-3.2 2.8-3.2 4.8zM12 13.5c-2.2-.9-3.2-2.8-3.2-4.8 2.2.9 3.2 2.8 3.2 4.8zM12 13.5c2.2-.9 3.2-2.8 3.2-4.8-2.2.9-3.2 2.8-3.2 4.8z\"/>", "Obediencia y Carácter": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.2 5-5 2.2 2.2-5z\"/>", "Series para predicar": "<rect x=\"4\" y=\"4.5\" width=\"4\" height=\"15\" rx=\".6\"/><rect x=\"9.5\" y=\"4.5\" width=\"4\" height=\"15\" rx=\".6\"/><path d=\"m15.4 5.6 3.4-.9 3 13.9-3.4.9z\"/><path d=\"M4 8h4M9.5 8h4\"/>", "Oración y Adoración": "<path d=\"M12 3.2c1.9 2.2 1.9 3.9 0 5.3-1.9-1.4-1.9-3.1 0-5.3z\"/><rect x=\"9\" y=\"10.5\" width=\"6\" height=\"10\" rx=\"1\"/><path d=\"M7 20.5h10\"/>", "Evangelísticas": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.6 2.7 2.6 14.3 0 17M12 3.5c-2.6 2.7-2.6 14.3 0 17\"/>", "Avivamiento, Milagros y Campañas": "<path d=\"M12 3.5c3.4 3.2 5.5 6.3 5.5 9.8a5.5 5.5 0 0 1-11 0c0-2 .9-3.6 2.4-5 .1 1.9.9 3 2 3.4-.3-2.6.1-5.3 1.1-8.2z\"/>", "Renovación": "<path d=\"M12 20.5v-8\"/><path d=\"M12 12.5c0-4 2.8-6.6 7-6.6 0 4-2.8 6.6-7 6.6z\"/><path d=\"M12 14.5c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5z\"/>", "Doctrinales": "<path d=\"M3.5 9.5 12 4l8.5 5.5z\"/><path d=\"M6 12v6M10 12v6M14 12v6M18 12v6M4 20.5h16\"/>", "Las Dispensaciones": "<path d=\"M6.5 3.5h11M6.5 20.5h11\"/><path d=\"M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5s8 4 8 8.5\"/>", "Profecía y Escatología": "<path d=\"M3.5 17h17M7 17a5 5 0 0 1 10 0\"/><path d=\"M12 6.5V4M6.3 9.3 4.6 7.6M17.7 9.3l1.7-1.7M5 20.5h14\"/>", "El Tabernáculo y el Arca": "<path d=\"M3.5 19.5 12 5l8.5 14.5z\"/><path d=\"M9.5 19.5 12 15l2.5 4.5\"/>", "La Pasión y la Gloria de Cristo": "<path d=\"M12 3v18M7.5 8h9\"/>", "Mensajes para el Púlpito": "<path d=\"M5 8.5h14l-1.8 4H6.8z\"/><path d=\"M12 12.5v8M8.5 20.5h7M9 6l3-2.5L15 6\"/>", "Personajes Bíblicos": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M5 20.5c.8-4 3.6-6 7-6s6.2 2 7 6\"/>", "Estudios Bíblicos": "<path d=\"M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z\"/><path d=\"M12 6.5v13\"/>", "Vida Cristiana": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z\"/>", "Fe en la Prueba": "<circle cx=\"12\" cy=\"5.5\" r=\"2\"/><path d=\"M12 7.5v13M8.5 11h7M4.5 14a7.5 7.5 0 0 0 15 0\"/>", "Servicio y Ministerio": "<path d=\"M3.5 12.5h17a8.5 7 0 0 1-17 0z\"/><path d=\"M9.5 9c0-1.8 1.2-3 2.5-5 1.3 2 2.5 3.2 2.5 5a2.5 2.5 0 0 1-5 0z\"/>", "Mayordomía": "<path d=\"M12 21V11\"/><path d=\"M12 11c0-3.6 2.6-6 6.5-6 0 3.6-2.6 6-6.5 6zM12 13.5c0-2.8-2-4.8-5-4.8 0 2.8 2 4.8 5 4.8z\"/><path d=\"M7 21h10\"/>", "Enseñanzas para la Familia": "<path d=\"M3.5 11 12 4l8.5 7\"/><path d=\"M5.5 9.5V20h13V9.5\"/><path d=\"M12 17.2s-2.6-1.5-2.6-3.2a1.3 1.3 0 0 1 2.6-.5 1.3 1.3 0 0 1 2.6.5c0 1.7-2.6 3.2-2.6 3.2z\"/>", "Fechas y Ocasiones Especiales": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"1.5\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M12 12.5l.9 1.9 2.1.3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2.1-.3z\"/>", "Mensajes Breves": "<path d=\"M4.5 5.5h15v10h-8.5l-4.5 3.5v-3.5h-2z\"/><path d=\"M8.5 10.5h7\"/>", "Talleres y Dinámicas": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"1.5\"/><path d=\"M12 16v4M8 20.5h8\"/>"};
+const FOLDER_ICO={"Todas": "<path d=\"M4 6.5h16M4 12h16M4 17.5h16\"/>", "Sermones para convenciones": "<circle cx=\"12\" cy=\"7.5\" r=\"2.6\"/><path d=\"M7.2 20v-1.4a4.8 4.8 0 0 1 9.6 0V20\"/><circle cx=\"5\" cy=\"10.5\" r=\"2\"/><circle cx=\"19\" cy=\"10.5\" r=\"2\"/><path d=\"M2 19.5v-.8a3.3 3.3 0 0 1 4-3.2M22 19.5v-.8a3.3 3.3 0 0 0-4-3.2\"/>", "El Pastor y el Rebaño": "<path d=\"M8 21V8.5a4 4 0 0 1 8 0c0 1.9-1.4 3.3-3.2 3.3\"/><path d=\"M4.5 21h7\"/>", "Predicando las Cartas": "<rect x=\"3.5\" y=\"6\" width=\"17\" height=\"12.5\" rx=\"1.5\"/><path d=\"m4 7 8 6.2L20 7\"/>", "Las Parábolas de Jesús": "<path d=\"M12 21V8\"/><path d=\"M12 8c-2.2-.9-3.2-2.8-3.2-4.8 2.2.9 3.2 2.8 3.2 4.8zM12 8c2.2-.9 3.2-2.8 3.2-4.8-2.2.9-3.2 2.8-3.2 4.8zM12 13.5c-2.2-.9-3.2-2.8-3.2-4.8 2.2.9 3.2 2.8 3.2 4.8zM12 13.5c2.2-.9 3.2-2.8 3.2-4.8-2.2.9-3.2 2.8-3.2 4.8z\"/>", "Obediencia y Carácter": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.6 8.4-2.2 5-5 2.2 2.2-5z\"/>", "Series para predicar": "<rect x=\"4\" y=\"4.5\" width=\"4\" height=\"15\" rx=\".6\"/><rect x=\"9.5\" y=\"4.5\" width=\"4\" height=\"15\" rx=\".6\"/><path d=\"m15.4 5.6 3.4-.9 3 13.9-3.4.9z\"/><path d=\"M4 8h4M9.5 8h4\"/>", "Oración y Adoración": "<path d=\"M12 3.2c1.9 2.2 1.9 3.9 0 5.3-1.9-1.4-1.9-3.1 0-5.3z\"/><rect x=\"9\" y=\"10.5\" width=\"6\" height=\"10\" rx=\"1\"/><path d=\"M7 20.5h10\"/>", "Evangelísticas": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.6 2.7 2.6 14.3 0 17M12 3.5c-2.6 2.7-2.6 14.3 0 17\"/>", "Avivamiento, Milagros y Campañas": "<path d=\"M12 3.5c3.4 3.2 5.5 6.3 5.5 9.8a5.5 5.5 0 0 1-11 0c0-2 .9-3.6 2.4-5 .1 1.9.9 3 2 3.4-.3-2.6.1-5.3 1.1-8.2z\"/>", "Renovación": "<path d=\"M12 20.5v-8\"/><path d=\"M12 12.5c0-4 2.8-6.6 7-6.6 0 4-2.8 6.6-7 6.6z\"/><path d=\"M12 14.5c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5z\"/>", "Doctrinales": "<path d=\"M3.5 9.5 12 4l8.5 5.5z\"/><path d=\"M6 12v6M10 12v6M14 12v6M18 12v6M4 20.5h16\"/>", "Las Dispensaciones": "<path d=\"M6.5 3.5h11M6.5 20.5h11\"/><path d=\"M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5s8 4 8 8.5\"/>", "Profecía y Escatología": "<path d=\"M3.5 17h17M7 17a5 5 0 0 1 10 0\"/><path d=\"M12 6.5V4M6.3 9.3 4.6 7.6M17.7 9.3l1.7-1.7M5 20.5h14\"/>", "El Tabernáculo y el Arca": "<path d=\"M3.5 19.5 12 5l8.5 14.5z\"/><path d=\"M9.5 19.5 12 15l2.5 4.5\"/>", "La Pasión y la Gloria de Cristo": "<path d=\"M12 3v18M7.5 8h9\"/>", "Mensajes para el Púlpito": "<path d=\"M5 8.5h14l-1.8 4H6.8z\"/><path d=\"M12 12.5v8M8.5 20.5h7M9 6l3-2.5L15 6\"/>", "Personajes Bíblicos": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M5 20.5c.8-4 3.6-6 7-6s6.2 2 7 6\"/>", "Estudios Bíblicos": "<path d=\"M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z\"/><path d=\"M12 6.5v13\"/>", "Vida Cristiana": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z\"/>", "Fe en la Prueba": "<circle cx=\"12\" cy=\"5.5\" r=\"2\"/><path d=\"M12 7.5v13M8.5 11h7M4.5 14a7.5 7.5 0 0 0 15 0\"/>", "Servicio y Ministerio": "<path d=\"M3.5 12.5h17a8.5 7 0 0 1-17 0z\"/><path d=\"M9.5 9c0-1.8 1.2-3 2.5-5 1.3 2 2.5 3.2 2.5 5a2.5 2.5 0 0 1-5 0z\"/>", "Mayordomía": "<path d=\"M12 21V11\"/><path d=\"M12 11c0-3.6 2.6-6 6.5-6 0 3.6-2.6 6-6.5 6zM12 13.5c0-2.8-2-4.8-5-4.8 0 2.8 2 4.8 5 4.8z\"/><path d=\"M7 21h10\"/>", "Enseñanzas para la Familia": "<path d=\"M3.5 11 12 4l8.5 7\"/><path d=\"M5.5 9.5V20h13V9.5\"/><path d=\"M12 17.2s-2.6-1.5-2.6-3.2a1.3 1.3 0 0 1 2.6-.5 1.3 1.3 0 0 1 2.6.5c0 1.7-2.6 3.2-2.6 3.2z\"/>", "Fechas y Ocasiones Especiales": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"1.5\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M12 12.5l.9 1.9 2.1.3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2.1-.3z\"/>", "Mensajes Breves": "<path d=\"M4.5 5.5h15v10h-8.5l-4.5 3.5v-3.5h-2z\"/><path d=\"M8.5 10.5h7\"/>", "Talleres y Dinámicas": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"1.5\"/><path d=\"M12 16v4M8 20.5h8\"/>"};
 const folderIco=t=>`<svg class="fico" viewBox="0 0 24 24" aria-hidden="true">${FOLDER_ICO[t]||'<circle cx="12" cy="12" r="2"/>'}</svg>`;
 const CATMAP=Object.fromEntries(CATS.map(c=>[c[0],c]));
 function catLabel(k){const c=CATMAP[k];return c?c[2]:""}
@@ -5782,7 +5868,7 @@ function viewBiblioteca(v,opts){
     el.innerHTML=`<button class="vnbanner" data-go="nuevas"><b>Versiones nuevas</b><span>${p?`${p} de ${ids.length} enseñanzas de su archivo, pasadas al modelo nuevo, esperan su revisión.`:`Revisó las ${ids.length} versiones nuevas.`}</span><i>›</i></button><button class="vnx" type="button" aria-label="Ocultar este aviso" title="Ocultar este aviso">×</button>`;el.classList.add("vnwrap");
     el.querySelector(".vnx").onclick=()=>{if(!confirm("¿Ocultar el aviso de versiones nuevas? Las versiones siguen disponibles en cada enseñanza, y puede volver a mostrar el aviso en Ajustes → Apariencia."))return;ls.set("tp_vnhide",true);el.innerHTML="";toast("Aviso oculto")}};
   if(VN)vnb();else loadVN().then(vnb).catch(()=>{});
-  {const ab=$("#accbanner");if(ab&&LIB){const acc=[["Predicaciones con fuego","Nuevas: 25 sobre Jesús, empezando por «La grandeza de Jesús», y 25 de fe y vida cristiana, cada una con su estribillo."],["Sermones para convenciones","Nuevos: mensajes de esperanza y restauración para convenciones, cada uno con su propia forma."],["El Pastor y el Rebaño","Nuevas: el corazón del pastor, el cuidado de la iglesia por sus pastores y el valor del rebaño."],["Predicando las Cartas","Nuevas: mensajes desde Romanos, Corintios, Efesios, Filipenses, Colosenses, Timoteo, Hebreos y Juan."],["Las Parábolas de Jesús","Nuevas: el sembrador, el hijo pródigo, el buen samaritano, las diez vírgenes y más."],["Obediencia y Carácter","Nuevas: obediencia, rebeldía, orgullo, envidia, integridad, tibieza y perdón."],["Las Dispensaciones","De la Inocencia al Reino, en orden. Ábralas, predíquelas o proyéctelas en diapositivas."],["Mensajes para el Púlpito","Personajes y pasajes de toda la Biblia, listos para predicar."]].map(([t,d])=>{const i=LIB.carpetas.findIndex(c=>c.t===t);if(i<0)return"";const n=LIB.items.filter(x=>x.c===i).length;return `<button class="vnbanner accb" data-acc="${i}"><b>${esc(t)}</b><span>${n} enseñanzas. ${esc(d)}</span><i>›</i></button>`}).join("")+(typeof viewSeries==="function"?(()=>{const n=new Set(LIB.items.filter(x=>x.serie).map(x=>x.serie)).size;return `<button class="vnbanner accb" data-go="series"><b>Series para predicar</b><span>${n} series de varias semanas, en orden. Agéndelas en el calendario con un toque.</span><i>›</i></button>`})():"");ab.innerHTML=acc;ab.onclick=e=>{const b=e.target.closest("[data-acc]");if(!b)return;LSTATE.c=+b.dataset.acc;LSTATE.item=null;$("#lq").value="";draw();navRecord({},window.scrollY);$("#lres").scrollIntoView({block:"start",behavior:"smooth"})}}}
+  {const ab=$("#accbanner");if(ab&&LIB){const acc=[["Sermones para convenciones","Nuevos: mensajes de esperanza y restauración para convenciones, cada uno con su propia forma."],["El Pastor y el Rebaño","Nuevas: el corazón del pastor, el cuidado de la iglesia por sus pastores y el valor del rebaño."],["Predicando las Cartas","Nuevas: mensajes desde Romanos, Corintios, Efesios, Filipenses, Colosenses, Timoteo, Hebreos y Juan."],["Las Parábolas de Jesús","Nuevas: el sembrador, el hijo pródigo, el buen samaritano, las diez vírgenes y más."],["Obediencia y Carácter","Nuevas: obediencia, rebeldía, orgullo, envidia, integridad, tibieza y perdón."],["Las Dispensaciones","De la Inocencia al Reino, en orden. Ábralas, predíquelas o proyéctelas en diapositivas."],["Mensajes para el Púlpito","Personajes y pasajes de toda la Biblia, listos para predicar."]].map(([t,d])=>{const i=LIB.carpetas.findIndex(c=>c.t===t);if(i<0)return"";const n=LIB.items.filter(x=>x.c===i).length;return `<button class="vnbanner accb" data-acc="${i}"><b>${esc(t)}</b><span>${n} enseñanzas. ${esc(d)}</span><i>›</i></button>`}).join("")+(typeof viewSeries==="function"?(()=>{const n=new Set(LIB.items.filter(x=>x.serie).map(x=>x.serie)).size;return `<button class="vnbanner accb" data-go="series"><b>Series para predicar</b><span>${n} series de varias semanas, en orden. Agéndelas en el calendario con un toque.</span><i>›</i></button>`})():"");ab.innerHTML=acc;ab.onclick=e=>{const b=e.target.closest("[data-acc]");if(!b)return;LSTATE.c=+b.dataset.acc;LSTATE.item=null;$("#lq").value="";draw();navRecord({},window.scrollY);$("#lres").scrollIntoView({block:"start",behavior:"smooth"})}}}
   if(LSTATE.flash){const el=$(`#lres [data-sermon="${CSS.escape(LSTATE.flash)}"]`);LSTATE.flash=null;if(el){el.classList.add("flash");setTimeout(()=>el.scrollIntoView({block:"center",behavior:"smooth"}),100)}}
 }
 function libToMd(it){if(it.md)return it.md;const L=[`# ${it.T||it.t}`];let i=0;const P=it.p;
@@ -6411,11 +6497,22 @@ function puChromeOff(){
   }catch{}
 }
 /* al tocar «Predicar» la enseñanza queda anotada como predicada hoy (una sola vez por día) */
-function autoPred(k){try{if(!k)return;const hoy=predToday();const l=predLog(k);if(l.some(x=>x.f===hoy))return;l.push({f:hoy,l:""});predLogSave(k,l);predSync(k,true);
-  setTimeout(()=>toast("Quedó anotada como predicada hoy. Si fue por error, quítela en «Predicaciones»."),400)}catch(e){}}
+function autoPred(k){try{if(!k)return false;const hoy=predToday();const l=predLog(k);if(l.some(x=>x.f===hoy))return false;l.push({f:hoy,l:""});predLogSave(k,l);predSync(k,true);return true}catch(e){return false}}
+/* marca de «predicada hoy» desde el Modo Predicar: se puede quitar o volver a poner sin salir */
+function predHoy(k){try{return !!k&&predLog(k).some(x=>x.f===predToday())}catch(e){return false}}
+function predHoyToggle(k){if(!k)return false;const hoy=predToday();let l=predLog(k);
+  if(l.some(x=>x.f===hoy)){l=l.filter(x=>x.f!==hoy);predLogSave(k,l);if(!l.length)predSync(k,false);return false}
+  l.push({f:hoy,l:""});predLogSave(k,l);predSync(k,true);return true}
+function puPredDraw(m,k){const b=m&&m.querySelector('[data-u="pred"]');if(!b)return;const on=predHoy(k);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+  b.innerHTML=on?'<svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Predicada':'<svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>Sin marcar'}
+function puAviso(m,k){const old=m.querySelector(".pu-aviso");if(old)old.remove();const a=document.createElement("div");a.className="pu-aviso";a.setAttribute("role","status");
+  a.innerHTML='<span>Quedó marcada como predicada hoy.</span><button type="button">Deshacer</button>';m.append(a);
+  a.querySelector("button").onclick=()=>{predHoyToggle(k);puPredDraw(m,k);a.remove();toastIn(m,"Se quitó la marca de hoy")};
+  setTimeout(()=>a.classList.add("out"),6000);setTimeout(()=>a.remove(),6600)}
+function toastIn(m,msg){const old=m.querySelector(".pu-aviso");if(old)old.remove();const a=document.createElement("div");a.className="pu-aviso";a.setAttribute("role","status");a.innerHTML="<span></span>";a.firstChild.textContent=msg;m.append(a);setTimeout(()=>a.classList.add("out"),2400);setTimeout(()=>a.remove(),3000)}
 function openPulpit(mdText,titulo,k){
   if(!mdText){toast("Todavía no hay una enseñanza para predicar");return}
-  autoPred(k);PUL.k=k||null;PUL.last=null;
+  const nuevaPred=autoPred(k);PUL.k=k||null;PUL.last=null;
   const {h,sec}=pulpitHTML(mdText);
   const pref=ls.get("tp_pulpit",{size:(window.innerWidth<640?19:26),theme:"claro"});
   let m=$("#pulpit");if(!m){m=document.createElement("div");m.id="pulpit";document.body.append(m)}
@@ -6423,11 +6520,12 @@ function openPulpit(mdText,titulo,k){
   m.innerHTML=`<header class="pu-bar">
       <button class="pu-b" data-u="exit" aria-label="Salir"><svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Salir</button>
       <div class="pu-mid"><button class="pu-b" data-u="prev" aria-label="Sección anterior"><svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><select class="pu-sel" aria-label="Ir a la sección"><option value="top">Inicio</option>${sec.map(([id,a,b2])=>`<option value="${id}">${esc(b2?a+". "+b2:a)}</option>`).join("")}</select><button class="pu-b" data-u="next" aria-label="Sección siguiente"><svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
-      <div class="pu-right"><span class="pu-clock" aria-label="Hora actual"></span><button class="pu-b pu-time" data-u="timer" title="Tocar para iniciar o pausar; mantener para reiniciar">0:00</button><button class="pu-b" data-u="smaller" aria-label="Letra más pequeña">A−</button><button class="pu-b" data-u="bigger" aria-label="Letra más grande">A+</button><button class="pu-b" data-u="theme" aria-label="Cambiar fondo">Fondo</button></div>
+      <div class="pu-right"><span class="pu-clock" aria-label="Hora actual"></span><button class="pu-b pu-time" data-u="timer" title="Tocar para iniciar o pausar; mantener para reiniciar">0:00</button><button class="pu-b" data-u="smaller" aria-label="Letra más pequeña">A−</button><button class="pu-b" data-u="bigger" aria-label="Letra más grande">A+</button>${k?`<button class="pu-b pu-pred" data-u="pred" title="Tocar para quitar o poner la marca de predicada hoy"></button>`:""}<button class="pu-b" data-u="theme" aria-label="Cambiar fondo">Fondo</button></div>
     </header>
     <div class="pu-prog"><i></i></div>
     <main class="pu-scroll"><article class="pu-doc">${h}<p class="pu-end">Pastor Antonio Sierra J.</p></article></main>`;
   m.hidden=false;document.body.style.overflow="hidden";puChrome(pref.theme);
+  if(k){puPredDraw(m,k);if(nuevaPred)setTimeout(()=>{if(!m.hidden)puAviso(m,k)},500)}
   try{const rf=m.requestFullscreen||m.webkitRequestFullscreen;if(rf)rf.call(m).catch?.(()=>{})}catch{}
   keepAwake(true);
   PUL.acc=0;PUL.run=false;PUL.t0=0;clearInterval(PUL.tick);
@@ -6460,6 +6558,7 @@ function openPulpit(mdText,titulo,k){
     if(a==="prev")return goto(curIdx()-1);
     if(a==="next")return goto(curIdx()+1);
     if(a==="bigger"||a==="smaller"){const y=sc.scrollTop/(sc.scrollHeight||1);pref.size=Math.max(14,Math.min(44,pref.size+(a==="bigger"?2:-2)));m.style.setProperty("--ps",pref.size+"px");sc.scrollTop=y*sc.scrollHeight;save();return}
+    if(a==="pred"){const on=predHoyToggle(PUL.k);puPredDraw(m,PUL.k);toastIn(m,on?"Marcada como predicada hoy":"Se quitó la marca de hoy");return}
     if(a==="theme"){pref.theme=themes[(themes.indexOf(pref.theme)+1)%themes.length];m.className="pu pu-"+pref.theme+(m.classList.contains("nobar")?" nobar":"");puChrome(pref.theme);save();return}
   };
   PUL.key=e=>{if(m.hidden)return;if($(".pu-bib",m)){if(e.key==="Escape"||e.key==="Backspace")puBibleClose(true);return}if(e.key==="Escape")closePulpit();if(e.key==="ArrowRight"||e.key==="PageDown")goto(curIdx()+1);if(e.key==="ArrowLeft"||e.key==="PageUp")goto(curIdx()-1)};
