@@ -1694,6 +1694,265 @@ renderLib=function(){lstRenderLib0();const lib=$('#lib');if(lib&&!V26L.q)lib.ins
  '.lst-g{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}.lst-d{margin:2px 0 4px;font-size:13px;color:var(--mute);line-height:1.4}';
  document.head.appendChild(st)})();
 
+/* ================= Diapositivas · diciembre 2026 =================
+   1. Avance por reuniones: dónde quedamos, continuar, historial, repaso y series.
+   2. Lo mejor del Atril: deshacer, organizar, transiciones, 3 diseños, guion del orador,
+      guardar y abrir como archivo, traer todos los versículos y categorías.
+   3. Pulido: sin control remoto, fotos con mejor calidad, «Desde una enseñanza» abre el archivo
+      cuando todavía no hay enseñanzas propias. Se inserta después de atril_listas.js. */
+
+ICONS.undo='<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9.5a5 5 0 0 1 0 10H11"/>';
+ICONS.flag='<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>';
+ICONS.grid4='<rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/>';
+ICONS.save='<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>';
+ICONS.open2='<path d="M12 20V9M7.5 13.5 12 9l4.5 4.5"/><path d="M5 4.5h14"/>';
+
+(function(){const st=document.createElement('style');st.id='v27css';st.textContent=`
+[data-act=remoteJoin],[data-act=v26remote],[data-act=remote]{display:none!important}
+.v27p{display:grid;gap:6px;margin:2px 0 4px}
+.v27p .pt{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13.5px;font-weight:600;color:var(--ink)}
+.v27p .pt small{font-weight:500;color:var(--mute);font-size:12.5px}
+.v27bar{height:7px;border-radius:99px;background:var(--sunk);overflow:hidden}.v27bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.v27p .row{gap:6px}
+.v27ok{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;font-weight:700;color:#1F6B4E;background:#E3F2EA;border-radius:99px;padding:2px 10px;width:max-content}
+[data-skin="noche"] .v27ok{color:#9ED9B8;background:#18352A}
+.v27ser{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-t);font-weight:700}
+.v27cats{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.v27cats button{all:unset;cursor:pointer;padding:7px 13px;border-radius:99px;background:var(--sunk);font-size:14px;font-weight:600;color:var(--mute)}
+.v27cats button.on{background:var(--brand);color:var(--brand-ink)}
+.v27cat{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-t)}
+.sitem.v27done .n{background:#1F6B4E}
+.sitem.v27done .n::after{content:" ✓"}
+.sitem.v27last::after{content:"Aquí quedamos";position:absolute;left:4px;right:4px;bottom:4px;z-index:2;background:var(--gold);color:#16110a;font-size:10.5px;font-weight:800;text-align:center;border-radius:5px;padding:1px 4px;letter-spacing:.02em}
+.v27hist{display:grid;gap:6px}
+.v27hist .it{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--sunk);font-size:15px}
+.v27hist .it span{flex:1}
+.v27hist .it small{display:block;color:var(--mute);font-size:12.5px}
+.v27sum{padding:12px 14px;border-radius:14px;background:var(--gold-soft);display:grid;gap:8px}
+.v27sum b{font-size:17px}
+#pres .pfit.tr-fundido{animation:v27f .45s ease both}#pres .pfit.tr-deslizar{animation:v27s .45s cubic-bezier(.2,.7,.2,1) both}#pres .pfit.tr-zoom{animation:v27z .5s ease both}
+@keyframes v27f{from{opacity:0}}@keyframes v27s{from{opacity:0;transform:translateX(6%)}}@keyframes v27z{from{opacity:0;transform:scale(.93)}}
+#pres #v27rep{z-index:7}
+#pres #v27rep .v27rh{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;opacity:.75;font:600 14px var(--ui)}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.ocell{all:unset;cursor:pointer;position:relative;border:3px solid transparent;border-radius:11px;display:block}
+.ocell.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.ocell .n{position:absolute;left:6px;top:6px;z-index:3;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px}
+.ocell .fit{border-radius:8px;overflow:hidden}
+.v27railb{display:flex;gap:6px}.v27railb .btn{flex:1}
+.v27undo[disabled]{opacity:.35}
+.v27u2{display:none!important}
+[data-v26] #sheet .btn{white-space:normal;line-height:1.25;text-align:left;height:auto}
+.v27chk{display:flex!important;gap:10px;align-items:flex-start;font-size:15px}.v27chk input{margin-top:3px;flex:none}
+@media (max-width:560px){#top #undobtn{display:none!important}[data-v26] #top:has(.ttl){flex-wrap:nowrap;gap:6px}[data-v26] #top:has(.ttl) .btn{flex:none}[data-v26] #top .ttl{flex:1 1 auto;min-width:0;width:auto;font-size:20px}.v27u2{display:inline-flex!important}#stage .bar{flex-wrap:wrap}#stage .bar .grow{flex-basis:100%;height:0}}
+.hp .gh{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8A6418;font-weight:700;margin-bottom:2px}
+.hp .gn{margin-top:6px;padding:8px 10px;border-left:3px solid #B5862F;background:#FBF6EA;font-size:13.5px;white-space:pre-wrap;color:#2b3550}
+`;document.head.appendChild(st)})();
+
+/* ---------- 0. utilidades ---------- */
+const v27Days=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const v27F=iso=>{try{const [y,m,d]=String(iso).split('-').map(Number);return d+' '+v27Days[m-1]+(y!==new Date().getFullYear()?' '+y:'')}catch(e){return iso}};
+function v27Prog(d){return d&&d.prog&&d.prog.ses?d.prog:null}
+function v27H(d){const p=v27Prog(d);if(!p||p.h==null||p.h<0)return -1;if(p.hid){const k=d.slides.findIndex(s=>s.id===p.hid);if(k>=0)return k}return Math.min(p.h,d.slides.length-1)}
+function v27Rec(d,a,b,manual){if(!d||d.temp)return;const p=d.prog&&d.prog.ses?d.prog:(d.prog={h:-1,ses:[]});const f=todayISO();const last=p.ses[p.ses.length-1];
+  const end=manual!=null?manual:b;
+  if(last&&last.f===f){last.a=Math.min(last.a,a);last.b=manual!=null?manual:Math.max(last.b,b)}else p.ses.push({f,a:Math.min(a,end),b:end});
+  if(p.ses.length>80)p.ses.shift();
+  const prev=v27H(d);p.h=manual!=null?manual:Math.max(prev,b);p.hid=d.slides[p.h]&&d.slides[p.h].id;saveDeck(d)}
+
+/* ---------- 1. Avance durante la proyección ---------- */
+const v27start0=startPresent;
+startPresent=function(mode){const d=curDeck();const r=v27start0(mode);
+  P.v27=d&&!d.temp?{a:P.i,max:P.i,t0:Date.now(),man:null}:null;
+  const hud=$('#phud');if(hud){hud.querySelectorAll('[data-act=v26remote]').forEach(x=>x.remove());
+    if(P.v27&&!hud.querySelector('[data-act=v27mark]')){const g=hud.querySelector('.grow');if(g)g.insertAdjacentHTML('beforebegin','<button class="btn sm" data-act="v27mark">'+ic('flag')+'Hasta aquí</button>')}}
+  return r};
+const v27pdraw0=pdraw;
+pdraw=function(full){v27pdraw0(full);if(P.v27&&P.i>P.v27.max)P.v27.max=P.i;
+  if(full){const pf=$('#pfit'),d=curDeck(),tr=(d&&d.trans)||'fundido';if(pf){pf.classList.remove('tr-fundido','tr-deslizar','tr-zoom');if(tr!=='ninguna'){void pf.offsetWidth;pf.classList.add('tr-'+tr)}}}};
+const v27pclose0=pclose;
+pclose=function(){try{const d=curDeck(),t=P.v27;P.v27=null;if(d&&t&&!d.temp&&(t.max>t.a||t.man!=null||Date.now()-t.t0>60000))v27Rec(d,t.a,t.max,t.man)}catch(e){console.error(e)}
+  const rp=$('#v27rep');if(rp)rp.remove();return v27pclose0()};
+ACT2.v27mark=()=>{if(P.on&&P.v27){P.v27.man=P.i;toast('Anotado: hoy llegamos hasta la diapositiva '+(P.i+1)+'. La próxima vez seguimos en la '+(P.i+2)+'.',3600)}};
+
+/* repaso: «Lo que vimos la vez pasada» */
+function v27RepItems(d){const p=v27Prog(d);if(!p||!p.ses.length)return [];const s=p.ses[p.ses.length-1];const out=[];
+  for(let i=Math.max(0,s.a);i<=Math.min(s.b,d.slides.length-1);i++){const x=d.slides[i],f=x.f||{};let t='';
+    if(x.type==='seccion')t=(f.num?f.num+'. ':'')+(f.title||'');else if(x.type==='punto'||x.type==='pasos')t=f.title||'';else if(x.type==='personaje')t=f.name||'';
+    t=String(t).replace(/==|\*\*/g,'').trim();const k=nq(t.replace(/^[IVXLC]+\.\s*/,''));if(t&&!out.some(o=>nq(o.replace(/^[IVXLC]+\.\s*/,''))===k))out.push(t)}
+  if(out.length<2)for(let i=Math.max(0,s.a);i<=Math.min(s.b,d.slides.length-1);i++){const x=d.slides[i];if(x.type==='frase'&&x.f.text)out.push(String(x.f.text).replace(/==|\*\*/g,''))}
+  return out.slice(0,6)}
+function v27ShowRep(d){const items=v27RepItems(d);if(!items.length)return;const p=v27Prog(d),s=p.ses[p.ses.length-1];
+  const sl=blank('punto',{title:'Lo que vimos la vez pasada',items:items.join('\n'),hl:'El '+v27F(s.f)+' llegamos hasta la diapositiva '+(s.b+1)+'. Hoy seguimos.'});
+  const el=$('#pres');if(!el)return;const old=$('#v27rep');if(old)old.remove();
+  el.insertAdjacentHTML('beforeend','<div class="pfly on" id="v27rep" data-act="v27repx"><div class="pfit fit">'+slideHTML(sl,{deck:d,i:P.i,n:d.slides.length})+'</div><div class="v27rh">Toque la pantalla para seguir</div></div>')}
+ACT2.v27repx=()=>{const r=$('#v27rep');if(r)r.remove()};
+window.addEventListener('keydown',e=>{if(!P.on||!$('#v27rep'))return;if(['ArrowRight','ArrowLeft',' ','PageDown','PageUp','Enter','Escape'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();ACT2.v27repx()}},true);
+
+ACT2.v27cont=e=>{const id=e.dataset.id;openDeck(id);const d=curDeck();const h=v27H(d);S.sel=Math.min(d.slides.length-1,h+1);refreshAll();
+  setTimeout(()=>{startPresent('p');if(S.set.v27rep!==false)v27ShowRep(d)},60)};
+
+/* ---------- 2. Biblioteca: avance, serie y categorías ---------- */
+let V27CAT='';
+function v27Series(d){if(!d.lista||typeof LISTAS==='undefined')return null;const L=LISTAS.find(x=>x.k===d.lista);const m=L&&String(L.g).match(/^(.*?)\s*·\s*(\d+)$/);if(!m)return null;
+  const grp=LISTAS.filter(x=>String(x.g).startsWith(m[1]+' ·'));const n=+m[2];const nx=grp.find(x=>String(x.g).endsWith('· '+(n+1)));return {name:m[1],n,tot:grp.length,next:nx}}
+function v27CardHTML(d){const n=d.slides.length,h=v27H(d),p=v27Prog(d),ser=v27Series(d);let o='';
+  if(ser)o+='<div class="v27ser">'+esc(ser.name)+' · parte '+ser.n+' de '+ser.tot+'</div>';
+  if(h>=0){const last=p.ses[p.ses.length-1];const done=h>=n-1;
+    o+=done?'<span class="v27ok">✓ Completa'+(last?' · '+esc(v27F(last.f)):'')+'</span>'
+      :'<div class="pt">Vamos en la '+(h+1)+' de '+n+(last?'<small>Última reunión: '+esc(v27F(last.f))+(p.ses.length>1?' · '+p.ses.length+' reuniones':'')+'</small>':'')+'</div><div class="v27bar"><i style="width:'+Math.round((h+1)/n*100)+'%"></i></div>'+
+       '<div class="row"><button class="btn sm gold" data-act="v27cont" data-id="'+d.id+'">'+ic('play')+'Continuar desde la '+(h+2)+'</button><button class="btn sm" data-act="v26play" data-id="'+d.id+'">Desde el inicio</button></div>';
+    if(done&&ser&&ser.next){const c=lstCopy(ser.next.k);o+='<button class="btn sm pri" data-act="'+(c?'open':'lstuse')+'" '+(c?'data-id="'+c.id+'"':'data-k="'+ser.next.k+'"')+'>Sigue: parte '+(ser.n+1)+' · '+esc(ser.next.t)+'</button>'}}
+  return o?'<div class="v27p">'+o+'</div>':''}
+const v27lib0=renderLib;
+renderLib=function(){v27lib0();const lib=$('#lib');if(!lib)return;
+  const all=Object.values(S.decks).filter(d=>!d.temp);const cats=[...new Set(all.map(d=>(d.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  if(V27CAT&&!cats.includes(V27CAT))V27CAT='';
+  const tools=$('.v26-tools',lib);if(tools&&cats.length)tools.insertAdjacentHTML('afterend','<div class="v27cats"><button data-act="v27cat" data-c="" class="'+(V27CAT?'':'on')+'">Todas</button>'+cats.map(c=>'<button data-act="v27cat" data-c="'+esc(c)+'" class="'+(V27CAT===c?'on':'')+'">'+esc(c)+'</button>').join('')+'</div>');
+  const head=$('.lib-head',lib);if(head&&!$('[data-act=v27imp]',head))head.insertAdjacentHTML('beforeend','<div class="row"><button class="btn sm" data-act="v27imp">'+ic('open2')+'Abrir un archivo</button></div>');
+  $$('.card',lib).forEach(c=>{const th=c.querySelector(':scope > .th[data-act=open]');if(!th)return;const d=S.decks[th.dataset.id];if(!d)return;
+    if(V27CAT&&(d.cat||'').trim()!==V27CAT){c.style.display='none';return}
+    const bd=c.querySelector('.bd'),row=bd&&bd.querySelector(':scope > .row');if(!row)return;
+    if(d.cat){const m=bd.querySelector('.meta');if(m)m.insertAdjacentHTML('beforebegin','<span class="v27cat">'+esc(d.cat)+'</span>')}
+    const h=v27H(d);if(h>=0&&h<d.slides.length-1){const pl=row.querySelector('[data-act=v26play]');if(pl)pl.remove()}
+    row.insertAdjacentHTML('beforebegin',v27CardHTML(d))});
+  if(V27CAT){const l=$('.lst',lib);if(l)l.style.display='none'}};
+ACT2.v27cat=e=>{V27CAT=e.dataset.c||'';renderLib()};
+
+/* ---------- 3. Estudio: deshacer, marca de avance, organizar ---------- */
+let V27U=[],V27UD=null,V27PEND=null;
+function v27Snap(j){const d=curDeck();if(!d)return;if(V27UD!==d.id){V27U=[];V27UD=d.id}V27U.push(j||JSON.stringify(d));if(V27U.length>40)V27U.shift();$$('.v27undo').forEach(b=>b.disabled=false)}
+function v27Undo(){const d0=curDeck();if(!d0||V27UD!==d0.id||!V27U.length){toast('No hay cambios para deshacer');return}const d=JSON.parse(V27U.pop());d.prog=d0.prog;d.shown=d0.shown;
+  S.decks[d.id]=d;S.sel=Math.max(0,Math.min(S.sel,d.slides.length-1));saveDeck(d);renderStudio();toast('Cambio deshecho',1300)}
+const V27SNAP=new Set(['addtype','var','mv','sdup','th','lookup','splitv','rmimg','v26pick','v26cmp','v26bgx','v27fill','rmdeckbg']);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||S.view!=='studio')return;const a=el.dataset.act;
+  if(V27SNAP.has(a)||(a==='sdel'&&el.dataset.ok))v27Snap()},true);
+document.addEventListener('focusin',e=>{if(S.view==='studio'&&e.target.matches&&e.target.matches('#insp textarea,#insp input[type=text],#insp input[type=search],#insp input[type=number],#dtitle')){const d=curDeck();V27PEND=d?JSON.stringify(d):null}});
+document.addEventListener('input',e=>{if(V27PEND&&S.view==='studio'&&e.target.closest&&e.target.closest('#insp,#top')){v27Snap(V27PEND);V27PEND=null}},true);
+const v27open0=openDeck;openDeck=function(id){V27U=[];V27UD=id;V27PEND=null;return v27open0(id)};
+const v27studio0=renderStudio;
+renderStudio=function(){v27studio0();const g=$('#top [data-act=gallery]');if(g&&!$('#undobtn'))g.insertAdjacentHTML('beforebegin','<button class="btn icon v27undo" id="undobtn" data-act="v27undo" aria-label="Deshacer" title="Deshacer"'+(V27U.length&&V27UD===S.cur?'':' disabled')+'>'+ic('undo')+'</button>')};
+const v27rail0=refreshRail;
+refreshRail=function(){v27rail0();const r=$('#rail'),d=curDeck();if(!r||!d)return;const h=v27H(d);
+  if(h>=0)$$('.sitem',r).forEach((b,i)=>{b.classList.toggle('v27done',i<=h);b.classList.toggle('v27last',i===h&&h<d.slides.length-1)});
+  const add=r.querySelector(':scope > [data-act=addsheet]');if(add&&!r.querySelector('.v27railb')){const w=document.createElement('div');w.className='v27railb';add.replaceWith(w);w.appendChild(add);w.insertAdjacentHTML('beforeend','<button class="btn" data-act="v27org">'+ic('grid4')+'Organizar</button>')}};
+const v27stage0=refreshStage;
+refreshStage=function(){v27stage0();const bar=$('#stage .bar');if(bar&&!bar.querySelector('[data-act=v27prog]')){const g=bar.querySelector('.grow');if(g)g.insertAdjacentHTML('afterend','<button class="btn icon sm v27undo v27u2" data-act="v27undo" aria-label="Deshacer"'+(V27U.length&&V27UD===S.cur?'':' disabled')+'>'+ic('undo')+'</button><button class="btn sm" data-act="v27prog" title="Avance por reuniones">'+ic('flag')+'<span class="t">Avance</span></button>')}};
+
+/* hoja de avance e historial */
+function v27ProgHTML(){const d=curDeck(),n=d.slides.length,h=v27H(d),p=v27Prog(d);const ses=p?p.ses.slice().reverse():[];
+  return sheetHead('Avance por reuniones')+
+   '<div class="v27sum">'+(h<0?'<b>Todavía no se ha dado</b><span class="hint" style="margin:0">Al proyectar, la app anota sola hasta dónde llegaron. También puede marcarlo usted aquí.</span>':h>=n-1?'<b>✓ Completa</b><span class="hint" style="margin:0">Se dio toda la enseñanza.</span>':'<b>Vamos en la '+(h+1)+' de '+n+'</b><div class="v27bar"><i style="width:'+Math.round((h+1)/n*100)+'%"></i></div><span class="hint" style="margin:0">La próxima vez seguimos en la diapositiva '+(h+2)+'.</span>')+'</div>'+
+   '<button class="btn pri" data-act="v27here">'+ic('flag')+'Llegamos hasta la diapositiva '+(S.sel+1)+' (la que está abierta)</button>'+
+   (h>=0&&h<n-1?'<button class="btn gold" data-act="v27cont" data-id="'+d.id+'">'+ic('play')+'Proyectar desde la '+(h+2)+'</button>':'')+
+   '<label class="v27chk"><input type="checkbox" id="v27repchk" '+(S.set.v27rep!==false?'checked':'')+'> Al continuar, mostrar primero «Lo que vimos la vez pasada»</label>'+
+   '<div class="lbl">Reuniones</div>'+(ses.length?'<div class="v27hist">'+ses.map((s,k)=>{const i=p.ses.length-1-k;return '<div class="it"><span>'+esc(v27F(s.f))+'<small>Diapositivas '+(s.a+1)+' a '+(s.b+1)+'</small></span><button class="btn icon sm danger" data-act="v27sesdel" data-i="'+i+'" aria-label="Quitar esta reunión">'+ic('trash')+'</button></div>'}).join('')+'</div>':'<p class="hint" style="margin:0">Aún no hay reuniones anotadas.</p>')+
+   (p&&(p.ses.length||h>=0)?'<button class="btn danger" data-act="v27reset">Empezar de nuevo (borrar el avance)</button>':'')+
+   '<button class="btn" data-act="close">Listo</button>'}
+Object.assign(window.ACT2,{
+  v27undo:()=>v27Undo(),
+  v27prog:()=>openSheet(v27ProgHTML()),
+  v27here:()=>{const d=curDeck();v27Rec(d,S.sel,S.sel,S.sel);refreshRail();openSheet(v27ProgHTML());toast('Anotado: llegaron hasta la diapositiva '+(S.sel+1),2400)},
+  v27sesdel:e=>{const d=curDeck(),p=v27Prog(d);if(!p)return;if(!e.dataset.ok){e.dataset.ok='1';e.classList.add('pri');toast('Toque otra vez para quitarla');setTimeout(()=>{if(e.isConnected){delete e.dataset.ok;e.classList.remove('pri')}},2500);return}
+    p.ses.splice(+e.dataset.i,1);const mx=p.ses.reduce((a,s)=>Math.max(a,s.b),-1);p.h=mx;p.hid=mx>=0&&d.slides[mx]?d.slides[mx].id:null;saveDeck(d);refreshRail();openSheet(v27ProgHTML())},
+  v27reset:e=>{if(!e.dataset.ok){e.dataset.ok='1';e.textContent='Toque otra vez para confirmar';setTimeout(()=>{if(e.isConnected){delete e.dataset.ok;e.textContent='Empezar de nuevo (borrar el avance)'}},3000);return}
+    const d=curDeck();delete d.prog;saveDeck(d);refreshRail();openSheet(v27ProgHTML());toast('Avance borrado')},
+  v27org:()=>{V27O=null;openSheet(v27OrgHTML())},
+  v27otap:e=>v27OrgTap(+e.dataset.i),
+  v27odone:()=>{V27O=null;closeSheet();refreshAll()}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='v27repchk'){S.set.v27rep=e.target.checked;saveSettings()}});
+
+/* organizar: tocar una y luego el lugar */
+let V27O=null;
+function v27OrgHTML(){const d=curDeck();return sheetHead('Organizar diapositivas')+'<p class="hint" style="margin:0;font-size:14.5px">'+(V27O==null?'Toque la diapositiva que quiere mover.':'Ahora toque el lugar donde la quiere poner. Toque la misma otra vez para cancelar.')+'</p><div class="ogrid">'+
+  d.slides.map((s,i)=>'<button class="ocell'+(V27O===i?' on':'')+'" data-act="v27otap" data-i="'+i+'" aria-label="Diapositiva '+(i+1)+'"><span class="n">'+(i+1)+'</span>'+fitHTML(s,{deck:d,i,n:d.slides.length})+'</button>').join('')+'</div><button class="btn pri" data-act="v27odone">Listo</button>'}
+function v27OrgTap(i){const d=curDeck();if(V27O==null)V27O=i;else if(V27O===i)V27O=null;else{v27Snap();const [m]=d.slides.splice(V27O,1);d.slides.splice(i,0,m);S.sel=i;V27O=null;saveDeck(d);toast('Diapositiva movida al lugar '+(i+1),1500)}
+  const b=$('#sheetbox');if(b){const y=b.scrollTop;b.innerHTML=v27OrgHTML();b.scrollTop=y}}
+
+/* ---------- 4. Ajustes: transición y categoría ---------- */
+const v27settings0=settingsHTML;
+settingsHTML=function(){const d=curDeck();let h=v27settings0();const tr=d.trans||'fundido';
+  const cats=[...new Set(Object.values(S.decks).map(x=>(x.cat||'').trim()).filter(Boolean))];
+  const add='<div class="row"><label class="fld grow"><span class="lbl">Transición al pasar</span><select data-v27="trans">'+[['fundido','Fundido suave'],['deslizar','Deslizar'],['zoom','Acercar'],['ninguna','Ninguna']].map(([k,n])=>'<option value="'+k+'"'+(k===tr?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+   '<label class="fld grow"><span class="lbl">Categoría</span><input class="in" type="text" data-v27="cat" list="v27catl" value="'+esc(d.cat||'')+'" placeholder="Ej. Escuela dominical"><datalist id="v27catl">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label></div>';
+  const k=h.lastIndexOf('<button class="btn pri" data-act="close">Listo</button>');return k>=0?h.slice(0,k)+add+h.slice(k):h+add};
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.v27)return;const d=curDeck();if(!d)return;
+  if(t.dataset.v27==='cat'){d.cat=t.value.trim();saveSoon()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.v27)return;const d=curDeck();if(!d)return;
+  if(t.dataset.v27==='trans'){d.trans=t.value;saveDeck(d);toast('Transición: '+t.options[t.selectedIndex].text,1500)}
+  if(t.dataset.v27==='cat'){d.cat=t.value.trim();saveDeck(d)}});
+
+/* ---------- 5. Tres diseños más del Atril (con letras que trae el iPad, sin internet) ---------- */
+THEMES.push(
+{id:'pizarra',name:'Pizarra',desc:'Tablero verde con tiza, cercano para talleres',
+ vars:'--bg1:#1F3B2F;--fg:#F4F1E4;--mut:#BFD0C2;--ac:#F7D774;--ac2:#9BD3F2;--hl:rgba(247,215,116,.3);--vc:#F4F1E4;--v2:#9BD3F2;--fd:"Chalkboard SE","Marker Felt","Comic Sans MS",cursive;--fb:"Chalkboard SE","Noteworthy","Comic Sans MS",cursive;--tt:none;--tw:700;--ls:0;--hm:1.02;--bm:1.04;--card:rgba(255,255,255,.07);--line2:rgba(244,241,228,.35);--onac:#1F3B2F;--mkr:50%;--mkt:0deg',
+ css:()=>`.th-pizarra .bg{background:radial-gradient(ellipse at 30% 30%,#2C5040 0%,#1F3B2F 55%,#152A21 100%)}
+.th-pizarra .orn{background:${svgUrl(SV('<g fill="#fff" opacity=".05"><ellipse cx="300" cy="200" rx="260" ry="60"/><ellipse cx="980" cy="520" rx="300" ry="70"/><ellipse cx="700" cy="120" rx="200" ry="40"/></g><rect x="420" y="684" width="90" height="12" rx="4" fill="#F4F1E4" opacity=".8"/><rect x="540" y="686" width="60" height="10" rx="4" fill="#F7D774" opacity=".8"/>'))} 0 0/100% 100%}
+.th-pizarra .frm{border:1.4u solid #7B5233;inset:0;opacity:1;border-radius:0;box-shadow:inset 0 0 0 .3u #5A3A22}.th-pizarra .ft{bottom:3.4u;left:5.6u;right:5.6u}.th-pizarra mark{background:none;color:var(--ac);border-bottom:.25u solid var(--ac);border-radius:0}`},
+{id:'amanecer',name:'Amanecer',desc:'Cielo de madrugada en durazno, rosa y lila',
+ vars:'--bg1:#FBE3D3;--fg:#3B1E3F;--mut:#7A5470;--ac:#D2455E;--ac2:#7B5BB5;--hl:rgba(255,186,110,.55);--vc:#3B1E3F;--v2:#7B3FA0;--fd:"Cormorant Garamond",Georgia,serif;--fb:-apple-system,"SF Pro Text",system-ui,sans-serif;--tt:none;--tw:700;--ls:-.005em;--hm:1.08;--card:rgba(255,255,255,.45);--line2:rgba(123,91,181,.3);--onac:#fff;--mkr:50%;--mkt:0deg',
+ css:()=>`.th-amanecer .bg{background:linear-gradient(170deg,#E9DDF6 0%,#F9D6D5 45%,#FFE2C2 100%)}
+.th-amanecer .orn{background:${svgUrl(SV('<circle cx="1180" cy="760" r="230" fill="#FFC98B" opacity=".55"/><circle cx="1180" cy="760" r="300" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/><circle cx="1180" cy="760" r="370" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M0 650 C300 610 600 660 900 640 S1200 620 1280 640 L1280 720 L0 720Z" fill="#fff" opacity=".35"/>'))} 0 0/100% 100%}
+.th-amanecer .frm{display:none}`},
+{id:'marmol',name:'Mármol',desc:'Blanco veteado con detalles en oro, sobrio y elegante',
+ vars:'--bg1:#F6F4EF;--fg:#1E1D1B;--mut:#6B665E;--ac:#A97C2C;--ac2:#3C4A5C;--hl:rgba(212,175,95,.4);--vc:#1E1D1B;--v2:#8A6420;--fd:"Cormorant Garamond",Georgia,serif;--fb:"Literata",Georgia,serif;--tt:none;--tw:700;--ls:.005em;--hm:1.12;--bm:1.02;--card:rgba(169,124,44,.07);--line2:rgba(169,124,44,.35);--onac:#fff;--mkr:0;--mkt:45deg',
+ css:()=>`.th-marmol .bg{background:radial-gradient(ellipse at 20% 10%,#fff 0%,#F6F4EF 50%,#E9E5DC 100%)}
+.th-marmol .orn{background:${svgUrl(SV('<g fill="none" stroke="#8d8a84" stroke-opacity=".2"><path d="M-20 140 C200 90 320 260 520 210 S820 60 1000 160 S1220 260 1300 200" stroke-width="3"/><path d="M-20 600 C180 560 360 680 560 620 S900 520 1100 600 S1250 650 1300 620" stroke-width="2"/><path d="M200 -10 C260 120 180 260 300 380" stroke-width="1.5"/><path d="M1100 720 C1060 600 1140 500 1080 380" stroke-width="1.5"/></g>'))} 0 0/100% 100%}
+.th-marmol .frm{border:.15u solid var(--ac);inset:2.6u;opacity:.9;border-radius:0}.th-marmol .rule{height:.25u}`});
+
+/* ---------- 6. Guion del orador, archivo y versículos ---------- */
+function v27GuionBlocks(d){const L=a=>'<ul>'+a.map(x=>'<li>'+rich(x)+'</li>').join('')+'</ul>';
+  return d.slides.map((s,i)=>{const f=s.f||{};let m='';
+    switch(s.type){case'portada':case'cierre':case'anuncio':m='<h3>'+rich(f.title||'')+'</h3>'+(f.sub?'<p>'+rich(f.sub)+'</p>':'')+(f.ref?'<p><b>'+esc(f.ref)+'</b></p>':'');break;
+      case'seccion':m='<h2>'+esc(f.num?f.num+'. ':'')+rich(f.title||'')+'</h2>'+(f.sub?'<p>'+rich(f.sub)+'</p>':'');break;
+      case'versiculo':m='<h3>'+esc(f.ref||'')+'</h3>'+(f.text?'<p class="vs">'+rich(f.text)+'</p>':'');break;
+      case'punto':case'pasos':m='<h3>'+rich(f.title||'')+'</h3>'+L(lines(f.items))+(f.hl?'<p><b>'+rich(f.hl)+'</b></p>':'');break;
+      case'personaje':m='<h3>'+rich(f.name||'')+(f.ref?' · '+esc(f.ref):'')+'</h3>'+(f.role?'<p class="vs">'+rich(f.role)+'</p>':'')+L(lines(f.items));break;
+      case'columnas':m='<h3>'+rich(f.title||'')+'</h3><div class="two"><div><b>'+rich(f.aT||'')+'</b>'+L(lines(f.aItems))+'</div><div><b>'+rich(f.bT||'')+'</b>'+L(lines(f.bItems))+'</div></div>';break;
+      case'frase':m='<blockquote>'+rich(f.text||'')+'</blockquote>';break;
+      case'linea':case'vf':m='<h3>'+rich(f.title||'')+'</h3>'+L(lines(f.items).map(x=>x.replace(/\s*\|\s*/,' — ')));break;
+      case'original':m='<h3>'+esc(f.w||'')+' · '+esc(f.tr||'')+'</h3><p>'+rich(f.mean||'')+'</p>';break;
+      case'familia':case'mapa':m='<h3>'+esc(f.name||'')+'</h3>'+(f.desc||f.sub?'<p>'+rich(f.desc||f.sub)+'</p>':'');break;
+      case'comparar':m='<h3>'+esc(f.ref||'')+'</h3>';break;
+      case'completar':m='<p class="vs">'+rich(f.text||'')+'</p>';break;
+      default:m=f.text?'<p>'+rich(f.text)+'</p>':(f.title?'<h3>'+rich(f.title)+'</h3>':'')}
+    return '<div class="hb"><div class="gh">Diapositiva '+(i+1)+' · '+esc((TYPES[s.type]||{}).n||s.type)+(s.min?' · '+s.min+' min':'')+'</div>'+m+(s.notes?'<div class="gn">'+esc(s.notes)+'</div>':'')+'</div>'})}
+async function v27Guion(){const keepB=handBlocks,keepS=saveFile,keepT=toast;
+  handBlocks=d=>v27GuionBlocks(d);
+  saveFile=(name,data)=>keepS(name.replace(/-hoja\.pdf$/,'-guion.pdf'),data);
+  toast=(m,ms)=>keepT(String(m).replace('Hoja para asistentes lista','Guion del orador listo'),ms);
+  try{await exportHandout()}finally{handBlocks=keepB;saveFile=keepS;toast=keepT}}
+async function v27Export(){closeSheet();const d=curDeck();const ids=new Set();d.slides.forEach(s=>{if(s.bg)ids.add(s.bg);if(s.f&&s.f.img)ids.add(s.f.img)});if(d.bg)ids.add(d.bg);
+  const images={};ids.forEach(id=>{if(IMG[id])images[id]=IMG[id]});const deck=clone(d);delete deck.prog;
+  const j=JSON.stringify({atril:1,taller:1,deck,images});const ok=await saveFile(safeName(d.title)+'.diapositivas.json',new TextEncoder().encode(j).buffer);
+  if(ok)toast('Presentación guardada como archivo. Puede enviarla o abrirla en otro equipo con «Abrir un archivo».',4200)}
+async function v27Import(file){try{const o=JSON.parse(await file.text());const d=o&&o.deck;if(!d||!Array.isArray(d.slides))throw new Error('formato');
+    for(const [id,u] of Object.entries(o.images||{})){if(typeof u==='string'&&u.startsWith('data:image/')&&!IMG[id]){IMG[id]=u;await kvSet('img:'+id,u)}}
+    if(S.decks[d.id]){d.id=uid();d.title=(d.title||'Presentación')+' (abierta)'}delete d.prog;delete d.temp;d.slides.forEach(s=>{s.id=s.id||uid();s.f=s.f||{}});
+    if(!THEMES.some(t=>t.id===d.th))d.th=v26Th();d.updated=Date.now();
+    S.decks[d.id]=d;saveDeck(d);renderLib();toast('Presentación abierta: '+d.title,3500)}catch(e){toast('Ese archivo no es una presentación de diapositivas',3500)}}
+async function v27Fill(){closeSheet();const d=curDeck();let n=0,miss=0;
+  for(const s of d.slides){if(s.type!=='versiculo'||!s.f.ref||(s.f.text||'').trim())continue;const r=await v26Verse(s.f.ref);if(r){s.f.text=r.text;s.f.ref=r.label;s.f.ver1=r.ver;n++}else miss++}
+  if(n)saveDeck(d);refreshAll();toast(n?n+(n===1?' versículo traído':' versículos traídos')+' de su Biblia'+(miss?' · '+miss+' no se encontraron':''):(miss?'No encontré '+miss+(miss===1?' cita':' citas')+': revise libro, capítulo y versículo':'Todos los versículos ya tienen su texto'),3400)}
+Object.assign(window.ACT2,{
+  v27guion:()=>v27Guion(),v27exp:()=>v27Export(),v27fill:()=>v27Fill(),
+  v27imp:()=>{let i=$('#v27in');if(!i){i=document.createElement('input');i.type='file';i.id='v27in';i.accept='.json,application/json,text/plain';i.hidden=true;document.body.appendChild(i);
+    i.onchange=()=>{const f=i.files[0];i.value='';if(f)v27Import(f)}}i.click()}});
+const v27menu0=menuHTML;
+menuHTML=function(){const b=(a,i,t)=>'<button class="btn" style="justify-content:flex-start;min-height:52px" data-act="'+a+'">'+ic(i)+t+'</button>';let h=v27menu0();
+  h=h.replace('<div class="v26-tg">Presentación</div><div style="display:grid;gap:8px">','<div class="v26-tg">Presentación</div><div style="display:grid;gap:8px">'+b('v27prog','flag','Avance por reuniones (hasta dónde llegamos)')+b('v27org','grid4','Organizar diapositivas')+b('v27fill','book','Traer todos los versículos de mi Biblia'));
+  h=h.replace('<div class="v26-tg">Compartir</div><div style="display:grid;gap:8px">','<div class="v26-tg">Compartir</div><div style="display:grid;gap:8px">'+b('v27guion','file','Guion del orador con mis notas (PDF)')+b('v27exp','save','Guardar la presentación como archivo'));
+  return h};
+
+/* ---------- 7. Pulido ---------- */
+/* fotos con mejor calidad (antes 1600 px y muy comprimidas) */
+addImage=async function(file,kind){const png=kind==='logo';const url=await compressImage(file,png?{max:900,mime:'image/png',limit:600000}:{max:2400,mime:'image/jpeg',limit:900000});
+  const id=(png?'logo':'p')+uid();IMG[id]=url;await kvSet('img:'+id,url);return id};
+/* «Desde una enseñanza»: si aún no hay enseñanzas propias, abre «Mi archivo» */
+let V27ENS=false;
+const v27fromens0=ACT2.fromens;
+ACT2.fromens=async e=>{if(!V27ENS){V27ENS=true;try{const m=await myEns();if(!m.length)ENSTAB='archivo'}catch(x){}}return v27fromens0(e)};
+
 /* Palabras de Jesús en rojo: dónde habla el Señor, versículo por versículo.
    Origen: World English Bible (dominio público, marcas <wj>), revisado contra la Reina-Valera.
    Clave "libro.capítulo.versículo" (libro 0 = Génesis). Valor: "f" = todo el versículo;
