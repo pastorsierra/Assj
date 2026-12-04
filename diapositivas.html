@@ -1953,6 +1953,154 @@ let V27ENS=false;
 const v27fromens0=ACT2.fromens;
 ACT2.fromens=async e=>{if(!V27ENS){V27ENS=true;try{const m=await myEns();if(!m.length)ENSTAB='archivo'}catch(x){}}return v27fromens0(e)};
 
+/* ================= Diapositivas · más diseños (diciembre 2026) =================
+   20 diseños nuevos con letras que ya trae el iPad/iPhone (sin internet) y, si no están,
+   con las del Taller (Cormorant Garamond, Literata). La galería se ordena por grupos. */
+(function(){
+const F={
+  corm:'"Cormorant Garamond",Georgia,serif', lit:'"Literata",Georgia,serif',
+  didot:'"Didot","Bodoni 72","Cormorant Garamond",serif', bask:'"Baskerville","Libre Baskerville","Cormorant Garamond",Georgia,serif',
+  pal:'"Palatino","Palatino Linotype","Book Antiqua","Literata",serif', hoef:'"Hoefler Text","Iowan Old Style","Literata",Georgia,serif',
+  aven:'"Avenir Next","Avenir","Segoe UI",system-ui,sans-serif', fut:'"Futura","Avenir Next","Trebuchet MS",system-ui,sans-serif',
+  gill:'"Gill Sans","Gill Sans MT","Avenir Next",system-ui,sans-serif', opt:'"Optima","Candara","Avenir Next",sans-serif',
+  helv:'"Helvetica Neue",Helvetica,Arial,sans-serif', typ:'"American Typewriter","Courier New",monospace',
+  rock:'"Rockwell","Roboto Slab","American Typewriter",Georgia,serif', copp:'"Copperplate","Copperplate Gothic Light","Cormorant Garamond",serif',
+  chalk:'"Chalkboard SE","Marker Felt","Comic Sans MS",cursive', mark:'"Marker Felt","Chalkboard SE","Comic Sans MS",cursive',
+  sys:'-apple-system,"SF Pro Text",system-ui,sans-serif'};
+const V=(o)=>Object.entries(Object.assign({'--tt':'none','--tw':'700','--ls':'0','--hm':'1','--mkr':'0','--mkt':'0deg'},o)).map(([k,v])=>k+':'+v).join(';');
+const T=(id,name,desc,g,vars,css)=>({id,name,desc,g,vars:V(vars),css:()=>css(SV,svgUrl)});
+const stars=(n,seed,col)=>{let o='',s=seed;const r=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<n;i++)o+='<circle cx="'+(r()*1280|0)+'" cy="'+(r()*520|0)+'" r="'+(r()*2.2+.6).toFixed(1)+'" fill="'+col+'" opacity="'+(r()*.6+.25).toFixed(2)+'"/>';return o};
+const NEW=[
+/* ---- Oscuros ---- */
+T('oceano','Océano','Azul profundo con olas suaves','oscuros',
+ {'--bg1':'#06233F','--fg':'#EAF6FF','--mut':'#9DC3DE','--ac':'#5FD0E8','--ac2':'#F2C14E','--hl':'rgba(95,208,232,.32)','--vc':'#EAF6FF','--v2':'#8FE3F2','--fd':F.aven,'--fb':F.aven,'--tw':'700','--ls':'-.01em','--hm':'1.02','--card':'rgba(255,255,255,.08)','--line2':'rgba(95,208,232,.4)','--onac':'#06233F','--mkr':'50%'},
+ (S,u)=>`.th-oceano .bg{background:linear-gradient(180deg,#0B3A63 0%,#06233F 60%,#041528 100%)}
+.th-oceano .orn{background:${u(S('<g fill="none" stroke="#5FD0E8"><path d="M0 600 C160 570 320 630 480 600 S800 570 960 600 S1180 630 1280 600" stroke-opacity=".35" stroke-width="3"/><path d="M0 640 C160 610 320 670 480 640 S800 610 960 640 S1180 670 1280 640" stroke-opacity=".22" stroke-width="3"/><path d="M0 680 C160 650 320 710 480 680 S800 650 960 680 S1180 710 1280 680" stroke-opacity=".12" stroke-width="3"/></g>'))} 0 0/100% 100%}
+.th-oceano .frm{display:none}`),
+T('bosque','Bosque','Verde oscuro con pinos en el horizonte','oscuros',
+ {'--bg1':'#0F2419','--fg':'#F1F4E6','--mut':'#AFC3A4','--ac':'#D8B45A','--ac2':'#8FC79A','--hl':'rgba(216,180,90,.35)','--vc':'#F1F4E6','--v2':'#BFE3B4','--fd':F.bask,'--fb':F.lit,'--hm':'1.06','--card':'rgba(255,255,255,.07)','--line2':'rgba(216,180,90,.4)','--onac':'#0F2419'},
+ (S,u)=>{let p='';for(let i=0;i<22;i++){const x=i*62-20,h=90+((i*37)%70);p+='<path d="M'+x+' 720 L'+(x+30)+' '+(720-h)+' L'+(x+60)+' 720Z"/>'}return `.th-bosque .bg{background:radial-gradient(ellipse at 50% 0%,#24452F 0%,#0F2419 65%)}
+.th-bosque .orn{background:${u(S('<g fill="#071510" opacity=".85">'+p+'</g><circle cx="1110" cy="110" r="38" fill="#F1E3B0" opacity=".25"/>'))} 0 0/100% 100%}
+.th-bosque .frm{border:.2u solid var(--ac);inset:3u;opacity:.45;border-radius:0}`}),
+T('vino','Vino y oro','Burdeos profundo con filetes dorados, solemne','oscuros',
+ {'--bg1':'#3A0D18','--fg':'#FBF1E4','--mut':'#D8B6B4','--ac':'#E2B65B','--ac2':'#F0D9A8','--hl':'rgba(226,182,91,.38)','--vc':'#FBF1E4','--v2':'#F0D9A8','--fd':F.didot,'--fb':F.pal,'--tw':'700','--ls':'.01em','--hm':'1.06','--card':'rgba(255,255,255,.06)','--line2':'rgba(226,182,91,.5)','--onac':'#3A0D18'},
+ (S,u)=>`.th-vino .bg{background:radial-gradient(ellipse at 50% 40%,#5A1626 0%,#3A0D18 60%,#22060D 100%)}
+.th-vino .orn{background:${u(S('<g fill="none" stroke="#E2B65B" stroke-opacity=".55"><path d="M540 52 H740"/><path d="M540 668 H740"/><path d="M640 40 l10 12 -10 12 -10 -12z" fill="#E2B65B"/><path d="M640 656 l10 12 -10 12 -10 -12z" fill="#E2B65B"/></g>'))} 0 0/100% 100%}
+.th-vino .frm{border:.15u solid var(--ac);inset:2.6u;opacity:.8;border-radius:0;box-shadow:inset 0 0 0 .8u transparent,inset 0 0 0 1u rgba(226,182,91,.35)}`),
+T('carbon','Carbón','Gris carbón, letras limpias y un toque ocre','oscuros',
+ {'--bg1':'#1B1D21','--fg':'#F2F2EF','--mut':'#A4A7AD','--ac':'#E0A93B','--ac2':'#7FB2E5','--hl':'rgba(224,169,59,.33)','--vc':'#F2F2EF','--v2':'#A9CBF0','--fd':F.helv,'--fb':F.helv,'--tw':'700','--ls':'-.02em','--hm':'1.02','--card':'rgba(255,255,255,.06)','--line2':'rgba(255,255,255,.18)','--onac':'#1B1D21'},
+ (S,u)=>`.th-carbon .bg{background:#1B1D21}
+.th-carbon .orn{background:${u(S('<rect x="0" y="0" width="14" height="720" fill="#E0A93B"/>'))} 0 0/100% 100%}
+.th-carbon .frm{display:none}`),
+T('estrellas','Noche estrellada','Cielo azul noche lleno de estrellas','oscuros',
+ {'--bg1':'#0B1230','--fg':'#F4F2FF','--mut':'#B4B8E0','--ac':'#F5D06F','--ac2':'#9FB4FF','--hl':'rgba(245,208,111,.35)','--vc':'#F4F2FF','--v2':'#C5D0FF','--fd':F.corm,'--fb':F.lit,'--tw':'700','--hm':'1.1','--card':'rgba(255,255,255,.07)','--line2':'rgba(245,208,111,.4)','--onac':'#0B1230','--mkr':'50%'},
+ (S,u)=>`.th-estrellas .bg{background:radial-gradient(ellipse at 70% 120%,#2A2F6E 0%,transparent 60%),linear-gradient(180deg,#060A1F,#0B1230)}
+.th-estrellas .orn{background:${u(S(stars(110,7,'#fff')+'<path d="M1120 120 l6 18 18 6 -18 6 -6 18 -6 -18 -18 -6 18 -6z" fill="#F5D06F" opacity=".9"/>'))} 0 0/100% 100%}
+.th-estrellas .frm{display:none}`),
+T('realeza','Negro y oro','Negro elegante con líneas doradas en diagonal','oscuros',
+ {'--bg1':'#0B0B0C','--fg':'#F7F1E1','--mut':'#B9AE93','--ac':'#D4AF37','--ac2':'#F3E3A6','--hl':'rgba(212,175,55,.35)','--vc':'#F7F1E1','--v2':'#F3E3A6','--fd':F.copp,'--fb':F.opt,'--tt':'uppercase','--tw':'400','--ls':'.06em','--hm':'.86','--card':'rgba(212,175,55,.07)','--line2':'rgba(212,175,55,.5)','--onac':'#0B0B0C'},
+ (S,u)=>`.th-realeza .bg{background:radial-gradient(ellipse at 50% 50%,#1A1814 0%,#0B0B0C 70%)}
+.th-realeza .orn{background:${u(S('<g stroke="#D4AF37" stroke-opacity=".5"><path d="M1000 0 L1280 280"/><path d="M1060 0 L1280 220"/><path d="M1120 0 L1280 160"/><path d="M0 440 L280 720"/><path d="M0 500 L220 720"/><path d="M0 560 L160 720"/></g>'))} 0 0/100% 100%}
+.th-realeza .frm{border:.12u solid var(--ac);inset:2.4u;opacity:.7;border-radius:0}`),
+/* ---- Claros ---- */
+T('lino','Lino','Papel natural color lino, letras clásicas','claros',
+ {'--bg1':'#EFE8DA','--fg':'#2E2A24','--mut':'#7A6F5F','--ac':'#8C5A2B','--ac2':'#4F6D7A','--hl':'rgba(201,160,90,.4)','--vc':'#2E2A24','--v2':'#6B4423','--fd':F.pal,'--fb':F.pal,'--hm':'1.04','--card':'rgba(255,255,255,.45)','--line2':'rgba(140,90,43,.35)','--onac':'#fff'},
+ (S,u)=>`.th-lino .bg{background:repeating-linear-gradient(0deg,rgba(0,0,0,.018) 0 2px,transparent 2px 5px),repeating-linear-gradient(90deg,rgba(0,0,0,.015) 0 2px,transparent 2px 6px),#EFE8DA}
+.th-lino .orn{background:none}
+.th-lino .frm{border:.12u solid var(--ac);inset:3.2u;opacity:.5;border-radius:0}`),
+T('blanco','Blanco limpio','Fondo blanco, letra grande y una línea azul','claros',
+ {'--bg1':'#FFFFFF','--fg':'#111827','--mut':'#6B7280','--ac':'#1D4ED8','--ac2':'#0EA5E9','--hl':'rgba(29,78,216,.16)','--vc':'#111827','--v2':'#1D4ED8','--fd':F.helv,'--fb':F.helv,'--tw':'800','--ls':'-.025em','--hm':'1.02','--card':'#F3F4F6','--line2':'#E5E7EB','--onac':'#fff'},
+ (S,u)=>`.th-blanco .bg{background:#fff}
+.th-blanco .orn{background:${u(S('<rect x="0" y="706" width="1280" height="14" fill="#1D4ED8"/>'))} 0 0/100% 100%}
+.th-blanco .frm{display:none}`),
+T('cielo','Cielo','Celeste claro con nubes suaves','claros',
+ {'--bg1':'#DDF0FF','--fg':'#123257','--mut':'#4D6F92','--ac':'#1E6FD9','--ac2':'#F0A93A','--hl':'rgba(240,169,58,.35)','--vc':'#123257','--v2':'#1E5BB0','--fd':F.aven,'--fb':F.aven,'--tw':'700','--hm':'1.02','--card':'rgba(255,255,255,.6)','--line2':'rgba(30,111,217,.25)','--onac':'#fff','--mkr':'50%'},
+ (S,u)=>`.th-cielo .bg{background:linear-gradient(180deg,#B9E0FF 0%,#E7F5FF 70%,#F7FBFF 100%)}
+.th-cielo .orn{background:${u(S('<g fill="#fff" opacity=".85"><ellipse cx="180" cy="610" rx="170" ry="48"/><ellipse cx="290" cy="580" rx="110" ry="52"/><ellipse cx="1080" cy="130" rx="160" ry="40"/><ellipse cx="1170" cy="105" rx="90" ry="42"/></g>'))} 0 0/100% 100%}
+.th-cielo .frm{display:none}`),
+T('revista','Revista','Bloque de color a un lado, títulos fuertes en mayúscula','claros',
+ {'--bg1':'#FAFAF7','--fg':'#151515','--mut':'#5E5E5E','--ac':'#D9480F','--ac2':'#1C3D5A','--hl':'rgba(217,72,15,.18)','--vc':'#151515','--v2':'#1C3D5A','--fd':F.fut,'--fb':F.gill,'--tt':'uppercase','--tw':'800','--ls':'.01em','--hm':'.9','--card':'#EFEEE9','--line2':'#DDD9CF','--onac':'#fff'},
+ (S,u)=>`.th-revista .bg{background:#FAFAF7}
+.th-revista .orn{background:${u(S('<rect x="0" y="0" width="56" height="720" fill="#D9480F"/><rect x="56" y="0" width="10" height="720" fill="#1C3D5A"/>'))} 0 0/100% 100%}
+.th-revista .in{padding-left:12u}.th-revista .ft{left:12u}.th-revista .frm{display:none}`),
+T('acuarela','Acuarela','Manchas suaves de acuarela en azul y durazno','claros',
+ {'--bg1':'#FCFAF6','--fg':'#2B3550','--mut':'#6E7891','--ac':'#3E6FB0','--ac2':'#E08E6D','--hl':'rgba(224,142,109,.3)','--vc':'#2B3550','--v2':'#3E6FB0','--fd':F.corm,'--fb':F.lit,'--tw':'700','--hm':'1.12','--card':'rgba(255,255,255,.6)','--line2':'rgba(62,111,176,.25)','--onac':'#fff','--mkr':'50%'},
+ (S,u)=>`.th-acuarela .bg{background:#FCFAF6}
+.th-acuarela .orn{background:${u(S('<defs><filter id="b"><feGaussianBlur stdDeviation="40"/></filter></defs><g filter="url(#b)"><ellipse cx="80" cy="90" rx="260" ry="170" fill="#9CC3EC" opacity=".55"/><ellipse cx="1210" cy="650" rx="280" ry="180" fill="#F4B79A" opacity=".55"/><ellipse cx="1180" cy="80" rx="160" ry="110" fill="#C9B8E8" opacity=".4"/></g>'))} 0 0/100% 100%}
+.th-acuarela .frm{display:none}`),
+T('lavanda','Lavanda','Lila suave y morado, tranquilo para la oración','claros',
+ {'--bg1':'#F1ECFA','--fg':'#2C2142','--mut':'#6D6188','--ac':'#6B46C1','--ac2':'#C08A2E','--hl':'rgba(107,70,193,.18)','--vc':'#2C2142','--v2':'#6B46C1','--fd':F.hoef,'--fb':F.aven,'--tw':'700','--hm':'1.04','--card':'rgba(255,255,255,.6)','--line2':'rgba(107,70,193,.25)','--onac':'#fff','--mkr':'50%'},
+ (S,u)=>`.th-lavanda .bg{background:linear-gradient(160deg,#F7F3FD 0%,#E9E0F8 100%)}
+.th-lavanda .orn{background:${u(S('<g fill="none" stroke="#6B46C1" stroke-opacity=".18" stroke-width="2"><circle cx="1220" cy="60" r="140"/><circle cx="1220" cy="60" r="200"/><circle cx="60" cy="680" r="120"/></g>'))} 0 0/100% 100%}
+.th-lavanda .frm{display:none}`),
+T('periodico','Periódico','Papel de diario con columnas y letra de imprenta','claros',
+ {'--bg1':'#F4F1EA','--fg':'#151515','--mut':'#555','--ac':'#151515','--ac2':'#9B1C1C','--hl':'rgba(155,28,28,.15)','--vc':'#151515','--v2':'#9B1C1C','--fd':F.bask,'--fb':F.typ,'--tw':'700','--ls':'-.005em','--hm':'1.04','--bm':'.94','--card':'#EAE5D9','--line2':'#151515','--onac':'#F4F1EA'},
+ (S,u)=>`.th-periodico .bg{background:#F4F1EA}
+.th-periodico .orn{background:${u(S('<g fill="#151515"><rect x="60" y="46" width="1160" height="3"/><rect x="60" y="54" width="1160" height="1"/><rect x="60" y="666" width="1160" height="1"/><rect x="60" y="671" width="1160" height="3"/></g>'))} 0 0/100% 100%}
+.th-periodico .frm{display:none}`),
+T('tierrasanta','Tierra Santa','Piedra de Jerusalén y verde olivo','claros',
+ {'--bg1':'#E9DFC8','--fg':'#3A3122','--mut':'#776A52','--ac':'#6B7A3A','--ac2':'#A5622B','--hl':'rgba(165,98,43,.25)','--vc':'#3A3122','--v2':'#5B6A2E','--fd':F.copp,'--fb':F.pal,'--tt':'uppercase','--tw':'400','--ls':'.04em','--hm':'.88','--card':'rgba(255,255,255,.35)','--line2':'rgba(107,122,58,.4)','--onac':'#fff'},
+ (S,u)=>{let b='';for(let y=0;y<720;y+=60)for(let x=(y/60%2)*70-70;x<1280;x+=140)b+='<rect x="'+x+'" y="'+y+'" width="136" height="56" rx="4"/>';return `.th-tierrasanta .bg{background:#E9DFC8}
+.th-tierrasanta .orn{background:${u(S('<g fill="none" stroke="#8F7E5C" stroke-opacity=".16" stroke-width="2">'+b+'</g>'))} 0 0/100% 100%}
+.th-tierrasanta .frm{border:.25u solid var(--ac);inset:3u;opacity:.5;border-radius:0}`}),
+/* ---- Coloridos ---- */
+T('atardecer','Atardecer','Naranja, rosa y morado con letra blanca','coloridos',
+ {'--bg1':'#7A2E7E','--fg':'#FFFFFF','--mut':'#FFE2D6','--ac':'#FFD166','--ac2':'#FFF1C1','--hl':'rgba(255,209,102,.38)','--vc':'#FFFFFF','--v2':'#FFE7A8','--fd':F.fut,'--fb':F.aven,'--tw':'700','--hm':'1','--card':'rgba(255,255,255,.14)','--line2':'rgba(255,255,255,.4)','--onac':'#4A1650','--mkr':'50%'},
+ (S,u)=>`.th-atardecer .bg{background:linear-gradient(160deg,#FF8A3D 0%,#E2457A 45%,#6B2B86 100%)}
+.th-atardecer .orn{background:${u(S('<circle cx="1120" cy="720" r="210" fill="#FFD166" opacity=".35"/><circle cx="1120" cy="720" r="290" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>'))} 0 0/100% 100%}
+.th-atardecer .frm{display:none}`),
+T('esmeralda','Esmeralda','Verde azulado brillante, fresco y vivo','coloridos',
+ {'--bg1':'#0D6B63','--fg':'#FFFFFF','--mut':'#C9F1EA','--ac':'#FFD54F','--ac2':'#A7F3E4','--hl':'rgba(255,213,79,.35)','--vc':'#FFFFFF','--v2':'#C2FFF2','--fd':F.aven,'--fb':F.aven,'--tw':'800','--ls':'-.01em','--card':'rgba(255,255,255,.12)','--line2':'rgba(255,255,255,.35)','--onac':'#0D3F3A'},
+ (S,u)=>`.th-esmeralda .bg{background:linear-gradient(135deg,#0FA597 0%,#0D6B63 55%,#0A4A47 100%)}
+.th-esmeralda .orn{background:${u(S('<g fill="#fff" opacity=".07"><path d="M0 0 L420 0 L0 420Z"/><path d="M1280 720 L860 720 L1280 300Z"/></g>'))} 0 0/100% 100%}
+.th-esmeralda .frm{display:none}`),
+T('fuego','Fuego','Rojo y naranja encendidos, para avivamiento','coloridos',
+ {'--bg1':'#8E1B12','--fg':'#FFF8EE','--mut':'#FFD2B8','--ac':'#FFC93C','--ac2':'#FFE9A8','--hl':'rgba(255,201,60,.4)','--vc':'#FFF8EE','--v2':'#FFE39A','--fd':F.fut,'--fb':F.aven,'--tt':'uppercase','--tw':'800','--ls':'.01em','--hm':'.92','--card':'rgba(0,0,0,.18)','--line2':'rgba(255,201,60,.45)','--onac':'#5A0E08'},
+ (S,u)=>`.th-fuego .bg{background:radial-gradient(ellipse at 50% 120%,#FFB23E 0%,#F2581E 30%,#B3211A 60%,#5E0F0A 100%)}
+.th-fuego .orn{background:${u(S('<g fill="#FFC93C" opacity=".18"><path d="M120 720 C90 620 170 600 150 520 C210 580 230 650 200 720Z"/><path d="M1100 720 C1070 600 1160 580 1140 480 C1210 560 1230 650 1190 720Z"/><path d="M640 720 C620 660 670 640 660 590 C700 630 710 690 690 720Z"/></g>'))} 0 0/100% 100%}
+.th-fuego .frm{display:none}`),
+T('real','Azul real','Azul intenso con franja dorada, para convenciones','coloridos',
+ {'--bg1':'#123C9C','--fg':'#FFFFFF','--mut':'#C9D7FF','--ac':'#F2B632','--ac2':'#9CC1FF','--hl':'rgba(242,182,50,.38)','--vc':'#FFFFFF','--v2':'#CFE0FF','--fd':F.bask,'--fb':F.aven,'--tw':'700','--hm':'1.04','--card':'rgba(255,255,255,.1)','--line2':'rgba(242,182,50,.5)','--onac':'#0B2564'},
+ (S,u)=>`.th-real .bg{background:linear-gradient(160deg,#1A4FC4 0%,#123C9C 55%,#0B2564 100%)}
+.th-real .orn{background:${u(S('<rect x="0" y="630" width="1280" height="10" fill="#F2B632"/><rect x="0" y="646" width="1280" height="3" fill="#F2B632" opacity=".6"/>'))} 0 0/100% 100%}
+.th-real .frm{display:none}`),
+/* ---- Jóvenes y niños ---- */
+T('neon','Neón','Fondo oscuro con luces cian y fucsia, para jóvenes','jovenes',
+ {'--bg1':'#0B0B1A','--fg':'#FFFFFF','--mut':'#B8B8D9','--ac':'#22E1FF','--ac2':'#FF3EA5','--hl':'rgba(255,62,165,.35)','--vc':'#FFFFFF','--v2':'#8AF1FF','--fd':F.fut,'--fb':F.aven,'--tt':'uppercase','--tw':'800','--ls':'.02em','--hm':'.92','--card':'rgba(255,255,255,.06)','--line2':'rgba(34,225,255,.45)','--onac':'#0B0B1A'},
+ (S,u)=>`.th-neon .bg{background:radial-gradient(ellipse at 0% 0%,rgba(255,62,165,.35),transparent 50%),radial-gradient(ellipse at 100% 100%,rgba(34,225,255,.3),transparent 50%),#0B0B1A}
+.th-neon .orn{background:${u(S('<g fill="none" stroke-width="3"><rect x="40" y="40" width="1200" height="640" rx="24" stroke="#22E1FF" stroke-opacity=".55"/><rect x="52" y="52" width="1176" height="616" rx="18" stroke="#FF3EA5" stroke-opacity=".35"/></g>'))} 0 0/100% 100%}
+.th-neon .frm{display:none}`),
+T('pop','Pop','Amarillo fuerte, negro y puntos de cómic','jovenes',
+ {'--bg1':'#FFD23F','--fg':'#111','--mut':'#3D3D3D','--ac':'#E63946','--ac2':'#1D3557','--hl':'rgba(255,255,255,.75)','--vc':'#111','--v2':'#1D3557','--fd':F.fut,'--fb':F.aven,'--tt':'uppercase','--tw':'900','--ls':'0','--hm':'.94','--card':'rgba(255,255,255,.55)','--line2':'#111','--onac':'#fff'},
+ (S,u)=>`.th-pop .bg{background:radial-gradient(circle,rgba(0,0,0,.12) 1.6px,transparent 1.8px) 0 0/22px 22px,#FFD23F}
+.th-pop .orn{background:${u(S('<path d="M1280 0 L1280 260 L1040 0Z" fill="#E63946"/><path d="M0 720 L0 520 L200 720Z" fill="#1D3557"/>'))} 0 0/100% 100%}
+.th-pop .frm{border:.6u solid #111;inset:2u;opacity:1;border-radius:1.2u}`),
+T('ninos','Niños','Colores alegres y letra redonda, para la clase de niños','jovenes',
+ {'--bg1':'#FFF8E7','--fg':'#2D2A6E','--mut':'#5E5A99','--ac':'#FF6B6B','--ac2':'#2EC4B6','--hl':'rgba(255,209,102,.6)','--vc':'#2D2A6E','--v2':'#1B8F84','--fd':F.chalk,'--fb':F.chalk,'--tw':'700','--hm':'1','--card':'rgba(255,255,255,.75)','--line2':'rgba(45,42,110,.2)','--onac':'#fff','--mkr':'40%'},
+ (S,u)=>`.th-ninos .bg{background:#FFF8E7}
+.th-ninos .orn{background:${u(S('<circle cx="70" cy="70" r="46" fill="#FFD166"/><circle cx="1210" cy="90" r="30" fill="#2EC4B6"/><circle cx="1170" cy="640" r="54" fill="#FF6B6B" opacity=".85"/><circle cx="110" cy="640" r="26" fill="#8E7CC3"/><path d="M0 700 Q320 660 640 700 T1280 700 V720 H0Z" fill="#9BE36D" opacity=".7"/>'))} 0 0/100% 100%}
+.th-ninos .frm{display:none}`)
+];
+NEW.forEach(t=>{if(!THEMES.some(x=>x.id===t.id))THEMES.push(t)});
+
+/* grupos para la galería */
+const G0={medianoche:'oscuros',altar:'oscuros',vitral:'oscuros','t26-noche':'oscuros',galilea:'oscuros',pizarra:'oscuros',
+  pergamino:'claros',aurora:'claros',tinta:'claros',olivo:'claros',cuaderno:'claros','t26-hojas':'claros','t26-pergamino':'claros',marmol:'claros',amanecer:'claros',
+  desierto:'coloridos','t26-ipuc':'coloridos',joven:'jovenes'};
+THEMES.forEach(t=>{if(!t.g)t.g=G0[t.id]||'coloridos'});
+const GN=[['','Todos'],['claros','Claros'],['oscuros','Oscuros'],['coloridos','Coloridos'],['jovenes','Jóvenes y niños']];
+let GSEL='';
+const st=document.createElement('style');st.textContent=`.v28g{display:flex;gap:6px;flex-wrap:wrap}.v28g button{all:unset;cursor:pointer;padding:7px 13px;border-radius:99px;background:var(--sunk);font-size:14px;font-weight:600;color:var(--mute)}.v28g button.on{background:var(--brand);color:var(--brand-ink)}.thc[hidden]{display:none!important}.v28n{font-size:12.5px;color:var(--mute);margin:-4px 0 0}`;document.head.appendChild(st);
+const gal0=galleryHTML;
+galleryHTML=function(scope){let h=gal0(scope);
+  const chips='<div class="v28g">'+GN.map(([k,n])=>'<button data-act="v28g" data-g="'+k+'" data-s="'+scope+'" class="'+(GSEL===k?'on':'')+'">'+n+(k?' ('+THEMES.filter(t=>t.g===k).length+')':' ('+THEMES.length+')')+'</button>').join('')+'</div>';
+  const k=h.indexOf('<button class="thc');const gi=h.lastIndexOf('<div',k);
+  if(gi>0)h=h.slice(0,gi)+chips+h.slice(gi);
+  if(GSEL)h=h.replace(/<button class="thc[^"]*" data-act="th" data-id="([^"]*)"/g,(m,id)=>{const t=THEMES.find(x=>x.id===id);return t&&t.g!==GSEL?m.replace('<button ','<button hidden '):m});
+  return h};
+window.ACT2.v28g=e=>{GSEL=e.dataset.g||'';const box=$('#sheetbox');const y=box?box.scrollTop:0;openSheet(galleryHTML(e.dataset.s||'deck'));const b=$('#sheetbox');if(b)b.scrollTop=y};
+})();
+
 /* Palabras de Jesús en rojo: dónde habla el Señor, versículo por versículo.
    Origen: World English Bible (dominio público, marcas <wj>), revisado contra la Reina-Valera.
    Clave "libro.capítulo.versículo" (libro 0 = Génesis). Valor: "f" = todo el versículo;
