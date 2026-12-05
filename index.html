@@ -5374,6 +5374,145 @@ document.addEventListener("click",e=>{if(!e.target.closest("#bamp"))return;try{a
   try{boton()}catch(_){}})();
 })();
 
+/* ============ Su año 2027: calendario con recordatorios y equilibrio de temas ============
+   En el Calendario de predicación:
+   - «Su año»: los 12 meses en tarjetitas con cuántas predicaciones hay en cada uno (toque un mes para ir a él).
+   - «Equilibrio de temas»: de qué carpetas ha predicado o tiene agendado en el año, con barras;
+     avisa si un tema se lleva demasiado y cuáles no ha tocado en meses.
+   - Recordatorios: en cada día, «Recordar en el iPhone» crea el evento en el Calendario del iPhone/iPad con aviso
+     el día antes (funciona sin internet). Y «Recordar todo lo próximo» los pasa todos de una vez.
+   - En Inicio, si mañana u hoy tiene algo agendado, sale un aviso arriba.
+   Solo lee tp_cal, tp_predlog/pred y SERMONS/LIB; no cambia cómo se guarda nada. Va en el Taller y en Kerigma. */
+(function(){
+const css=document.createElement("style");css.id="ano27";
+css.textContent=`
+.a27{margin-top:28px;display:grid;gap:14px}
+.a27-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.a27-h h2{margin:0;font-family:var(--f-title,Georgia);font-size:26px;color:var(--titulo)}
+.a27-h span{color:var(--muted);font-size:14px}
+.a27-meses{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:760px){.a27-meses{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.a27-m{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:6px;padding:10px 10px 9px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left}
+.a27-m b{font-size:13px;color:var(--titulo);text-transform:capitalize}
+.a27-m.hoy{border-color:var(--azul);box-shadow:0 0 0 2px var(--azul)}
+.a27-m.pas{opacity:.7}
+.a27-dots{display:flex;flex-wrap:wrap;gap:3px;min-height:10px}
+.a27-dots i{width:8px;height:8px;border-radius:50%;background:var(--azul)}
+.a27-dots i.ag{background:var(--oro)}
+.a27-m small{font-size:11.5px;color:var(--muted);font-weight:600}
+.a27-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;gap:10px}
+.a27-bar{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+@media (max-width:640px){.a27-bar{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
+.a27-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.a27-bar i{display:block;height:10px;border-radius:6px;background:var(--sunk);overflow:hidden}
+.a27-bar i b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--azul),var(--oro))}
+.a27-bar em{font-style:normal;font-weight:700;color:var(--titulo);font-variant-numeric:tabular-nums}
+.a27-av{margin:0;padding:10px 12px;border-radius:12px;background:var(--oro-soft);color:var(--ink);font-size:14px;line-height:1.45}
+.a27-av.ok{background:var(--sky)}
+.a27-chips{display:flex;flex-wrap:wrap;gap:6px}
+#view:has(.a27) #calstats{display:none}
+.a27-chips button{all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;background:var(--sunk);font-size:12.5px;font-weight:600;color:var(--titulo)}
+.a27-libs{display:flex;flex-wrap:wrap;gap:6px}
+.a27-libs span{padding:4px 10px;border-radius:999px;background:var(--sky);font-size:12.5px;font-weight:600;color:var(--azul)}
+.a27-chips span{padding:4px 10px;border-radius:999px;background:var(--sunk);font-size:12.5px;font-weight:600;color:var(--muted)}
+.a27-rec{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.a27-rec p{margin:0;color:var(--muted);font-size:14px;flex:1;min-width:220px}
+.aviso27{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(120deg,var(--navy),var(--azul));color:var(--navy-ink);box-shadow:0 6px 18px rgba(15,23,42,.14)}
+.aviso27 i{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18)}
+.aviso27 i svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.aviso27 div{flex:1;min-width:0;font-size:14.5px;line-height:1.35}
+.aviso27 div b{display:block;font-size:15.5px}
+.aviso27 button{all:unset;cursor:pointer;padding:8px 12px;border-radius:10px;background:var(--oro-cta);color:#1A1A1A;font-weight:700;font-size:13.5px;white-space:nowrap}
+`;
+document.head.appendChild(css);
+const e_=s=>typeof esc==="function"?esc(s):String(s||"");
+const BELL='<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>';
+
+/* ---------- datos del año ---------- */
+function eventos(){let L=[];try{L=calAll().map(x=>({...x,src:"cal"}))}catch(_){}
+  try{const all=ls.get("tp_predlog",{})||{};for(const k in all){const l=all[k];if(!Array.isArray(l))continue;for(const x of l)if(x&&x.f&&!L.some(e=>e.ref===k&&e.fecha===x.f))L.push({ref:k,fecha:x.f,lugar:x.l||"",src:"pred"})}}catch(_){}
+  try{const p=predAll();for(const k in p){const d=p[k];if(d&&!L.some(e=>e.ref===k&&e.fecha===d))L.push({ref:k,fecha:d,src:"pred"})}}catch(_){}
+  return L}
+function carpetaDe(ref){if(!ref)return "Sin enseñanza escogida";try{if(ref[0]==="L"){const it=LIB&&LIB.items[+ref.slice(1)];return it?(LIB.carpetas[it.c]?.t||"Otras"):"Otras"}
+  const sm=SERMONS.find(x=>"S"+x.id===ref);return sm?((typeof catLabel==="function"&&catLabel(sm.categoria))||"Preparadas en la app"):"Otras"}catch(_){return "Otras"}}
+function tituloDe(e){let inf=null;try{inf=calRefInfo(e.ref)}catch(_){}return (inf&&inf.t)||e.titulo||"Predicación"}
+
+/* ---------- recordatorios (.ics para el Calendario del iPhone) ---------- */
+const z=n=>String(n).padStart(2,"0");
+function icsTxt(t){return String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
+function ics(list){const now=new Date();const st=`${now.getUTCFullYear()}${z(now.getUTCMonth()+1)}${z(now.getUTCDate())}T${z(now.getUTCHours())}${z(now.getUTCMinutes())}00Z`;
+  const ev=list.map(e=>{const d=e.fecha.replace(/-/g,"");const n=new Date(e.fecha+"T12:00");n.setDate(n.getDate()+1);const d2=`${n.getFullYear()}${z(n.getMonth()+1)}${z(n.getDate())}`;
+    let inf=null;try{inf=calRefInfo(e.ref)}catch(_){}
+    const desc=[inf&&inf.r?"Pasaje: "+inf.r:"",e.nota||"",(window.__AP==="ar_"?"Kerigma":"Taller del Predicador")].filter(Boolean).join("\n");
+    return ["BEGIN:VEVENT",`UID:${(e.id||e.ref||"x")+"-"+d}@predicador`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${d2}`,`SUMMARY:${icsTxt((e.ref?"Predicar: ":"")+tituloDe(e))}`,
+      e.lugar?`LOCATION:${icsTxt(e.lugar)}`:"",`DESCRIPTION:${icsTxt(desc)}`,
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsTxt("Mañana: "+tituloDe(e))}`,"TRIGGER:-PT6H","END:VALARM",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsTxt("Hoy: "+tituloDe(e))}`,"TRIGGER:PT7H","END:VALARM","END:VEVENT"].filter(Boolean).join("\r\n")});
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Predicador//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",...ev,"END:VCALENDAR"].join("\r\n")}
+async function recordar(list){if(!list.length){toast("No hay nada para recordar");return}
+  const name=list.length===1?"recordatorio.ics":"recordatorios.ics";const blob=new Blob([ics(list)],{type:"text/calendar"});
+  try{const f=new File([blob],name,{type:"text/calendar"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Recordatorio"});return}}catch(err){if(err&&err.name==="AbortError")return}
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast(list.length===1?"Ábralo y toque «Añadir» para guardarlo en su calendario":"Ábralo y toque «Añadir todo» en su calendario")}
+window.recordar27=recordar;window.ics27=ics;
+
+/* ---------- secciones del calendario ---------- */
+function seccion(v){if(!v||v.querySelector(".a27"))return;const y=(typeof CALM!=="undefined"&&CALM&&CALM.y)||new Date().getFullYear(),Y=String(y);
+  const tY=calYMD(new Date());const E=eventos().filter(e=>e.fecha&&e.fecha.startsWith(Y));
+  const porMes=Array.from({length:12},()=>({h:0,a:0}));E.forEach(e=>{const m=+e.fecha.slice(5,7)-1;if(m<0||m>11)return;if(e.fecha<tY||e.src==="pred")porMes[m].h++;else porMes[m].a++});
+  const hoy=new Date();
+  const meses=porMes.map((p,i)=>{const nm=new Date(y,i,1).toLocaleDateString("es-CO",{month:"short"}).replace(".","");const cur=y===hoy.getFullYear()&&i===hoy.getMonth();const pas=y<hoy.getFullYear()||(y===hoy.getFullYear()&&i<hoy.getMonth());
+    return `<button class="a27-m${cur?" hoy":""}${pas?" pas":""}" data-mes="${i}"><b>${e_(nm)}</b><span class="a27-dots">${"<i></i>".repeat(Math.min(p.h,12))}${'<i class="ag"></i>'.repeat(Math.min(p.a,12))}</span><small>${p.h+p.a?`${p.h+p.a} ${p.h+p.a===1?"vez":"veces"}`:"—"}</small></button>`}).join("");
+  /* equilibrio */
+  const cnt={},ult={};E.filter(e=>e.ref).forEach(e=>{const c=carpetaDe(e.ref);cnt[c]=(cnt[c]||0)+1;if(!ult[c]||e.fecha>ult[c])ult[c]=e.fecha});
+  const tot=Object.values(cnt).reduce((a,b)=>a+b,0);const rows=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  let todas=[];try{todas=(LIB&&LIB.carpetas||[]).map((c,i)=>[c.t,i]).filter(x=>x[0])}catch(_){}
+  const sinTocar=todas.filter(([t])=>!cnt[t]&&!/talleres|din[aá]micas|mensajes breves/i.test(t)).slice(0,10);
+  const lib={};E.filter(e=>e.ref).forEach(e=>{let r="";try{r=(calRefInfo(e.ref)||{}).r||""}catch(_){}const m=String(r).match(/^((?:[123]\s)?[^\d:;,]+?)\s*\d/);if(m){const b=m[1].trim();lib[b]=(lib[b]||0)+1}});
+  const libs=Object.entries(lib).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const avisos=[];if(tot>=5&&rows[0]&&rows[0][1]/tot>.35)avisos.push(`Casi ${Math.round(rows[0][1]/tot*100)} % de lo predicado este año es de <b>${e_(rows[0][0])}</b>. Tal vez convenga variar con otros temas.`);
+  const hace90=calYMD(new Date(Date.now()-90*864e5));const dormidos=rows.filter(([c])=>ult[c]<hace90&&ult[c]<tY).map(([c])=>c).slice(0,4);
+  if(dormidos.length)avisos.push(`No ha vuelto a predicar de <b>${dormidos.map(e_).join("</b>, <b>")}</b> en más de tres meses.`);
+  const eq=tot?`<div class="a27-card">${rows.slice(0,8).map(([c,n])=>`<div class="a27-bar"><span title="${e_(c)}">${e_(c)}</span><i><b style="width:${Math.max(4,n/rows[0][1]*100)}%"></b></i><em>${n}</em></div>`).join("")}
+    ${avisos.length?avisos.map(a=>`<p class="a27-av">${a}</p>`).join(""):`<p class="a27-av ok">Va bien repartido entre los temas.</p>`}
+    ${libs.length?`<div><p style="margin:0 0 6px;font-size:13.5px;color:var(--muted)">Libros que más predicó:</p><div class="a27-libs">${libs.map(([b,n])=>`<span>${e_(b)} · ${n}</span>`).join("")}</div></div>`:""}
+    ${sinTocar.length?`<div><p style="margin:0 0 6px;font-size:13.5px;color:var(--muted)">Temas que todavía no ha predicado en ${y} (toque uno para ver sus enseñanzas):</p><div class="a27-chips">${sinTocar.map(([t,i])=>`<button data-c27="${i}">${e_(t)}</button>`).join("")}</div></div>`:""}</div>`
+    :`<div class="a27-card"><p class="a27-av ok">Cuando agende o marque enseñanzas como predicadas en ${y}, aquí verá de qué temas ha predicado y cuáles le faltan.</p></div>`;
+  const prox=eventos().filter(e=>e.src==="cal"&&e.fecha>=tY).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  v.insertAdjacentHTML("beforeend",`<section class="a27">
+    <div class="a27-rec a27-card"><p>Para que el iPhone o el iPad le avise el día antes, pase lo agendado a su calendario. Funciona sin internet.</p><button class="btn primary" id="a27all" ${prox.length?"":"disabled"}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${BELL}</svg>Recordar lo próximo${prox.length?` (${prox.length})`:""}</button></div>
+    <div class="a27-h"><h2>Su año ${y}</h2><span>Azul: ya predicado · dorado: agendado</span></div><div class="a27-meses">${meses}</div>
+    <div class="a27-h"><h2>Equilibrio de temas</h2><span>${tot?`${tot} ${tot===1?"enseñanza":"enseñanzas"} en ${y}`:""}</span></div>${eq}</section>`);
+  v.querySelectorAll("[data-c27]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();LSTATE.c=+b.dataset.c27;LSTATE.item=null;LSTATE.q="";go("sermones")});
+  const all=v.querySelector("#a27all");if(all)all.onclick=()=>recordar(prox);
+  v.querySelectorAll("[data-mes]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();CALM={y,m:+b.dataset.mes};viewCalendario(v);window.scrollTo({top:0,behavior:"smooth"})});
+}
+function esperar(v,n){if(typeof CURRENT!=="undefined"&&CURRENT!=="calendario")return;if(v.querySelector(".calgrid")){seccion(v);return}if(n<80)setTimeout(()=>esperar(v,n+1),60)}
+
+/* recordatorio de un día: botón dentro de la hoja del día */
+function hojaDia(day){const sh=document.getElementById("sheet");if(!sh||sh.hidden)return;const box=sh.querySelector(".sheet");if(!box||box.querySelector("[data-rec27]"))return;
+  const list=calAll().filter(e=>e.fecha===day);if(!list.length||day<calYMD(new Date()))return;
+  const add=box.querySelector("[data-addday]");const h=`<button class="btn" data-rec27 style="margin-right:8px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${BELL}</svg>Recordar en el iPhone</button>`;
+  if(add)add.insertAdjacentHTML("beforebegin",h);else box.insertAdjacentHTML("beforeend",h);
+  box.querySelector("[data-rec27]").addEventListener("click",ev=>{ev.stopPropagation();recordar(list)})}
+
+/* aviso en Inicio: hoy o mañana */
+function avisoInicio(){const v=document.getElementById("view");if(!v||typeof CURRENT==="undefined"||CURRENT!=="inicio")return;const old=v.querySelector(".aviso27");if(old)old.remove();
+  const t=new Date(),hoy=calYMD(t),man=calYMD(new Date(t.getFullYear(),t.getMonth(),t.getDate()+1));
+  let L=[];try{L=calAll().filter(e=>e.fecha===hoy||e.fecha===man).sort((a,b)=>a.fecha.localeCompare(b.fecha))}catch(_){}
+  if(!L.length)return;const e=L[0];const cuando=e.fecha===hoy?"Hoy":"Mañana";const inf=(()=>{try{return calRefInfo(e.ref)}catch(_){return null}})();
+  const home=v.querySelector(".home");const hello=home&&home.querySelector(".hello");if(!hello)return;
+  hello.insertAdjacentHTML("afterend",`<div class="aviso27" role="status"><i><svg viewBox="0 0 24 24">${BELL}</svg></i><div><b>${cuando}${e.ref?" predica":""}: ${e_(tituloDe(e))}</b>${e_([e.lugar,inf&&inf.r,L.length>1?`y ${L.length-1} más`:""].filter(Boolean).join(" · "))}</div>${inf?`<button data-ref="${e_(e.ref)}">Abrir</button>`:`<button data-go="calendario">Ver</button>`}</div>`)}
+
+(function setup(){if(typeof viewCalendario!=="function"||typeof calDay!=="function"||typeof viewInicio!=="function"){setTimeout(setup,60);return}
+  if(viewCalendario._27)return;
+  const vc0=viewCalendario;viewCalendario=function(v){const r=vc0.apply(this,arguments);esperar(v,0);return r};viewCalendario._27=1;
+  const cd0=calDay;calDay=function(day){const r=cd0.apply(this,arguments);try{hojaDia(day)}catch(_){}return r};
+  const vi0=viewInicio;viewInicio=function(){const r=vi0.apply(this,arguments);try{avisoInicio()}catch(_){}setTimeout(()=>{try{if(!document.querySelector("#view .aviso27"))avisoInicio()}catch(_){}},1000);return r};
+  try{if(CURRENT==="inicio")avisoInicio();if(CURRENT==="calendario")esperar(document.getElementById("view"),0)}catch(_){}
+})();
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
