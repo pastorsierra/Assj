@@ -4658,6 +4658,166 @@ if("speechSynthesis" in window&&speechSynthesis.addEventListener)speechSynthesis
 .vz-b:focus-visible{outline:2px solid var(--oro,#B08A3E);outline-offset:2px}
 .vozbar .vz-o{display:flex;gap:6px;flex-wrap:wrap}.vozbar select{max-width:210px;font-size:13px;padding:6px 8px}`;document.head.appendChild(st)})();
 
+/* ============ Manual de la IPUC (dic 2026) ============
+   Artículos de fe, Estatutos, Reglamento interno y Normas disciplinarias, actualizado al 31 de mayo de 2026.
+   El texto viaja cifrado (reglamento.enc, con la misma clave del archivo de enseñanzas) y funciona sin internet.
+   Vista: go("reglamento"), go("reglamento",{open:id}). Búsqueda rápida: window.regFind(q) (la usa el buscador de arriba).
+   Guardados: tp_reg_fav · Recientes: tp_reg_rec. Solo en el Taller (el manual es de uso interno de la IPUC). */
+(function(){
+const st=document.createElement("style");st.textContent=`
+.rg-top{display:grid;gap:12px;margin:0 0 16px}
+.rg-search{position:relative}
+.rg-search input{width:100%;font:inherit;font-size:17px;padding:13px 44px 13px 46px!important;border-radius:14px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit}
+.rg-search>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:var(--muted,#69707C);fill:none;stroke-width:1.8}
+.rg-search button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:22px;color:var(--muted,#69707C);padding:6px 10px;cursor:pointer}
+.rg-chips{display:flex;gap:6px;flex-wrap:wrap}
+.rg-chips button{border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit;font:inherit;font-size:14.5px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
+.rg-chips button[aria-pressed=true]{background:var(--azul,#1D3557);border-color:var(--azul,#1D3557);color:var(--azul-ink,#fff)}
+.rg-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:0 0 18px}
+.rg-part{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer}
+.rg-part b{font:600 18px/1.2 var(--f-title,Georgia,serif);color:var(--azul,#1D3557)}
+.rg-part span{font-size:13.5px;color:var(--muted,#69707C);line-height:1.35}
+.rg-part i{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A7419}
+.rg-sec{margin:0 0 18px}.rg-sec>h2{font-size:18px;margin:0 0 8px}
+.rg-group{border:1px solid var(--line,#E2DFD7);border-radius:14px;background:var(--surface,#fff);margin:0 0 8px;overflow:hidden}
+.rg-group>summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;gap:10px;align-items:baseline}
+.rg-group>summary::-webkit-details-marker{display:none}
+.rg-group>summary b{font-weight:700;color:var(--azul,#1D3557);flex:none}
+.rg-group>summary span{flex:1;min-width:0}
+.rg-group>summary small{flex:none;color:var(--muted,#69707C);font-size:13px}
+.rg-group[open]>summary{border-bottom:1px solid var(--line,#E2DFD7);background:var(--sunk,#F6F4EF)}
+.rg-list{list-style:none;margin:0;padding:0}
+.rg-list li+li{border-top:1px solid var(--line,#E2DFD7)}
+.rg-it{display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.rg-it b{display:block;font-weight:600;font-size:15.5px}
+.rg-it small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted,#69707C);font-size:13.5px;line-height:1.4;margin-top:2px}
+.rg-it .w{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9A7419;margin-bottom:2px}
+.rg-it mark,.rg-doc mark{background:#FFE58A;color:inherit;border-radius:3px;padding:0 1px}
+.rg-res{background:var(--surface,#fff);border:1px solid var(--line,#E2DFD7);border-radius:14px;overflow:hidden}
+.rg-count{color:var(--muted,#69707C);font-size:14px;margin:0 0 8px}
+.rg-crumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;color:var(--muted,#69707C);margin:0 0 8px}
+.rg-crumb button{border:0;background:transparent;color:var(--azul,#1D3557);font:inherit;font-weight:600;padding:2px 0;cursor:pointer}
+.rg-doc{background:var(--surface,#fff);border:1px solid var(--line,#E2DFD7);border-radius:18px;padding:22px 24px;margin:0 0 14px}
+.rg-doc h1{font:600 clamp(22px,3vw,28px)/1.2 var(--f-title,Georgia,serif);color:var(--azul,#1D3557);margin:0 0 4px}
+.rg-doc .sub{color:var(--muted,#69707C);font-size:14px;margin:0 0 16px}
+.rg-doc .tx{font-family:var(--f-text,Georgia,serif);font-size:calc(var(--rd-size,18px));line-height:1.65}
+.rg-doc .tx p{margin:0 0 .7em}
+.rg-doc .tx p.li{padding-left:1.6em;text-indent:-1.6em}
+.rg-doc .tx p.li2{padding-left:2.6em;text-indent:-1.6em}
+.rg-doc .tx h4{font-family:var(--f-ui,system-ui);font-size:.9em;font-weight:700;letter-spacing:.02em;color:var(--azul,#1D3557);margin:1.1em 0 .4em}
+.rg-doc .tx p.par{background:var(--sunk,#F6F4EF);border-left:3px solid #C9A24A;padding:.5em .8em;border-radius:6px}
+.rg-doc sup button{border:0;background:#EFE6CF;color:#6B5216;font:600 11px var(--f-ui,system-ui);border-radius:6px;padding:1px 5px;cursor:pointer;vertical-align:super;line-height:1}
+.rg-notes{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--sunk,#F6F4EF);font-size:14px;color:var(--muted,#69707C)}
+.rg-notes b{display:block;color:var(--ink,#1B2230);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.rg-notes p{margin:4px 0}.rg-notes p.on{color:var(--ink,#1B2230);font-weight:600}
+.rg-bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.rg-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px}
+.rg-nav button{text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;min-width:0}
+.rg-nav button small{display:block;color:var(--muted,#69707C);font-size:12.5px}
+.rg-nav button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rg-nav button.nx{text-align:right}
+.rg-fav[aria-pressed=true]{background:#FFF3CC;border-color:#E5C56B}
+.rg-legal{font-size:12.5px;color:var(--muted,#69707C);margin:18px 0 0;line-height:1.45}
+@media (max-width:640px){.rg-doc{padding:16px 15px;border-radius:14px}.rg-parts{grid-template-columns:1fr 1fr}.rg-part{padding:12px}.rg-part b{font-size:16px}.rg-nav{grid-template-columns:1fr 1fr}}
+`;document.head.appendChild(st);
+
+/* el menú y los íconos existen cuando arranca la app: se agregan en cuanto estén */
+(function setup(){if(typeof ICO==="undefined"||typeof NAV==="undefined"){setTimeout(setup,60);return}
+  ICO.reglamento='<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7H18"/><path d="M9 11h6M9 14h6M9 17h4"/>';ICO.r=ICO.reglamento;
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="reglamento")))NAV.push({grupo:"Iglesia",items:[["reglamento","Manual de la IPUC"]]});
+  try{if(typeof renderNav==="function")renderNav()}catch(_){}
+  /* en el iPhone no hay menú del lado: se entra desde «Estudio» */
+  if(typeof viewEstudio==="function"&&!viewEstudio._rg){const ve=viewEstudio;viewEstudio=function(v){ve(v);const h=v.querySelector("h1");if(h)h.nextElementSibling.insertAdjacentHTML("afterend",'<div class="section-head tgroup"><h2>Iglesia</h2></div><div class="grid2" style="margin-top:12px"><button class="tool-card" data-go="reglamento">'+icon("reglamento","ico")+'<b>Manual de la IPUC</b><span>Artículos de fe, Estatutos, Reglamento interno y Normas disciplinarias. Busque cualquier artículo.</span></button></div>')};viewEstudio._rg=1}
+  if((location.hash||"")==="#reglamento"&&typeof go==="function"&&CURRENT!=="reglamento")go("reglamento")})();
+
+let RG=null,RGP=null,IDX=null;
+const DESC={intro:"Para qué sirve este manual.",fe:"Lo que creemos: la Biblia, Dios, el Nombre, el bautismo, la santidad…",est:"Nombre, miembros, asambleas, Consistorio, directivos y patrimonio.",reg:"Asambleas, licencias, distritos, congregaciones locales y departamentos.",nor:"Faltas, sanciones, pruebas y el procedimiento disciplinario."};
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const clean=s=>String(s||"").replace(/⟦\d+⟧/g,"");
+window.regLoad=function(){if(RG)return Promise.resolve(RG);if(RGP)return RGP;
+  RGP=libFetch("reglamento").then(d=>{RG=d;IDX=[];d.parts.forEach(P=>P.g.forEach(g=>g.items.forEach(it=>{it.P=P;it.G=g;const tx=clean(it.bl.map(b=>b.t).join(" "));it.tx=tx;
+    IDX.push({it,nt:nrm(it.t+" "+(g.sub||"")+" "+g.t),nx:nrm(tx)})})));return d}).catch(e=>{RGP=null;throw e});return RGP};
+const ROM=n=>{const M=[["L",50],["XL",40],["X",10],["IX",9],["V",5],["IV",4],["I",1]];let s="";for(const [r,v] of M)while(n>=v){s+=r;n-=v}return s};
+/* búsqueda: palabras (todas deben estar), «artículo 22», «art XII», «sección C» */
+function search(q,part){if(!IDX)return [];const Q=nrm(q).trim();if(!Q)return [];
+  let num=null,sec=null;const m=Q.match(/\bart(?:iculo|\.)?\s*(\d+|[ivxl]+)\b/);if(m)num=m[1];const s2=Q.match(/\bseccion\s+([a-z]{1,2})\b/);if(s2)sec=s2[1].toUpperCase();
+  const rest=Q.replace(/\bart(?:iculo|\.)?\s*(\d+|[ivxl]+)\b/,"").replace(/\bseccion\s+[a-z]{1,2}\b/,"").trim();
+  const words=rest.split(/\s+/).filter(w=>w.length>1&&!["de","la","el","los","las","del","y","en","que","por","a"].includes(w));
+  const out=[];
+  for(const x of IDX){const it=x.it;if(part&&it.P.id!==part)continue;let sc=0;
+    if(num){const n=/^\d+$/.test(num)?num:null;const r=n?null:num.toUpperCase();
+      const okA=n?(it.n===+n):false;const okG=r?nrm(it.G.t)===nrm("articulo "+r)||nrm(it.G.t)===nrm("capitulo "+r):(nrm(it.G.t)===nrm("articulo "+ROM(+n))&&it.P.id==="reg");
+      if(!okA&&!okG)continue;sc+=okA?60:40}
+    if(sec){if(!nrm(it.t).startsWith("seccion "+sec.toLowerCase()+" ")&&nrm(it.t)!=="seccion "+sec.toLowerCase())continue;sc+=30}
+    let ok=true;for(const w of words){const inT=x.nt.includes(w),inX=x.nx.includes(w);if(!inT&&!inX){ok=false;break}sc+=inT?12:2+Math.min(6,x.nx.split(w).length-1)}
+    if(!ok)continue;if(words.length>1&&x.nx.includes(words.join(" ")))sc+=15;out.push([sc,it])}
+  out.sort((a,b)=>b[0]-a[0]);return out.map(x=>x[1])}
+function snip(it,q){const words=nrm(q).split(/\s+/).filter(w=>w.length>2);const tx=it.tx;const t=nrm(tx);let i=-1;for(const w of words){i=t.indexOf(w);if(i>=0)break}
+  if(i<0)return tx.slice(0,170);const a=Math.max(0,i-60);return (a?"…":"")+tx.slice(a,a+190)+"…"}
+function hl(html,q){const words=nrm(q).replace(/\bart(?:iculo|\.)?\s*(\d+|[ivxl]+)\b/,"").split(/\s+/).filter(w=>w.length>2);if(!words.length)return html;
+  /* resalta sin tildes: recorre el texto plano */
+  return html.replace(/>([^<]+)</g,(m,txt)=>{const n=nrm(txt);let out="",last=0;const hits=[];for(const w of words){let k=n.indexOf(w);while(k>=0){hits.push([k,k+w.length]);k=n.indexOf(w,k+w.length)}}
+    if(!hits.length)return m;hits.sort((a,b)=>a[0]-b[0]);for(const [a,b] of hits){if(a<last)continue;out+=txt.slice(last,a)+"<mark>"+txt.slice(a,b)+"</mark>";last=b}return ">"+out+txt.slice(last)+"<"})}
+window.regFind=function(q){if(!IDX){regLoad().catch(()=>{});return []}if(String(q).trim().length<3)return [];
+  return search(q).slice(0,6).map(it=>({id:it.id,t:it.t+(it.G.sub&&!it.t.includes(it.G.sub)?" · "+it.G.sub:""),d:it.P.n+" · "+it.G.t}))};
+const fav=()=>ls.get("tp_reg_fav",[])||[],rec=()=>ls.get("tp_reg_rec",[])||[];
+function byId(id){for(const x of IDX||[])if(x.it.id===id)return x.it;return null}
+let VIEW={part:"",q:""};
+function itemBtn(it,q){const w=it.P.n+" · "+it.G.t+(it.G.sub?" · "+it.G.sub:"");
+  return `<li><button class="rg-it" data-rg="${it.id}"><span class="w">${esc(w)}</span><b>${q?hl(">"+esc(it.t)+"<",q).slice(1,-1):esc(it.t)}</b><small>${q?hl(">"+esc(snip(it,q))+"<",q).slice(1,-1):esc(it.tx.slice(0,170))}</small></button></li>`}
+function renderHome(v){const q=VIEW.q,part=VIEW.part;
+  const chips=`<div class="rg-chips" role="group" aria-label="Partes del manual"><button data-rgp="" aria-pressed="${!part}">Todo</button>${RG.parts.filter(P=>P.id!=="intro").map(P=>`<button data-rgp="${P.id}" aria-pressed="${part===P.id}">${esc(P.n)}</button>`).join("")}</div>`;
+  let body="";
+  if(q.trim().length>1){const R=search(q,part);
+    body=`<p class="rg-count">${R.length?R.length+" resultado"+(R.length===1?"":"s"):"No encontré «"+esc(q)+"»"+(part?" en esta parte":"")+". Pruebe con otra palabra o escriba, por ejemplo, «artículo 22»."}</p>${R.length?`<ul class="rg-list rg-res">${R.slice(0,80).map(it=>itemBtn(it,q)).join("")}</ul>`:""}`}
+  else if(!part){const F=fav().map(byId).filter(Boolean),RC=rec().map(byId).filter(Boolean).slice(0,5);
+    body=`<div class="rg-parts">${RG.parts.map(P=>`<button class="rg-part" data-rgp="${P.id}"><i>${P.g.reduce((a,g)=>a+g.items.length,0)} ${P.id==="fe"?"temas":P.id==="intro"?"página":"partes"}</i><b>${esc(P.n)}</b><span>${esc(DESC[P.id]||"")}</span></button>`).join("")}</div>`+
+      (F.length?`<section class="rg-sec"><h2>Guardados</h2><ul class="rg-list rg-res">${F.map(it=>itemBtn(it)).join("")}</ul></section>`:"")+
+      (RC.length?`<section class="rg-sec"><h2>Lo último que consultó</h2><ul class="rg-list rg-res">${RC.map(it=>itemBtn(it)).join("")}</ul></section>`:"")+
+      `<p class="rg-legal">${esc(RG.v)}. Texto tomado del Manual de la IPUC de la Secretaría General. El manual dice que no se puede copiar ni reproducir sin autorización: aquí está guardado solo para su consulta, cifrado con la clave de su archivo.</p>`}
+  else{const P=RG.parts.find(x=>x.id===part);
+    body=`<p class="lede">${esc(DESC[P.id]||"")}</p>`+P.g.map((g,gi)=>P.g.length===1?`<ul class="rg-list rg-res">${g.items.map(it=>itemBtn(it)).join("")}</ul>`:
+      `<details class="rg-group"${P.g.length<=3?" open":""}><summary><b>${esc(g.t)}</b><span>${esc(g.sub||"")}</span><small>${g.items.length}</small></summary><ul class="rg-list">${g.items.map(it=>itemBtn(it)).join("")}</ul></details>`).join("")}
+  v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Manual de la IPUC</h1><p class="lede">Artículos de fe, Estatutos, Reglamento interno y Normas disciplinarias. Busque por palabra o por número de artículo.</p>
+  <div class="rg-top"><div class="rg-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="rgq" type="search" placeholder="Buscar: diezmos, licencia local, artículo 22, sección C…" value="${esc(q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar en el manual">${q?'<button id="rgx" aria-label="Borrar búsqueda">×</button>':""}</div>${chips}</div><div id="rgbody">${body}</div>`;
+  const inp=$("#rgq");let tm;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{VIEW.q=inp.value;const pos=inp.selectionStart;renderHome(v);const i2=$("#rgq");i2.focus();try{i2.setSelectionRange(pos,pos)}catch(_){}},220)});
+  const x=$("#rgx");if(x)x.onclick=()=>{VIEW.q="";renderHome(v);$("#rgq").focus()}}
+function blocksHTML(it,q){let html="";const notes=it.nt||{};
+  for(const b of it.bl){let t=esc(b.t).replace(/⟦(\d+)⟧/g,(m,n)=>notes[n]?`<sup><button data-rgn="${n}" aria-label="Ver nota ${n}">${n}</button></sup>`:"");
+    if(b.b){html+=`<h4>${t}</h4>`;continue}
+    if(/^PAR[ÁA]GRAFO/.test(b.t)){html+=`<p class="par">${t.replace(/^(PAR[ÁA]GRAFO[^:.\-]*[:.\-]?)/,"<b>$1</b>")}</p>`;continue}
+    const li=/^(\d{1,2}[\.\)]|[-•▪●])\s/.test(b.t),li2=/^([a-zñ][\.\)]|[ivx]{1,4}[\.\)])\s/.test(b.t);
+    html+=`<p${li?' class="li"':li2?' class="li2"':""}>${t}</p>`}
+  return q?hl(html,q):html}
+function renderItem(v,id,q){const it=byId(id);if(!it){renderHome(v);return}
+  const r=rec().filter(x=>x!==id);r.unshift(id);ls.set("tp_reg_rec",r.slice(0,12));
+  const all=IDX.map(x=>x.it);const k=all.indexOf(it);const prev=all[k-1],next=all[k+1];const isF=fav().includes(id);
+  const notes=Object.entries(it.nt||{});
+  v.innerHTML=`<nav class="rg-crumb" aria-label="Ubicación"><button data-rgh="">Manual de la IPUC</button>›<button data-rgp="${it.P.id}">${esc(it.P.n)}</button>${it.P.g.length>1?`›<span>${esc(it.G.t)}${it.G.sub?" · "+esc(it.G.sub):""}</span>`:""}</nav>
+  <article class="rg-doc"><h1>${esc(it.t)}</h1><p class="sub">${esc(it.P.n)}${it.P.g.length>1?" · "+esc(it.G.t)+(it.G.sub?" · "+esc(it.G.sub):""):""} · página ${it.pg} del manual</p>
+  <div class="rg-bar"><button class="btn rg-fav" id="rgfav" aria-pressed="${isF}">${isF?"★ Guardado":"☆ Guardar"}</button><button class="btn" id="rgcopy">Copiar</button><button class="btn" id="rgshare">Compartir</button>${q?`<button class="btn" id="rgback">‹ Volver a los resultados</button>`:""}</div>
+  <div class="tx">${blocksHTML(it,q)}</div>
+  ${notes.length?`<div class="rg-notes"><b>Notas de reforma</b>${notes.map(([n,t])=>`<p id="rgn${n}">${n}. ${esc(t)}</p>`).join("")}</div>`:""}</article>
+  <div class="rg-nav">${prev?`<button data-rg="${prev.id}"><small>‹ Anterior</small><span>${esc(prev.t)}</span></button>`:"<span></span>"}${next?`<button class="nx" data-rg="${next.id}"><small>Siguiente ›</small><span>${esc(next.t)}</span></button>`:"<span></span>"}</div>`;
+  const plain=()=>it.t+"\n"+it.P.n+(it.P.g.length>1?" · "+it.G.t+(it.G.sub?" · "+it.G.sub:""):"")+"\n\n"+it.bl.map(b=>clean(b.t)).join("\n")+"\n\n(Manual de la IPUC, "+RG.v.toLowerCase()+", p. "+it.pg+")";
+  $("#rgfav").onclick=()=>{let f=fav();f=f.includes(id)?f.filter(x=>x!==id):[id,...f];ls.set("tp_reg_fav",f);renderItem(v,id,q);toast(f.includes(id)?"Guardado en «Guardados»":"Quitado de «Guardados»")};
+  $("#rgcopy").onclick=async()=>{try{await navigator.clipboard.writeText(plain());toast("Copiado")}catch(_){toast("No se pudo copiar")}};
+  $("#rgshare").onclick=async()=>{const t=plain();if(navigator.share){try{await navigator.share({title:it.t,text:t});return}catch(e){if(e&&e.name==="AbortError")return}}try{await navigator.clipboard.writeText(t);toast("Copiado: péguelo donde lo quiera enviar")}catch(_){}};
+  const bk=$("#rgback");if(bk)bk.onclick=()=>{renderHome(v)};
+  window.scrollTo({top:0})}
+window.viewReglamento=function(v,opts={}){
+  v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Manual de la IPUC</h1><p class="lede">Abriendo el manual…</p>`;
+  regLoad().then(()=>{if(CURRENT!=="reglamento")return;
+    v.onclick=e=>{const a=e.target.closest("[data-rg]");if(a){renderItem(v,a.dataset.rg,VIEW.q.trim().length>1?VIEW.q:"");return}
+      const p=e.target.closest("[data-rgp]");if(p){VIEW.part=p.dataset.rgp;if(!p.closest(".rg-chips"))VIEW.q="";renderHome(v);window.scrollTo({top:0});return}
+      if(e.target.closest("[data-rgh]")){VIEW={part:"",q:""};renderHome(v);return}
+      const n=e.target.closest("[data-rgn]");if(n){const el=$("#rgn"+n.dataset.rgn);if(el){document.querySelectorAll(".rg-notes p").forEach(x=>x.classList.remove("on"));el.classList.add("on");el.scrollIntoView({behavior:"smooth",block:"center"})}}};
+    if(opts.open)renderItem(v,opts.open,"");else{VIEW={part:"",q:""};renderHome(v)}})
+  .catch(()=>{v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Manual de la IPUC</h1><div class="card">No se pudo abrir el manual. Revise que haya abierto su archivo de enseñanzas con la clave y vuelva a intentar.</div>`})};
+/* se prepara solo, en silencio, cuando el archivo de enseñanzas ya está abierto: así el buscador de arriba también lo encuentra */
+setTimeout(()=>{try{if(typeof loadLib==="function")loadLib().then(()=>regLoad()).catch(()=>{})}catch(_){}},3500);
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
@@ -5228,7 +5388,7 @@ const ICO={
  resumen:'<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx=".8"/><rect x="10.5" y="6.5" width="3" height="11" rx=".8"/><rect x="15.5" y="9" width="3" height="8.5" rx=".8"/>'};
 const icon=(k,c)=>`<svg class="${c||"ico"}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||""}</svg>`;
 const TABS=[["inicio","Inicio"],["sermones","Enseñanzas"],["biblia","Biblia"],["estudio","Estudio"],["diapositivas","Diapositivas"]];
-function tabOf(id){if(["biblia","concordancia","marcas","lectura","paralelo"].includes(id))return "biblia";if(["lugares","cronologia","guia","quien","esquema","cuadernos","libros"].includes(id))return "estudio";if(["sermones","armar","biblioteca","nuevas","nuevacmp","calendario","series","resumen"].includes(id))return "sermones";if(id==="estudio"||id==="consulta"||TOOLS[id])return "estudio";return id}
+function tabOf(id){if(["biblia","concordancia","marcas","lectura","paralelo"].includes(id))return "biblia";if(["lugares","cronologia","guia","quien","esquema","cuadernos","libros","reglamento"].includes(id))return "estudio";if(["sermones","armar","biblioteca","nuevas","nuevacmp","calendario","series","resumen"].includes(id))return "sermones";if(id==="estudio"||id==="consulta"||TOOLS[id])return "estudio";return id}
 const NAV=[
   {grupo:"",items:[["inicio","Inicio"]]},
   {grupo:"Escritura",items:[["biblia","Biblia"],["paralelo","Biblias en paralelo"],["concordancia","Concordancia"],["marcas","Mis marcas"],["lectura","Plan de lectura"]]},
@@ -5279,6 +5439,7 @@ function _go(id,opts={}){
   if(id==="esquema"&&typeof viewEsquema==="function")return viewEsquema(v,opts);
   if(id==="cuadernos"&&typeof viewCuadernos==="function")return viewCuadernos(v,opts);
   if(id==="libros"&&typeof viewLibros==="function")return viewLibros(v,opts);
+  if(id==="reglamento"&&typeof viewReglamento==="function")return viewReglamento(v,opts);
   if(TOOLS[id])return viewTool(v,id,opts);
   viewInicio(v);
 }
@@ -6755,10 +6916,11 @@ function drawMats(id){
       if(nt.length)out.push(`<p class="jsh">Sus notas</p>`+nt.map(([b,c,v,t])=>item("n","marcas",esc(BIBLE[b].name+" "+c+":"+v),t.slice(0,80),"ref:"+JSON.stringify([b,c,v,v]))).join(""))}
     if(typeof window.hlFind==="function"){const H=window.hlFind(n).slice(0,4);
       if(H.length)out.push(`<p class="jsh">Mis marcas</p>`+H.map(h=>item("h","marcas",esc(h.n?h.n.slice(0,70):"«"+h.q.slice(0,70)+"»"),[h.t?(h.t.h?"Pendiente hecho":"Pendiente"):h.n?"Apunte":"Resaltado",h.lab].filter(Boolean).join(" · "),"hl:"+h.id)).join(""))}
+    if(typeof window.regFind==="function"){const R=window.regFind(q).slice(0,4);if(R.length)out.push(`<p class="jsh">Manual de la IPUC</p>`+R.map(x=>item("r","reglamento",esc(x.t),x.d,"reg:"+x.id)).join(""))}
     out.push(`<div class="jsf">${item("b","buscar","Buscar «"+esc(q)+"» en todo","La Biblia, sus enseñanzas, lugares, notas y marcas","all:")}</div>`);
     box.innerHTML=out.join("");box.hidden=false;sel=-1};
   const run=act=>{close();inp.blur();const [k,...rest]=act.split(":");const v=rest.join(":");
-    if(k==="ref"){const [b,c,v1,v2]=JSON.parse(v);goBible(b,c,v1?[v1,v2||v1]:null)}else if(k==="go")go(v);else if(k==="ens"){if(v[0]==="S")go("sermones",{open:v.slice(1)});else{LSTATE.item=+v.slice(1);go("biblioteca")}}else if(k==="hl"){if(window.hlGo)window.hlGo(v)}else if(k==="all")form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event("submit",{cancelable:true}))};
+    if(k==="ref"){const [b,c,v1,v2]=JSON.parse(v);goBible(b,c,v1?[v1,v2||v1]:null)}else if(k==="go")go(v);else if(k==="ens"){if(v[0]==="S")go("sermones",{open:v.slice(1)});else{LSTATE.item=+v.slice(1);go("biblioteca")}}else if(k==="hl"){if(window.hlGo)window.hlGo(v)}else if(k==="reg"){go("reglamento",{open:v})}else if(k==="all")form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event("submit",{cancelable:true}))};
   inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!LIB&&typeof loadLib==="function")loadLib().then(draw).catch(()=>{});draw()},120)});
   inp.addEventListener("focus",()=>{if(inp.value.trim().length>1)draw()});
   inp.addEventListener("keydown",e=>{const its=[...box.querySelectorAll(".jsi")];if(e.key==="Escape"){close();return}
