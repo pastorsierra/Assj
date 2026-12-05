@@ -2513,7 +2513,7 @@ function viewBuscar(v,opts={}){const q=String(opts.q||"").trim();const nq=norm(q
    hechas para esta app; nombres propios de la Reina-Valera 1909. Visor de PDF: pdf.js (Apache 2.0). */
 
 const BE_IA=true;               /* el Armador lo cambia a false al construirse */
-const BE_DV="bdab91da35";      /* versión de los datos; la pone build.py */
+const BE_DV="276543cdbc";      /* versión de los datos; la pone build.py */
 const BE_CACHE="tp-datos";      /* el Armador usa "ar-datos" */
 const BE={c:{},p:{}};
 const BE_FILES=()=>[...Array(66)].map((_,i)=>"il/"+String(i).padStart(2,"0")+".json").concat(["lex-h.json","lex-g.json","conc.json","personas.json","intros.json","pdfjs/pdf.min.js","pdfjs/pdf.worker.min.js"]);
@@ -6161,6 +6161,115 @@ window.mapa27={ubicar,datos,PUEBLOS};
     const t1=tabOf;tabOf=function(id){return id==="calendario"||id==="mapa"?"calendario":t1.apply(this,arguments)};
     const g1=_go;_go=function(id){if(id==="diapositivas"&&typeof openSlides==="function"){openSlides("");return}return g1.apply(this,arguments)};_go._mapa=1}}}catch(e){console.warn(e)}
   try{renderNav()}catch(_){}
+})();
+})();
+
+/* ============ Ficha, Guía del pasaje completa y el original a un toque ============
+   1. Ficha: arriba de «Buscar en todo» (el buscador de arriba) sale una ficha cuando lo buscado es una persona, un lugar
+      o una palabra: quién es, su familia (padres, cónyuge, hijos, hermanos), su rama en el Árbol de familias,
+      el lugar en el mapa, las palabras del original que traducen ese término y lo que dice el Manual de la IPUC.
+   2. Guía del pasaje: se agregan «En el Manual de la IPUC» (artículos que citan el pasaje), «En su banco de ilustraciones»
+      y «En el Árbol de familias» (personas del pasaje que están en el árbol).
+   3. Biblia: al seleccionar un versículo, botón «Original» que muestra sus palabras en griego o hebreo; cada una abre su estudio.
+   Usa los datos que ya trae la app (STEPBible: personas, léxicos, interlineal; OpenBible: lugares; Manual). Taller y Kerigma. */
+(function(){
+const e_=s=>typeof esc==="function"?esc(s):String(s||"");
+const nr=s=>typeof norm==="function"?norm(s):String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const css=document.createElement("style");css.id="ficha27";
+css.textContent=`
+.fi{display:grid;gap:12px;margin:12px 0 18px}
+.fi-c{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;gap:10px;position:relative;overflow:hidden}
+.fi-c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--k2,var(--oro)),var(--k1,var(--azul)))}
+.fi-h{display:flex;gap:12px;align-items:center}
+.fi-h i{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--k2,#93C5FD) -35%,var(--k1,#2563EB) 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 10px rgba(15,23,42,.16)}
+.fi-h i svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fi-h small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--oro-t)}
+.fi-h b{font-family:var(--f-title,Georgia);font-size:26px;line-height:1.1;color:var(--titulo)}
+.fi-c p{margin:0;font-size:15px;line-height:1.5;color:var(--ink)}
+.fi-rel{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:start;font-size:14px}
+.fi-rel>span{color:var(--muted);font-weight:600;padding-top:5px}
+.fi-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fi-chips button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;background:var(--sunk);font-size:13.5px;font-weight:600;color:var(--titulo)}
+.fi-acts{display:flex;gap:8px;flex-wrap:wrap}
+.fi-w{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.fi-w button{all:unset;cursor:pointer;display:grid;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.fi-w .o{font-size:22px;color:var(--titulo)}.fi-w b{font-size:14px}.fi-w small{color:var(--muted);font-size:12.5px}
+.or-g{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+.or-g button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-width:84px}
+.or-g .o{font-size:24px;color:var(--titulo)}.or-g small{font-size:12px;color:var(--muted)}.or-g b{font-size:13.5px}
+.or-g.heb{direction:rtl}
+`;
+document.head.appendChild(css);
+const IC={per:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',lug:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+ pal:'<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',man:'<path d="M12 3.5 5 6.2v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.2z"/><path d="M9 10h6M9 13.5h4.5"/>'};
+const card=(k1,k2,ic,kick,tit,body)=>`<section class="fi-c" style="--k1:${k1};--k2:${k2}"><div class="fi-h"><i><svg viewBox="0 0 24 24">${IC[ic]}</svg></i><div><small>${kick}</small><b>${tit}</b></div></div>${body}</section>`;
+
+/* ---------- 1. ficha arriba de «Buscar en todo» ---------- */
+async function ficha(v,q){const nq=nr(q).trim();if(nq.length<3)return;const h=v.querySelector("h1");if(!h||v.querySelector("#fi27"))return;
+  const box=document.createElement("div");box.id="fi27";box.className="fi";h.insertAdjacentElement("afterend",box);const out=[];
+  /* personas y lugares (STEPBible) */
+  try{const P=await bePer();const all=Object.entries(P.p);const alt=[nq,nq.replace(/th/g,"t"),nq.replace(/t$/,"th"),nq.replace(/n$/,"m"),nq.replace(/m$/,"n")];
+    let M=all.filter(([u,p])=>alt.includes(nr(p.n)));if(!M.length)M=all.filter(([u,p])=>nr(p.n).startsWith(nq)&&nq.length>=4).slice(0,1);
+    M.sort((a,b)=>(b[1].d||[]).length-(a[1].d||[]).length);
+    for(const [u,p] of M.slice(0,2)){const nm=ids=>(ids||[]).filter(x=>P.p[x]).map(x=>`<button data-u="${e_(x)}">${e_(P.p[x].n)}</button>`).join("");
+      const rel=[["Padres",[...(p.pa||[]),...(p.ma||[])]],["Cónyuge",p.co],["Hijos",p.hi],["Hermanos",p.hn]].filter(r=>r[1]&&r[1].some(x=>P.p[x]));
+      let fam=null;try{if(window.FAM27){const t=nr(p.n);fam=Object.values(FAM27.P).find(x=>nr(x.n.replace(/\s*\(.*?\)/g,""))===t||nr(x.n).startsWith(t+" "))}}catch(_){}
+      let lug=null;if(p.t==="Place"){try{const L=await stLug();lug=L.find(x=>x._n===nr(p.n)||x._n===nq||x._n===nr(p.n).replace(/m$/,"n"))}catch(_){}}
+      const esLugar=p.t==="Place";
+      out.push(card(esLugar?"#059669":"#2563EB",esLugar?"#6EE7B7":"#93C5FD",esLugar?"lug":"per",esLugar?"Lugar de la Biblia":"Persona de la Biblia",e_(p.n),
+        `<p>${e_((typeof quDesc==="function"?quDesc(p):"").replace(/Judah\b/g,"Judá"))}</p>${rel.length?`<div class="fi-rel">${rel.map(([t,ids])=>`<span>${t}</span><div class="fi-chips">${nm(ids)}</div>`).join("")}</div>`:""}
+        <div class="fi-acts"><button class="btn small" data-u="${e_(u)}">Ver su ficha completa</button>${fam?`<button class="btn small" data-fam="${fam.id}">Árbol de familias</button>`:""}${lug?`<button class="btn small" data-lug="${lug.i}">Ver en el mapa</button>`:""}</div>`))}}catch(_){}
+  /* lugar que solo está en el atlas (OpenBible) */
+  try{if(!out.some(o=>o.includes("Lugar de la Biblia"))){const L=await stLug();const x=L.find(l=>l._n===nq);if(x)out.push(card("#059669","#6EE7B7","lug","Lugar de la Biblia",e_(x.n),`<p>Aparece en ${x.k} ${x.k===1?"versículo":"versículos"}.</p><div class="fi-acts"><button class="btn small" data-lug="${x.i}">Ver en el mapa</button></div>`))}}catch(_){}
+  /* palabras del original cuya traducción es lo buscado */
+  try{const [G,Hh]=await Promise.all([beLexAll("G"),beLexAll("H")]);const W=[];
+    for(const [LX,nt] of [[G,true],[Hh,false]])for(const k in LX){const L=LX[k];const g=nr(L[3]||"");if(!g)continue;if(g===nq||g.split(/[,;\/]\s*|\s+/).includes(nq))W.push([k,L,nt])}
+    W.sort((a,b)=>(b[1][5]||0)-(a[1][5]||0));
+    if(W.length)out.push(card("#7C3AED","#C4B5FD","pal","En el original",`«${e_(q)}» en hebreo y griego`,
+      `<div class="fi-w">${W.slice(0,6).map(([k,L,nt])=>`<button data-k="${e_(k)}"><span class="o" ${nt?'lang="grc"':'dir="rtl" lang="he"'}>${e_(nt?L[0]:(typeof beCleanHeb==="function"?beCleanHeb(L[0]):L[0]))}</span><b>${e_(String(L[1]||"").replace(/\./g,""))} · ${e_(L[3]||"")}</b><small>${nt?"Griego":"Hebreo"} · ${L[5]||0} veces</small></button>`).join("")}</div><p style="font-size:13px;color:var(--muted)">Toque una palabra para ver su significado y dónde más aparece.</p>`))}catch(_){}
+  /* Manual de la IPUC */
+  try{if(typeof regFind==="function"){await regReady();const R=regFind(q)||[];if(R.length)out.push(card("#BE123C","#FDA4AF","man","Manual de la IPUC","Lo que dice el Manual",`<div class="fi-chips">${R.slice(0,5).map(r=>`<button data-reg="${e_(r.id)}">${e_(r.t)}</button>`).join("")}</div>`))}}catch(_){}
+  if(!document.body.contains(box))return;if(!out.length){box.remove();return}box.innerHTML=out.join("");
+  box.onclick=e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.u){go("quien",{id:b.dataset.u});return}if(b.dataset.fam){go("familias",{id:b.dataset.fam});return}
+    if(b.dataset.lug){go("lugares",{sel:+b.dataset.lug});return}if(b.dataset.k){beWord(b.dataset.k);return}if(b.dataset.reg){go("reglamento",{open:b.dataset.reg});return}}}
+
+/* ---------- 2. Guía del pasaje: Manual, banco y árbol ---------- */
+async function guiaMas(v,r){const grid=v.querySelector(".gu-grid");if(!grid||grid.querySelector("#gu27"))return;
+  const nv=(BIBLE[r.b].chs[r.c-1]||[]).length,v1=r.v1||1,v2=r.v2||nv;const libro=BIBLE[r.b].name;
+  const sec=document.createElement("section");sec.className="card gu-sec";sec.id="gu27";sec.innerHTML=`<h2>Más sobre este pasaje</h2><p class="muted">Buscando…</p>`;grid.appendChild(sec);const parts=[];
+  /* Manual: artículos que citan el pasaje (acepta 2:38 y 2.38) */
+  try{if(typeof regReady==="function"){const RG=await regReady();const nb=nr(libro);const out=[];
+    const re=new RegExp(nb.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s+"+r.c+"\\s*[:.]\\s*(\\d+)(?:\\s*[-–]\\s*(\\d+))?","g");
+    RG.parts.forEach(P=>P.g.forEach(g=>g.items.forEach(it=>{const t=nr(it.tx||"");let m;re.lastIndex=0;while((m=re.exec(t))){const a=+m[1],z=+(m[2]||m[1]);if(z>=v1&&a<=v2){out.push({id:it.id,t:it.t,g:g.t,p:P.n});break}}})));
+    parts.push(`<h3 style="margin:4px 0 6px;font-size:16px">En el Manual de la IPUC</h3>${out.length?`<div class="fi-chips">${out.slice(0,8).map(o=>`<button data-reg="${e_(o.id)}">${e_([o.p,o.g!==o.p?o.g:"",o.t!==o.g?o.t:""].filter(Boolean).join(" · "))}</button>`).join("")}</div>`:`<p class="muted" style="margin:0">El Manual no cita estos versículos.</p>`}`)}}catch(_){parts.push(`<h3 style="margin:4px 0 6px;font-size:16px">En el Manual de la IPUC</h3><p class="muted" style="margin:0">Ábralo una vez con su clave para buscar aquí.</p>`)}
+  /* banco de ilustraciones */
+  try{if(typeof bancoAll==="function"){const nb=nr(libro+" "+r.c);const B=bancoAll().filter(x=>{const t=nr(x.ref||"");return t.startsWith(nb+":")||t.startsWith(nb+" ")||t===nb});
+    parts.push(`<h3 style="margin:14px 0 6px;font-size:16px">En su banco de ilustraciones</h3>${B.length?`<div class="xlist">${B.slice(0,6).map(x=>`<button class="xrow" data-go="banco"><b>${e_(x.ref||"")}</b><span>${e_(stCut(x.texto,150))}</span></button>`).join("")}</div>`:`<p class="muted" style="margin:0">No tiene ilustraciones guardadas de este capítulo.</p>`}`)}}catch(_){}
+  /* árbol de familias */
+  try{if(window.FAM27){const IDX=Object.values(FAM27.P);const per=[...v.querySelectorAll("#guper [data-u] b")].map(b=>b.textContent.trim());
+    const hits=[];for(const n of per){const t=nr(n);const f=IDX.find(x=>nr(x.n.replace(/\s*\(.*?\)/g,""))===t);if(f&&!hits.includes(f))hits.push(f)}
+    if(hits.length)parts.push(`<h3 style="margin:14px 0 6px;font-size:16px">En el Árbol de familias</h3><div class="fi-chips">${hits.map(f=>`<button data-fam="${f.id}">${e_(f.n)}</button>`).join("")}</div>`)}}catch(_){}
+  sec.innerHTML=`<h2>Más sobre este pasaje</h2>${parts.join("")}`;
+  sec.addEventListener("click",e=>{const b=e.target.closest("[data-reg],[data-fam]");if(!b)return;e.stopPropagation();if(b.dataset.reg)go("reglamento",{open:b.dataset.reg});else go("familias",{id:b.dataset.fam})})}
+
+/* ---------- 3. «Original» al seleccionar un versículo ---------- */
+async function original(b,c,n){const nt=b>=NT_START;const box=beSheet(beHead(`${e_(vLabel(b,c,n))} en el original`,nt?"Griego del Nuevo Testamento · toque una palabra":"Hebreo del Antiguo Testamento · toque una palabra"));
+  let ws=[];try{const D=await beIL(b);ws=(D[c-1]||[])[n-1]||[]}catch(_){box.insertAdjacentHTML("beforeend",`<p>${e_(BE_SIN)}</p>`);return}
+  box.insertAdjacentHTML("beforeend",`<p style="margin:0 0 8px;font-size:15px">${e_(vText(b,c,n))}</p><div class="or-g${nt?"":" heb"}">${ws.map((w,i)=>`<button data-wi="${i}"><span class="o" ${nt?'lang="grc"':'dir="rtl" lang="he"'}>${e_(nt?w[0]:(typeof beCleanHeb==="function"?beCleanHeb(w[0]):w[0]))}</span><small>${e_(w[1]||"")}</small><b>${e_(w[4]||"")}</b></button>`).join("")}</div>
+   <div class="row" style="margin-top:10px"><button class="btn small" id="or-il">${beILon()?"Quitar":"Ver"} el interlineal en todo el capítulo</button></div>`);
+  box.querySelector(".or-g").onclick=e=>{const x=e.target.closest("[data-wi]");if(!x)return;const w=ws[+x.dataset.wi];beWord(w[2],{b,c,v:n,w})};
+  box.querySelector("#or-il").onclick=()=>{closeSheet();beToggleIL()}}
+window.original27=original;
+
+(function setup(){if(typeof viewBuscar!=="function"||typeof viewGuia!=="function"||typeof beWord!=="function"){setTimeout(setup,80);return}
+  if(viewBuscar._fi)return;
+  const vb0=viewBuscar;viewBuscar=function(v,opts){const r=vb0.apply(this,arguments);try{ficha(v,String((opts||{}).q||""))}catch(e){console.warn(e)}return r};viewBuscar._fi=1;
+  const vg0=viewGuia;viewGuia=function(v,opts){const r=vg0.apply(this,arguments);try{const R=typeof GU!=="undefined"?GU:null;if(R)setTimeout(()=>guiaMas(v,R),300)}catch(e){console.warn(e)}return r};
+  /* botón «Original» en la barra del versículo */
+  new MutationObserver(()=>{const ab=document.querySelector('#actionbar [data-a="cmpv"]');if(!ab||ab.parentElement.querySelector('[data-a="orig27"]'))return;
+    ab.insertAdjacentHTML("beforebegin",`<button class="btn small" data-a="orig27">Original</button>`);
+    ab.parentElement.querySelector('[data-a="orig27"]').addEventListener("click",e=>{e.stopPropagation();try{if(typeof SEL!=="undefined"&&SEL.length)original(BSTATE.b,BSTATE.c,SEL[0])}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
 })();
 })();
 
