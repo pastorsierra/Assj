@@ -4761,6 +4761,9 @@ function hl(html,q){const words=nrm(q).replace(/\bart(?:iculo|\.)?\s*(\d+|[ivxl]
   /* resalta sin tildes: recorre el texto plano */
   return html.replace(/>([^<]+)</g,(m,txt)=>{const n=nrm(txt);let out="",last=0;const hits=[];for(const w of words){let k=n.indexOf(w);while(k>=0){hits.push([k,k+w.length]);k=n.indexOf(w,k+w.length)}}
     if(!hits.length)return m;hits.sort((a,b)=>a[0]-b[0]);for(const [a,b] of hits){if(a<last)continue;out+=txt.slice(last,a)+"<mark>"+txt.slice(a,b)+"</mark>";last=b}return ">"+out+txt.slice(last)+"<"})}
+/* para citar el Manual dentro de una enseñanza (cierre27.js) */
+window.regReady=()=>regLoad();
+window.regGet=async id=>{await regLoad();const it=byId(id);return it?{id:it.id,t:it.t,sub:it.G.sub||"",g:it.G.t,p:it.P.n,tx:it.tx}:null};
 window.regFind=function(q){if(!IDX){regLoad().catch(()=>{});return []}if(String(q).trim().length<3)return [];
   return search(q).slice(0,6).map(it=>({id:it.id,t:it.t+(it.G.sub&&!it.t.includes(it.G.sub)?" · "+it.G.sub:""),d:it.P.n+" · "+it.G.t}))};
 const fav=()=>ls.get("tp_reg_fav",[])||[],rec=()=>ls.get("tp_reg_rec",[])||[];
@@ -5510,6 +5513,110 @@ function avisoInicio(){const v=document.getElementById("view");if(!v||typeof CUR
   const cd0=calDay;calDay=function(day){const r=cd0.apply(this,arguments);try{hojaDia(day)}catch(_){}return r};
   const vi0=viewInicio;viewInicio=function(){const r=vi0.apply(this,arguments);try{avisoInicio()}catch(_){}setTimeout(()=>{try{if(!document.querySelector("#view .aviso27"))avisoInicio()}catch(_){}},1000);return r};
   try{if(CURRENT==="inicio")avisoInicio();if(CURRENT==="calendario")esperar(document.getElementById("view"),0)}catch(_){}
+})();
+})();
+
+/* ============ Cierre 2027: copia automática en el equipo, citar el Manual y listas más ágiles ============
+   1. Copia automática semanal EN ESTE EQUIPO: una vez por semana, al abrir la app, guarda una copia de todo
+      (lo mismo que «Descargar copia») en un espacio aparte del navegador (caché «copias-equipo»; guarda las 4 últimas).
+      Sirve si algo se borra por error. No reemplaza la copia en Archivos/iCloud (si se pierde el iPad, se pierde también).
+      En Ajustes → Copia de seguridad: la lista de esas copias, para guardarlas en Archivos o restaurarlas (une, no reemplaza).
+   2. Citar el Manual de la IPUC en una enseñanza: botón «Citar el Manual» en «Armar»; busca y pone la cita donde está escribiendo.
+   3. Listas largas más ágiles al deslizar (content-visibility). Va en el Taller y en Kerigma. */
+(function(){
+const CN="copias-equipo",DAY=864e5;
+const css=document.createElement("style");css.id="cierre27";
+css.textContent=`
+.slist .sitem,.reflist .refrow,.lib-list>*{content-visibility:auto;contain-intrinsic-size:auto 76px}
+.cq{display:grid;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.cq b{font-size:15px}.cq p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.cq-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--sunk)}
+.cq-row span{flex:1;min-width:160px;font-size:14px}
+.cm{position:fixed;inset:0;z-index:110;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:rgba(10,15,30,.45)}
+@media (min-width:700px){.cm{align-items:center}}
+.cm-box{width:min(560px,100%);max-height:min(80vh,640px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden}
+.cm-h{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.cm-h h2{margin:0;flex:1;font-family:var(--f-title,Georgia);font-size:22px;color:var(--titulo)}
+.cm-in{padding:0 18px 10px}.cm-in input{width:100%;box-sizing:border-box;font:16px var(--f-ui,system-ui);padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
+.cm-l{overflow:auto;padding:0 10px 10px;display:grid;gap:4px}
+.cm-r{all:unset;cursor:pointer;display:grid;gap:2px;padding:10px 10px;border-radius:12px}.cm-r:hover,.cm-r:focus-visible{background:var(--sunk)}
+.cm-r b{font-size:15px}.cm-r span{font-size:13px;color:var(--muted)}
+.cm-pv{padding:0 18px 14px;display:grid;gap:10px;overflow:auto}
+.cm-pv blockquote{margin:0;padding:10px 12px;border-left:4px solid var(--azul);background:var(--sky);border-radius:0 12px 12px 0;font-size:14.5px;line-height:1.5;max-height:200px;overflow:auto}
+.cm-pv label{display:flex;gap:8px;align-items:center;font-size:14.5px}
+.cm-pv small{color:var(--muted);font-size:12.5px;line-height:1.4}
+`;
+document.head.appendChild(css);
+const e_=s=>typeof esc==="function"?esc(s):String(s||"");
+
+/* ---------- 1. copia automática en el equipo ---------- */
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const clave=f=>"copia/"+f+".json";
+async function lista(){try{if(!("caches" in window))return [];const c=await caches.open(CN);const ks=await c.keys();return ks.map(r=>decodeURIComponent(new URL(r.url).pathname.split("/").pop()).replace(/\.json$/,"")).sort().reverse()}catch(_){return []}}
+async function leer(f){const c=await caches.open(CN);const r=await c.match(clave(f));return r?await r.json():null}
+async function copiaAuto(force){try{if(!("caches" in window)||typeof bkPayload!=="function")return false;
+  const last=+ls.get("tp_bk_auto",0)||0;if(!force&&Date.now()-last<7*DAY)return false;
+  const data=await bkPayload();if(!data)return false;const f=ymd(new Date());const c=await caches.open(CN);
+  await c.put(clave(f),new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json"}}));
+  const L=await lista();for(const v of L.slice(4))await c.delete(clave(v));ls.set("tp_bk_auto",Date.now());return true}catch(e){console.warn(e);return false}}
+window.copiaAuto27=copiaAuto;
+function fechaLarga(f){try{return new Date(f+"T12:00").toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(_){return f}}
+async function ajustes(){const out=document.getElementById("bkout");if(!out)return;const card=out.closest(".card");if(!card||card.querySelector(".cq"))return;
+  const box=document.createElement("div");box.className="cq";card.appendChild(box);await pintar(box)}
+async function pintar(box){const L=await lista();
+  box.innerHTML=`<b>Copias automáticas en este equipo</b><p>Una vez por semana la app guarda sola una copia aquí mismo (se quedan las 4 últimas). Sirve si algo se borra por error. Si se pierde o se daña el iPad, se pierden también: por eso conviene guardar una en Archivos o iCloud de vez en cuando.</p>
+   ${L.length?L.map(f=>`<div class="cq-row"><span>${e_(fechaLarga(f))}</span><button class="btn small" data-cqa="${f}">Guardar en Archivos</button><button class="btn small" data-cqr="${f}">Restaurar (une)</button></div>`).join(""):`<p>Todavía no hay ninguna.</p>`}
+   <div><button class="btn small" id="cqnow">Hacer una copia aquí ahora</button></div>`;
+  box.onclick=async e=>{const a=e.target.closest("[data-cqa]"),r=e.target.closest("[data-cqr]");
+    if(e.target.closest("#cqnow")){const ok=await copiaAuto(true);toast(ok?"Copia guardada en este equipo":"No se pudo guardar");pintar(box);return}
+    if(a){const d=await leer(a.dataset.cqa);if(!d){toast("No encontré esa copia");return}const name=(window.__AP==="ar_"?"kerigma":"taller")+"-copia-"+a.dataset.cqa+".json";const blob=new Blob([JSON.stringify(d)],{type:"application/json"});
+      try{const fl=new File([blob],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[fl]})){await navigator.share({files:[fl],title:name});return}}catch(err){if(err&&err.name==="AbortError")return}
+      const u=URL.createObjectURL(blob);const x=document.createElement("a");x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+    if(r){const d=await leer(r.dataset.cqr);if(!d){toast("No encontré esa copia");return}
+      if(typeof bkValida==="function"){const ok=bkValida(d);if(ok===false){toast("Esa copia no se puede leer");return}}
+      if(!confirm("Se agregará lo que falte en este equipo desde la copia del "+fechaLarga(r.dataset.cqr)+". No se borra nada de lo que ya tiene. ¿Continuar?"))return;
+      try{await bkRestaurar(d)}catch(err){toast("No se pudo restaurar")}}}}
+/* en Inicio: el aviso de copias dice también cuándo fue la automática */
+function nota(){const b=document.querySelector("#bkhome .bt small");if(!b||b.dataset.c27)return;const t=+ls.get("tp_bk_auto",0)||0;if(!t)return;b.dataset.c27="1";
+  const d=Math.floor((Date.now()-t)/DAY);b.insertAdjacentText("beforeend",(b.textContent.trim()?" · ":"")+"Copia automática en este equipo: "+(d<1?"hoy":d===1?"ayer":"hace "+d+" días")+".")}
+
+/* ---------- 2. citar el Manual en «Armar» ---------- */
+function etiqueta(a){return "Manual de la IPUC, "+[a.p,a.g!==a.p?a.g:"",a.t!==a.g?a.t:""].filter(Boolean).join(", ")}
+function botonManual(){const tools=document.querySelector("#armform .arm-tools");if(!tools||tools.querySelector("[data-man27]")||typeof regFind!=="function")return;
+  tools.insertAdjacentHTML("beforeend",`<button class="btn small" data-man27 type="button">Citar el Manual</button>`);
+  tools.querySelector("[data-man27]").addEventListener("click",e=>{e.stopPropagation();abrir()})}
+async function abrir(){const campo=typeof armFocus!=="undefined"?armFocus:null;
+  if(!campo||!document.body.contains(campo)){toast("Toque primero el campo donde quiere poner la cita");return}
+  const pos=[campo.selectionStart,campo.selectionEnd];
+  try{await regReady()}catch(_){toast("Para citar el Manual, ábralo una vez con su clave");return}
+  const d=document.createElement("div");d.className="cm";d.id="cm27";
+  d.innerHTML=`<div class="cm-box" role="dialog" aria-modal="true" aria-labelledby="cmh"><div class="cm-h"><h2 id="cmh">Citar el Manual</h2><button class="btn ghost" data-x>Cerrar</button></div>
+   <div class="cm-in"><input type="search" placeholder="Busque: bautismo, diezmo, disciplina, santidad…" aria-label="Buscar en el Manual" autocomplete="off"></div><div class="cm-l" role="list"></div><div class="cm-pv" hidden></div></div>`;
+  document.body.append(d);const inp=d.querySelector("input"),L=d.querySelector(".cm-l"),PV=d.querySelector(".cm-pv");inp.focus();
+  const cerrar=()=>{d.remove();try{campo.focus();campo.setSelectionRange(pos[0],pos[1])}catch(_){}};
+  d.addEventListener("click",ev=>{if(ev.target===d||ev.target.closest("[data-x]"))cerrar()});
+  let t=0;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{PV.hidden=true;L.hidden=false;const R=regFind(inp.value)||[];
+    L.innerHTML=inp.value.trim().length<3?`<p class="muted" style="margin:6px 8px">Escriba al menos tres letras.</p>`:R.length?R.map(r=>`<button class="cm-r" data-id="${e_(r.id)}" role="listitem"><b>${e_(r.t)}</b><span>${e_(r.d)}</span></button>`).join(""):`<p class="muted" style="margin:6px 8px">No encontré nada con esas palabras.</p>`},180)};
+  L.onclick=async ev=>{const b=ev.target.closest("[data-id]");if(!b)return;const a=await regGet(b.dataset.id);if(!a)return;
+    const corto=a.tx.length>260?a.tx.slice(0,a.tx.lastIndexOf(" ",250)>0?a.tx.lastIndexOf(" ",250):250)+"…":a.tx;
+    L.hidden=true;PV.hidden=false;
+    PV.innerHTML=`<b>${e_(etiqueta(a))}</b><blockquote>${e_(a.tx.length>900?a.tx.slice(0,900)+"…":a.tx)}</blockquote>
+     <label><input type="checkbox" id="cmtx"> Poner también un fragmento corto del texto</label>
+     <small>El Manual pide no reproducirlo sin autorización de la IPUC: si comparte la enseñanza con otros, basta la referencia o un fragmento corto.</small>
+     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-back>Volver a la búsqueda</button><button class="btn primary" data-put>Poner la cita</button></div>`;
+    PV.querySelector("[data-back]").onclick=()=>{PV.hidden=true;L.hidden=false;inp.focus()};
+    PV.querySelector("[data-put]").onclick=()=>{const conTx=PV.querySelector("#cmtx").checked;const txt=conTx?`«${corto}» (${etiqueta(a)})`:`(${etiqueta(a)})`;
+      const v=campo.value,ins=(pos[0]>0&&!/\s$/.test(v.slice(0,pos[0]))?" ":"")+txt;campo.value=v.slice(0,pos[0])+ins+v.slice(pos[1]);
+      try{setK(campo.dataset.k,campo.value);armChanged()}catch(_){campo.dispatchEvent(new Event("input",{bubbles:true}))}
+      const p=pos[0]+ins.length;d.remove();try{campo.focus();campo.setSelectionRange(p,p)}catch(_){}toast("Cita del Manual puesta")}};
+}
+window.citarManual27=abrir;
+
+(function setup(){if(typeof go!=="function"||typeof CURRENT==="undefined"||typeof ls==="undefined"){setTimeout(setup,100);return}
+  if(setup.ok)return;setup.ok=1;
+  /* la copia automática espera a que la app termine de cargar */
+  setTimeout(()=>{if(typeof Store!=="undefined")copiaAuto(false).then(ok=>{if(ok)nota()})},6000);
+  new MutationObserver(()=>{if(document.getElementById("bkout"))ajustes();if(document.getElementById("bkhome"))nota();if(document.querySelector("#armform .arm-tools"))botonManual()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
 })();
 })();
 
@@ -6472,7 +6579,7 @@ function updateActionbar(){
   bar.innerHTML=`<span class="ref">${esc(label)}</span>
    <button class="btn small" data-a="copy">Copiar</button><button class="btn small" data-a="add">Añadir a un sermón</button>
    <button class="btn small" data-a="comentario">Comentario</button><button class="btn small" data-a="bosquejo">Exégesis y homilética</button><button class="btn small" data-a="paralelos">Referencias cruzadas</button>
-   <button class="btn small" data-a="cmpv">Comparar versiones</button>${typeof viewGuia==="function"?`<button class="btn small" data-a="guia">Guía del pasaje</button><button class="btn small" data-a="esquema">Esquema</button>`:""}${typeof openSlides==="function"?`<button class="btn small gold" data-a="proj">Proyectar</button>`:""}
+   <button class="btn small" data-a="cmpv">Comparar versiones</button>${typeof viewGuia==="function"?`<button class="btn small" data-a="guia">Guía del pasaje</button><button class="btn small" data-a="esquema">Esquema</button>`:""}${typeof openSlides==="function"?`<button class="btn small gold" data-a="proj">Proyectar</button><button class="btn small" data-a="mkdeck">Crear diapositivas</button>`:""}
    <button class="btn small ghost" data-a="clear">Quitar marcas</button>`;
   bar.hidden=false;
   bar.onclick=e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;const {b,c}=BSTATE;const ch=BIBLE[b].chs[c-1];const txt=SEL.map(n=>`${n} ${ch[n-1]}`).join("\n");
@@ -6481,6 +6588,7 @@ function updateActionbar(){
     if(a==="cmpv")return compareVersions(r);
     if(a==="guia"||a==="esquema")return go(a,{b,c,v1:SEL[0],v2:SEL[SEL.length-1]});
     if(a==="proj"&&typeof openSlides==="function")return openSlides("proj="+b+"."+c+"."+SEL[0]+"-"+SEL[SEL.length-1]);
+    if(a==="mkdeck"&&typeof openSlides==="function")return openSlides("vers="+b+"."+c+"."+SEL[0]+"-"+SEL[SEL.length-1]);
     if(a==="clear"){SEL=[];document.querySelectorAll(".vs.sel").forEach(x=>x.classList.remove("sel"));updateActionbar();refPanel(b,c,[])}
     if(["comentario","bosquejo","paralelos"].includes(a))go(a,{prefill:{pasaje:rangeLabel}});
   };
