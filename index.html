@@ -5169,6 +5169,154 @@ function comoMeFue({k,min,secs:S}){const old=document.getElementById("cmf");if(o
 window.comoMeFue=comoMeFue;
 })();
 
+/* ============ Inicio 2027: tablero ============
+   Debajo de «Próxima predicación» y «Lectura de hoy» aparecen tres tarjetas:
+   - Esta semana: lo agendado en el calendario para los próximos 7 días.
+   - Pendientes: enseñanzas en «Idea» o «En preparación».
+   - Su año: predicaciones del año, enseñanzas trabajadas, avance del plan de lectura y una barrita por mes.
+   Además: la tarjeta de lectura se llena cuando la Biblia termina de cargar, y cada sección entra con una transición suave.
+   Solo lee datos que ya existen (tp_cal, SERMONS, tp_predlog, plan de lectura). Va en el Taller y en Kerigma. */
+(function(){
+const css=document.createElement("style");css.id="inicio27";
+css.textContent=`
+.tablero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 18px}
+@media (max-width:980px){.tablero{grid-template-columns:repeat(2,minmax(0,1fr))}.tablero .tb-ano{grid-column:1/-1}}
+@media (max-width:640px){.tablero{grid-template-columns:minmax(0,1fr)}}
+.tb{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:10px;min-width:0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tb-h{display:flex;align-items:center;gap:10px}
+.tb-h i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(150deg,var(--c2) -35%,var(--c1) 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px rgba(15,23,42,.16)}
+.tb-h i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tb-h b{font-size:16px;color:var(--titulo)}
+.tb-h small{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:600}
+.tb ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.tb li button{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:8px 6px;border-radius:12px}
+.tb li button:hover{background:var(--sunk)}
+.tb-d{grid-row:1/3;width:44px;text-align:center;border-radius:10px;background:var(--sunk);padding:4px 0;line-height:1.05}
+.tb-d em{display:block;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--oro-t)}
+.tb-d strong{font-size:18px;color:var(--titulo)}
+.tb-d.hoy{background:var(--azul)}.tb-d.hoy em,.tb-d.hoy strong{color:var(--azul-ink)}
+.tb li b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.tb li small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-p{grid-row:1/3;width:10px;height:10px;border-radius:50%;margin:0 4px;background:var(--oro)}
+.tb-p.idea{background:var(--line);box-shadow:inset 0 0 0 2px var(--muted)}
+.tb-vacio{margin:4px 0;font-size:14px;color:var(--muted);line-height:1.45}
+.tb-pie{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tb-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tb-nums div{background:var(--sunk);border-radius:14px;padding:12px 6px 10px;text-align:center;min-width:0}
+.tb-nums strong{display:block;font-family:var(--f-ui,system-ui);font-weight:800;font-size:26px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums;color:var(--titulo)}
+.tb-nums span{display:block;margin-top:4px;font-size:11.5px;line-height:1.25;color:var(--muted);font-weight:600}
+.tb-mes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:64px;padding-top:4px}
+.tb-mes div{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
+.tb-mes i{display:block;width:100%;max-width:18px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--oro),var(--azul));min-height:3px}
+.tb-mes i.cero{background:var(--line)}
+.tb-mes span{font-size:10px;color:var(--muted);font-weight:700}
+.tb-mes div.ya span{color:var(--titulo)}
+/* transición suave al cambiar de sección */
+@keyframes v27in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#view.v27in>*{animation:v27in .28s ease both}
+@media (prefers-reduced-motion:reduce){#view.v27in>*{animation:none}}
+`;
+document.head.appendChild(css);
+
+const I={
+ sem:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3.5v3M15.5 3.5v3M8 13.5h3v3H8z"/>',
+ pen:'<path d="M5 19h4L19 9l-4-4L5 15z"/><path d="m13.5 6.5 4 4"/>',
+ ano:'<path d="M4 19.5h16"/><path d="M6.5 16v-4M10.5 16V8M14.5 16v-6M18.5 16V5"/>'};
+const MES=["E","F","M","A","M","J","J","A","S","O","N","D"];
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const e_=s=>typeof esc==="function"?esc(s):String(s||"");
+
+function semana(){let L=[];try{L=calAll()}catch(_){}
+  const hoy=new Date(),a=ymd(hoy),z=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+7));
+  const ev=L.filter(x=>x&&x.fecha>=a&&x.fecha<=z).sort((x,y)=>x.fecha.localeCompare(y.fecha)).slice(0,5);
+  const row=x=>{let inf=null;try{inf=x.ref?calRefInfo(x.ref):null}catch(_){}const d=new Date(x.fecha+"T12:00");
+    const t=(inf&&inf.t)||x.titulo||x.nota||"Predicación";const sub=[x.lugar,inf&&inf.r,x.titulo&&inf?x.titulo:"",!inf&&x.nota&&x.titulo?x.nota:""].filter(Boolean).join(" · ");
+    const dia=d.toLocaleDateString("es-CO",{weekday:"short"}).replace(".","");
+    return `<li><button ${x.ref?`data-ref="${e_(x.ref)}"`:`data-go="calendario"`}><span class="tb-d${x.fecha===a?" hoy":""}"><em>${x.fecha===a?"hoy":e_(dia)}</em><strong>${d.getDate()}</strong></span><b>${e_(t)}</b><small>${e_(sub||"En el calendario")}</small></button></li>`};
+  return `<article class="tb tb-sem" style="--c1:#F97316;--c2:#FDBA74"><div class="tb-h"><i><svg viewBox="0 0 24 24">${I.sem}</svg></i><b>Esta semana</b><small>${ev.length?ev.length+(ev.length===1?" cosa":" cosas"):""}</small></div>
+  ${ev.length?`<ul>${ev.map(row).join("")}</ul>`:`<p class="tb-vacio">No tiene nada agendado en los próximos 7 días. Anote sus predicaciones, ensayos o reuniones y aquí le aparecerán.</p>`}
+  <div class="tb-pie"><button class="btn small" data-go="calendario">${typeof icon==="function"?icon("calendario",""):""}Abrir calendario</button></div></article>`}
+
+function pendientes(){const S=(typeof SERMONS!=="undefined"&&Array.isArray(SERMONS))?SERMONS:[];
+  const P=S.filter(s=>(s.estado||"idea")==="idea"||s.estado==="prep").sort((a,b)=>{const fa=a.fecha||"9999",fb=b.fecha||"9999";if(fa!==fb)return fa.localeCompare(fb);return String(b.actualizado||"").localeCompare(String(a.actualizado||""))});
+  const row=s=>`<li><button data-sermon="${e_(s.id)}"><span class="tb-p ${e_(s.estado||"idea")}"></span><b>${e_(s.titulo||"Sin título")}</b><small>${e_([s.estado==="prep"?"En preparación":"Idea",s.texto,s.fecha&&("para el "+(typeof fmtDate==="function"?fmtDate(s.fecha):s.fecha))].filter(Boolean).join(" · "))}</small></button></li>`;
+  return `<article class="tb tb-pen" style="--c1:#F59E0B;--c2:#FCD34D"><div class="tb-h"><i><svg viewBox="0 0 24 24">${I.pen}</svg></i><b>Pendientes</b><small>${P.length?P.length:""}</small></div>
+  ${P.length?`<ul>${P.slice(0,4).map(row).join("")}</ul>`:`<p class="tb-vacio">No tiene enseñanzas a medio hacer. Todo lo que marque como «Idea» o «En preparación» aparecerá aquí.</p>`}
+  <div class="tb-pie">${P.length>4?`<button class="btn small" data-go="sermones">Ver las ${P.length}</button>`:""}<button class="btn small" data-go="armarnuevo">${typeof icon==="function"?icon("nueva",""):""}Nueva enseñanza</button></div></article>`}
+
+function anio(){const y=new Date().getFullYear(),Y=String(y),mesHoy=new Date().getMonth();const porMes=new Array(12).fill(0);let pred=0;
+  try{const all=ls.get("tp_predlog",{})||{};for(const k in all){const l=all[k];if(!Array.isArray(l))continue;for(const x of l){if(x&&typeof x.f==="string"&&x.f.slice(0,4)===Y){pred++;const m=+x.f.slice(5,7)-1;if(m>=0&&m<12)porMes[m]++}}}}catch(_){}
+  let trab=0;try{trab=(SERMONS||[]).filter(s=>String(s.actualizado||s.creado||"").slice(0,4)===Y).length}catch(_){}
+  let lect="—",lectSub="sin plan";try{const st=typeof lectState==="function"&&lectState();if(st){const N=lectDias(st.p).length;lect=Math.round((st.ok||[]).length/N*100)+"%";lectSub="de la lectura"}}catch(_){}
+  const mx=Math.max(1,...porMes);
+  return `<article class="tb tb-ano" style="--c1:#6366F1;--c2:#A5B4FC"><div class="tb-h"><i><svg viewBox="0 0 24 24">${I.ano}</svg></i><b>Su año ${y}</b></div>
+  <div class="tb-nums"><div><strong>${pred}</strong><span>${pred===1?"vez predicó":"veces predicó"}</span></div><div><strong>${trab}</strong><span>preparadas</span></div><div><strong>${lect}</strong><span>${lectSub}</span></div></div>
+  <div class="tb-mes" aria-label="Predicaciones por mes">${porMes.map((n,i)=>`<div class="${i<=mesHoy?"ya":""}" title="${n} en ${new Date(y,i,1).toLocaleDateString("es-CO",{month:"long"})}"><i class="${n?"":"cero"}" style="height:${n?Math.max(10,n/mx*100):6}%"></i><span>${MES[i]}</span></div>`).join("")}</div></article>`}
+
+function tablero(){const v=document.getElementById("view");if(!v)return;const top=v.querySelector(".home-top");if(!top)return;
+  let t=v.querySelector(".tablero");const h=semana()+pendientes()+anio();
+  if(!t){top.insertAdjacentHTML("afterend",`<section class="tablero" aria-label="Su semana y su año">${h}</section>`)}else t.innerHTML=h}
+window.tablero27=tablero;
+
+/* la tarjeta «Lectura de hoy» se llena cuando la Biblia termina de cargar */
+function lecturaCuandoCargue(n){if(typeof CURRENT==="undefined"||CURRENT!=="inicio")return;const el=document.getElementById("lectcard");if(!el)return;
+  if(el.innerHTML.trim()){return}if(typeof BIBLE!=="undefined"&&BIBLE){try{homeLectura()}catch(_){}return}if(n<200)setTimeout(()=>lecturaCuandoCargue(n+1),150)}
+
+(function setup(){if(typeof viewInicio!=="function"||typeof go!=="function"){setTimeout(setup,60);return}
+  if(viewInicio._27)return;const vi0=viewInicio;
+  viewInicio=function(v){const r=vi0.apply(this,arguments);try{tablero()}catch(e){console.warn(e)}lecturaCuandoCargue(0);
+    /* SERMONS y la biblioteca llegan después: se vuelve a dibujar */
+    setTimeout(()=>{if(CURRENT==="inicio")try{tablero()}catch(_){}},900);setTimeout(()=>{if(CURRENT==="inicio")try{tablero()}catch(_){}},2600);return r};
+  viewInicio._27=1;
+  const g0=go;go=function(){const r=g0.apply(this,arguments);try{const v=document.getElementById("view");if(v){v.classList.remove("v27in");void v.offsetWidth;v.classList.add("v27in")}}catch(_){}return r};
+  try{if(CURRENT==="inicio"){tablero();lecturaCuandoCargue(0)}}catch(_){}
+})();
+})();
+
+/* ============ Colecciones de Enseñanzas (Sermones para convenciones, El Pastor y el Rebaño…) con el diseño 2027 ============
+   Cada colección: círculo de color con su dibujo, número de enseñanzas en una pastilla y una franja del mismo color.
+   Solo cambia cómo se ven; los botones hacen lo mismo que antes. */
+(function(){
+const G={
+ conv:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+ pastor:'<path d="M9 21V8a4 4 0 1 1 8 0"/><path d="M9 21h3"/><circle cx="17" cy="15.5" r="2.6"/><path d="M14.4 15.5h-1.6"/>',
+ cartas:'<rect x="3.5" y="6" width="17" height="12.5" rx="2"/><path d="m4 7 8 6 8-6"/>',
+ parab:'<path d="M12 21v-9"/><path d="M12 12c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5zM12 14.5c0-3-2.3-5-5.5-5 0 3 2.3 5 5.5 5z"/>',
+ obed:'<path d="M12 3.5 5 6.2v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.2z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+ disp:'<path d="M3.5 12h17"/><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/><path d="M6 6.5v3M12 5v5M18 6.5v3"/>',
+ pulpito:'<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v3.5M8.5 21h7"/>',
+ series:'<rect x="3.5" y="8.5" width="13" height="11" rx="2"/><path d="M6.5 5.8h11.5a2 2 0 0 1 2 2v9M9.5 3.5h9"/>',
+ nuevas:'<path d="M12 3.5l2.2 5.3 5.3 2.2-5.3 2.2L12 18.5l-2.2-5.3L4.5 11l5.3-2.2z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>',
+ otra:'<path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5"/>'};
+const C=[[/convenci/i,"conv","#E11D48","#FDA4AF"],[/pastor|reba/i,"pastor","#059669","#6EE7B7"],[/cartas/i,"cartas","#2563EB","#93C5FD"],[/par[aá]bola/i,"parab","#CA8A04","#FDE047"],
+ [/obediencia|car[aá]cter/i,"obed","#7C3AED","#C4B5FD"],[/dispensaci/i,"disp","#0284C7","#7DD3FC"],[/p[uú]lpito/i,"pulpito","#EA580C","#FDBA74"],[/series/i,"series","#0D9488","#5EEAD4"],[/versiones nuevas|nuevas/i,"nuevas","#4F46E5","#A5B4FC"]];
+const st=document.createElement("style");st.id="colecciones27";
+st.textContent=`
+.accgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 16px}
+@media (max-width:760px){.accgrid{grid-template-columns:minmax(0,1fr)}}
+.accgrid .vnbanner,.vnbanner.c27{position:relative;overflow:hidden;margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto auto auto;column-gap:14px!important;row-gap:4px!important;align-items:start;padding:18px 16px 16px 18px!important;border-radius:20px!important;border:1px solid var(--line)!important;background:var(--surface)!important;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.05)!important;transition:transform .15s,box-shadow .15s}
+.vnbanner.c27::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--k2),var(--k1))}
+.vnbanner.c27::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--k1);opacity:.07;pointer-events:none}
+.vnbanner.c27:active{transform:scale(.99)}
+@media (hover:hover){.vnbanner.c27:hover{box-shadow:0 2px 4px rgba(15,23,42,.06),0 14px 30px rgba(15,23,42,.1)!important}}
+.vnbanner.c27 .k27{grid-column:1;grid-row:1/4;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--k2) -35%,var(--k1) 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 10px rgba(15,23,42,.18)}
+.vnbanner.c27 .k27 svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vnbanner.c27 b{grid-column:2;grid-row:1;font-size:20px!important;line-height:1.15}
+.vnbanner.c27 .n27{grid-column:2;grid-row:2;justify-self:start;font-size:12px!important;font-weight:700;letter-spacing:.02em;padding:3px 10px;border-radius:999px;color:#fff!important;opacity:1!important;background:var(--k1)}
+.vnbanner.c27 span:not(.n27):not(.k27){grid-column:2;grid-row:3;font-size:14px!important;line-height:1.45;color:var(--muted)!important;opacity:1!important}
+.vnbanner.c27>i{grid-column:3;grid-row:1/4;align-self:center;width:32px;height:32px;border-radius:50%;display:grid!important;place-items:center;background:var(--sunk);color:var(--k1);font-size:22px!important;opacity:1!important;line-height:1}
+`;
+document.head.appendChild(st);
+function decorar(root){(root||document).querySelectorAll(".vnbanner:not(.c27)").forEach(b=>{const tb=b.querySelector("b");if(!tb)return;const t=tb.textContent;
+  const m=C.find(([re])=>re.test(t))||[null,"otra","#475569","#CBD5E1"];b.classList.add("c27");b.style.setProperty("--k1",m[2]);b.style.setProperty("--k2",m[3]);
+  b.insertAdjacentHTML("afterbegin",`<span class="k27" aria-hidden="true"><svg viewBox="0 0 24 24">${G[m[1]]}</svg></span>`);
+  const sp=[...b.querySelectorAll("span")].find(s=>!s.classList.contains("k27"));
+  if(sp){const r=sp.textContent.match(/^(\d+\s+(?:enseñanzas?|series?[^.]*?))\.\s*(.*)$/i);if(r){sp.textContent=r[2];sp.insertAdjacentHTML("beforebegin",`<span class="n27">${r[1].replace(/ de varias semanas.*/,"")}</span>`)}}})}
+window.decorar27=decorar;
+const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches?.(".vnbanner")||n.querySelector?.(".vnbanner"))){decorar(document);return}});
+function start(){if(!document.body){setTimeout(start,50);return}mo.observe(document.body,{childList:true,subtree:true});decorar(document)}start();
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
