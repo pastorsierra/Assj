@@ -4882,6 +4882,11 @@ t+="\n.nav{--ic:#64748B;--ic2:#CBD5E1}\n"+Object.entries(COL).map(([id,[a,b]])=>
 :root[data-ico] .side .nav svg{width:34px!important;height:34px!important;padding:7px}
 :root[data-ico] .tabs .nav svg{width:32px!important;height:32px!important;padding:6.5px}
 :root[data-ico] .side .navgroup:not(.primary) .nav svg{width:30px!important;height:30px!important;padding:6.5px}
+:root[data-ico="vivos"] .nav svg{background:linear-gradient(150deg,var(--ic2) -35%,var(--ic) 62%);stroke:#fff!important;stroke-width:1.85!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.12),0 3px 8px rgba(15,23,42,.2)}
+:root[data-ico="vivos"] .nav[aria-current="page"] svg{box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--ic),0 4px 10px rgba(15,23,42,.22)}
+svg .f{stroke:none!important;fill:currentColor;fill-opacity:.16}
+:root[data-ico="vivos"] .nav svg .f,:root[data-ico="llenos"] .nav svg .f,:root[data-ico="degradado"] .nav svg .f,.mas-it svg .f{fill:#fff;fill-opacity:.3}
+:root[data-ico="suaves"] .nav svg .f,:root[data-ico="contorno"] .nav svg .f{fill:var(--ic);fill-opacity:.22}
 :root[data-ico="llenos"] .nav svg{background:var(--ic);stroke:#fff!important}
 :root[data-ico="suaves"] .nav svg{background:color-mix(in srgb,var(--ic) 16%,transparent);stroke:var(--ic)!important}
 :root[data-ico="degradado"] .nav svg{background:linear-gradient(145deg,var(--ic2),var(--ic));stroke:#fff!important;box-shadow:0 4px 10px color-mix(in srgb,var(--ic) 35%,transparent)}
@@ -4893,7 +4898,7 @@ t+="\n.nav{--ic:#64748B;--ic2:#CBD5E1}\n"+Object.entries(COL).map(([id,[a,b]])=>
 @media (max-width:760px){.tabs .nav.mas-b{display:flex!important}}
 .mas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
 .mas-it{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:16px;background:color-mix(in srgb,var(--ic,#64748B) 12%,var(--surface));color:var(--ink);font-size:13px;font-weight:600;text-align:center;line-height:1.2}
-.mas-it svg{width:40px;height:40px;box-sizing:border-box;padding:9px;border-radius:50%;background:var(--ic,#64748B);stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mas-it svg{width:44px;height:44px;box-sizing:border-box;padding:10px;border-radius:50%;background:linear-gradient(150deg,var(--ic2,#CBD5E1) -35%,var(--ic,#64748B) 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(15,23,42,.18);stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mas-g{margin:16px 0 0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 /* estilos de ícono en Ajustes */
 .icostyles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -4909,17 +4914,48 @@ if(typeof skinApply==="function"){const sa0=skinApply;skinApply=function(id){con
   try{const cur=skinNow();if(NUEVOS.some(x=>x.id===cur))skinApply(cur)}catch(_){}}
 
 /* ---------- íconos ---------- */
-const ICOS=[["llenos","Redondos llenos"],["suaves","Redondos suaves"],["degradado","Degradado"],["contorno","Contorno"],["clasico","Como antes"]];
-const icoNow=()=>{try{return (typeof apGet==="function"?apGet("ico"):null)||"llenos"}catch(_){return "llenos"}};
+const ICOS=[["vivos","Vivos 2027"],["llenos","Redondos llenos"],["suaves","Redondos suaves"],["degradado","Degradado"],["contorno","Contorno"],["clasico","Como antes"]];
+const icoNow=()=>{try{return (typeof apGet==="function"?apGet("ico"):null)||"vivos"}catch(_){return "vivos"}};
 function icoApply(s){const r=document.documentElement;if(!s||s==="clasico")r.removeAttribute("data-ico");else r.setAttribute("data-ico",s)}
+/* una sola vez: Océano y los íconos «Vivos 2027» quedan como predeterminados (luego se puede cambiar en Ajustes) */
+try{if(typeof apGet==="function"&&apGet("r27def")!=="1"){apSet("skin2","oceano");apSet("ico","vivos");apSet("r27def","1");if(typeof skinApply==="function")skinApply("oceano")}}catch(_){}
 icoApply(icoNow());window.icoApply=icoApply;
 if(typeof aparienciaSection==="function"){const as0=aparienciaSection;aparienciaSection=function(){const h=as0();const cur=icoNow();
-  const demo=s=>{const c=["#F59E0B","#2563EB","#10B981"];return `<span class="row3">${c.map(x=>s==="llenos"?`<i style="background:${x}"></i>`:s==="suaves"?`<i style="background:${x}26;box-shadow:inset 0 0 0 7px ${x}26"></i>`:s==="degradado"?`<i style="background:linear-gradient(145deg,#fff8,${x}),${x}"></i>`:s==="contorno"?`<i style="box-shadow:inset 0 0 0 2px ${x}"></i>`:`<i style="border-radius:6px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)"></i>`).join("")}</span>`};
+  const demo=s=>{const c=["#F59E0B","#2563EB","#10B981"];return `<span class="row3">${c.map(x=>s==="vivos"?`<i style="background:linear-gradient(150deg,#fff9 -35%,${x} 62%),${x};box-shadow:inset 0 1px 0 #fff8,0 2px 5px #0003"></i>`:s==="llenos"?`<i style="background:${x}"></i>`:s==="suaves"?`<i style="background:${x}26;box-shadow:inset 0 0 0 7px ${x}26"></i>`:s==="degradado"?`<i style="background:linear-gradient(145deg,#fff8,${x}),${x}"></i>`:s==="contorno"?`<i style="box-shadow:inset 0 0 0 2px ${x}"></i>`:`<i style="border-radius:6px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)"></i>`).join("")}</span>`};
   const add=`<div class="setrow" style="display:grid;gap:10px;padding-top:4px"><span><b>Estilo de los íconos</b><small>Cada sección con su color, en el menú y en la barra de abajo.</small></span><div class="icostyles" id="icostyles">${ICOS.map(([k,n])=>`<button class="icostyle" data-ico-s="${k}" aria-pressed="${cur===k}">${demo(k)}${n}</button>`).join("")}</div></div>`;
   const i=h.indexOf('<div class="fotobox">');return i>0?h.slice(0,i)+add+h.slice(i):h+add}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ico-s]");if(!b)return;const s=b.dataset.icoS;try{apSet("ico",s)}catch(_){}icoApply(s);
   document.querySelectorAll("[data-ico-s]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
 
+
+/* ---------- dibujos nuevos de los íconos (con relleno suave «f») ---------- */
+const G27={
+ inicio:'<path class="f" d="M5.5 10.2 12 4.8l6.5 5.4V20h-13z"/><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.2h4V20"/>',
+ sermones:'<path class="f" d="M6.5 3.5h7.5l3.5 3.5v13.5h-11z"/><path d="M6.5 3.5h7.5l3.5 3.5v13.5h-11z"/><path d="M14 3.5V7h3.5"/><path d="M9 11.5h6M9 14.5h6M9 17.5h3.5"/>',
+ armarnuevo:'<path class="f" d="M6.5 3.5h7.5l3.5 3.5v13.5h-11z"/><path d="M6.5 3.5h7.5l3.5 3.5v13.5h-11z"/><path d="M12 10.5v6M9 13.5h6"/>',
+ biblia:'<path class="f" d="M5.5 4h11a2 2 0 0 1 2 2v12h-11a2 2 0 0 0-2 2z"/><path d="M5.5 20V6a2 2 0 0 1 2-2h11v16h-11a2 2 0 0 1-2-2"/><path d="M12 7v6.5M9.5 9.3h5"/>',
+ estudio:'<path class="f" d="M3.5 6c2.8-1.3 5.7-1.3 8.5.3v13c-2.8-1.6-5.7-1.6-8.5-.3z"/><path d="M3.5 6c2.8-1.3 5.7-1.3 8.5.3 2.8-1.6 5.7-1.6 8.5-.3v13c-2.8-1.3-5.7-1.3-8.5.3-2.8-1.6-5.7-1.6-8.5-.3z"/><path d="M12 6.3v13"/>',
+ diapositivas:'<rect class="f" x="3.5" y="4.5" width="17" height="11" rx="2"/><rect x="3.5" y="4.5" width="17" height="11" rx="2"/><path d="M10.5 7.8v4.4l3.6-2.2z"/><path d="M12 15.5v3.5M8.5 19.5h7"/>',
+ paralelo:'<rect class="f" x="4" y="4.5" width="7" height="15" rx="1.5"/><rect x="4" y="4.5" width="7" height="15" rx="1.5"/><rect x="13" y="4.5" width="7" height="15" rx="1.5"/><path d="M6.3 8.5h2.5M6.3 11.5h2.5M15.3 8.5h2.5M15.3 11.5h2.5"/>',
+ concordancia:'<circle class="f" cx="10.5" cy="10.5" r="6"/><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/><path d="M8 9h5M8 12h3.5"/>',
+ marcas:'<path class="f" d="M7 3.5h10v17l-5-3.6-5 3.6z"/><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/><path d="M10 8.5h4"/>',
+ lectura:'<rect class="f" x="4" y="5" width="16" height="15" rx="2.5"/><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3.5v3M15.5 3.5v3"/><path d="m9 14.5 2 2 4-4"/>',
+ guia:'<circle class="f" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="m15.3 8.7-2 4.6-4.6 2 2-4.6z"/>',
+ esquema:'<rect class="f" x="3.5" y="4" width="7" height="5" rx="1.3"/><rect x="3.5" y="4" width="7" height="5" rx="1.3"/><path d="M7 9v9h5M7 13.5h5"/><rect x="12" y="11.5" width="8.5" height="4" rx="1.2"/><rect x="12" y="16" width="8.5" height="4" rx="1.2"/>',
+ quien:'<circle class="f" cx="9" cy="8.5" r="3.3"/><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.8-3.6 3.2-5.5 6-5.5s5.2 1.9 6 5.5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17.5 14.3c1.8.7 3 2.4 3.5 5.2"/>',
+ lugares:'<path class="f" d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+ cronologia:'<path d="M3.5 12h17"/><circle class="f" cx="7" cy="12" r="2.4"/><circle cx="7" cy="12" r="2.4"/><circle cx="17" cy="12" r="2.4"/><path d="M12 6v12M10 6h4M10 18h4"/>',
+ cuadernos:'<path class="f" d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-11z"/><path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-11z"/><path d="M4.5 7.5h4M4.5 12h4M4.5 16.5h4M11 8.5h5"/>',
+ libros:'<rect class="f" x="4" y="4.5" width="4.5" height="15" rx="1"/><rect x="4" y="4.5" width="4.5" height="15" rx="1"/><rect x="9.5" y="4.5" width="4.5" height="15" rx="1"/><path d="m15.2 6 3.6-1 2.7 13.6-3.6 1z"/><path d="M4 8h4.5M9.5 16h4.5"/>',
+ calendario:'<path class="f" d="M4 7.5a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 7.5v2H4z"/><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M8.5 3.5v3M15.5 3.5v3"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"/>',
+ series:'<rect class="f" x="3.5" y="8.5" width="13" height="11" rx="2"/><rect x="3.5" y="8.5" width="13" height="11" rx="2"/><path d="M6.5 5.8h11.5a2 2 0 0 1 2 2v9"/><path d="M9.5 3.5h9"/>',
+ resumen:'<rect class="f" x="10.2" y="8" width="3.6" height="11" rx="1"/><path d="M4 19.5h16"/><rect x="5" y="12" width="3.6" height="7" rx="1"/><rect x="10.2" y="8" width="3.6" height="11" rx="1"/><rect x="15.4" y="4.5" width="3.6" height="14.5" rx="1"/>',
+ banco:'<path class="f" d="M12 3.5a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.6 1.3 2.6h5c0-1 .5-1.9 1.3-2.6A6 6 0 0 0 12 3.5z"/><path d="M12 3.5a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.6 1.3 2.6h5c0-1 .5-1.9 1.3-2.6A6 6 0 0 0 12 3.5z"/><path d="M9.8 19.5h4.4M10.6 22h2.8"/>',
+ reglamento:'<path class="f" d="M12 3.5 5 6.2v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.2z"/><path d="M12 3.5 5 6.2v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.2z"/><path d="M9 10h6M9 13.5h4.5"/>',
+ plan:'<rect class="f" x="5" y="5" width="14" height="15.5" rx="2"/><rect x="5" y="5" width="14" height="15.5" rx="2"/><path d="M9 3.5h6v3H9z"/><path d="m8.5 12 1.6 1.6 3-3M8.5 16.5h7"/>',
+ predicar:'<rect class="f" x="9" y="3" width="6" height="11" rx="3"/><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+ ajustes:'<circle class="f" cx="12" cy="12" r="7"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/><circle cx="12" cy="12" r="5.2"/><circle cx="12" cy="12" r="2"/>'
+};
 /* ---------- 3. «Más» en el iPhone ---------- */
 const ICO_MAS='<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>';
 function masSheet(){const sh=document.getElementById("sheet");if(!sh)return;const T=new Set((typeof TABS!=="undefined"?TABS:[]).map(x=>x[0]));
@@ -4931,6 +4967,7 @@ function masSheet(){const sh=document.getElementById("sheet");if(!sh)return;cons
   sh.hidden=false;sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}if(e.target.closest("[data-go],a"))closeSheet()}}
 window.masSheet=masSheet;
 (function setup(){if(typeof renderNav!=="function"||typeof TABS==="undefined"){setTimeout(setup,60);return}
+  if(typeof ICO!=="undefined")for(const k in G27)try{ICO[k]=G27[k]}catch(_){}
   if(renderNav._mas)return;const rn0=renderNav;renderNav=function(){rn0();const tn=document.getElementById("tabnav");if(tn&&!tn.querySelector(".mas-b"))tn.insertAdjacentHTML("beforeend",`<button class="nav mas-b" type="button" id="masb" aria-label="Más secciones" style="--ic:#475569;--ic2:#CBD5E1"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_MAS}</svg>Más</button>`)};renderNav._mas=1;
   try{renderNav()}catch(_){}})();
 document.addEventListener("click",e=>{if(e.target.closest("#masb"))masSheet()});
