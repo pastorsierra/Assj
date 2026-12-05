@@ -4820,6 +4820,97 @@ window.viewReglamento=function(v,opts={}){
 setTimeout(()=>{try{if(typeof loadLib==="function")loadLib().then(()=>regLoad()).catch(()=>{})}catch(_){}},3500);
 })();
 
+/* ============ Renovación 2027: temas vivos, íconos redondos por sección y botón «Más» en el iPhone ============
+   - 7 temas nuevos en Ajustes → Apariencia (se suman a los 6 de antes; el tema guardado no cambia).
+   - «Estilo de los íconos»: redondos llenos (predeterminado), suaves, degradado, contorno o como antes. Clave: apKey("ico").
+   - Cada sección tiene su color: Enseñanzas dorado, Biblia azul, Estudio verde, Diapositivas morado, Año naranja, Manual vino, Banco verde agua.
+   - En el iPhone, la barra de abajo suma «Más», con todas las secciones a la vista.
+   Va en el Taller y en Kerigma. Solo CSS y una hoja; no toca datos guardados. */
+(function(){
+/* ---------- 1. temas ---------- */
+const NUEVOS=[
+ {id:"ipuc27",n:"IPUC 2027",d:"El azul y el dorado de siempre, más vivos.",c:["#F4F6FB","#E7EDFB","#2563EB","#F2B21B"],dark:0,
+  v:"--bg:#F4F6FB;--surface:#FFFFFF;--sunk:#EAF0FC;--side:#FFFFFF;--raise:#FFFFFF;--ink:#0F1B33;--ink2:#25324D;--muted:#56627A;--line:#DCE3F2;--line2:#E8EDF7;--azul:#2563EB;--azul-ink:#FFFFFF;--navy:#0E2A6B;--navy-ink:#FFFFFF;--navy-mut:#BFD0F5;--oro:#E2A50F;--oro-t:#B7791F;--oro-soft:#FEF3C7;--oro-cta:#FCD34D;--hoja:#E2A50F;--titulo:#0E2A6B;--verde:#059669;--mark:#FDE68A;--danger:#DC2626;--sky:#E0EAFF"},
+ {id:"atardecer",n:"Atardecer",d:"Coral y morado sobre crema. Cálido y alegre.",c:["#FFF7ED","#FDE7D6","#C026D3","#FF6B4A"],dark:0,
+  v:"--bg:#FFF7ED;--surface:#FFFFFF;--sunk:#FDECDD;--side:#FFF1E4;--raise:#FFFFFF;--ink:#2B1B33;--ink2:#432C4D;--muted:#6E5A6F;--line:#F2D9C6;--line2:#F7E6D8;--azul:#9333EA;--azul-ink:#FFFFFF;--navy:#3B1556;--navy-ink:#FFFFFF;--navy-mut:#E3C8F0;--oro:#F05A3A;--oro-t:#C2410C;--oro-soft:#FFE4D6;--oro-cta:#FFE066;--hoja:#F05A3A;--titulo:#3B1556;--verde:#0F9F77;--mark:#FFE29A;--danger:#DC2626;--sky:#FCE7F3"},
+ {id:"esmeralda",n:"Esmeralda y mostaza",d:"Verde bosque con mostaza. Sereno y elegante.",c:["#F7F5EE","#ECE8DA","#065F46","#EAB308"],dark:0,
+  v:"--bg:#F7F5EE;--surface:#FFFFFF;--sunk:#EFECE0;--side:#F1EEE3;--raise:#FFFFFF;--ink:#14281F;--ink2:#243B30;--muted:#5B6B62;--line:#E2DDCB;--line2:#ECE8DA;--azul:#047857;--azul-ink:#FFFFFF;--navy:#0B3B2E;--navy-ink:#FFFFFF;--navy-mut:#BFE0D2;--oro:#CA8A04;--oro-t:#A16207;--oro-soft:#FEF6CF;--oro-cta:#FACC15;--hoja:#CA8A04;--titulo:#0B3B2E;--verde:#047857;--mark:#FDEFA0;--danger:#B91C1C;--sky:#E3F3EC"},
+ {id:"turquesa",n:"Turquesa y coral",d:"Colores de mar Caribe. Fresco y luminoso.",c:["#F0FDFA","#D5F5EF","#0F766E","#FB7185"],dark:0,
+  v:"--bg:#F0FDFA;--surface:#FFFFFF;--sunk:#E0F7F2;--side:#E8FAF6;--raise:#FFFFFF;--ink:#0F2E2C;--ink2:#1E4542;--muted:#4E6E6A;--line:#CDEDE7;--line2:#DFF5F0;--azul:#0E7490;--azul-ink:#FFFFFF;--navy:#0F766E;--navy-ink:#FFFFFF;--navy-mut:#C5EEE8;--oro:#E11D48;--oro-t:#BE123C;--oro-soft:#FFE4E8;--oro-cta:#FB7185;--hoja:#E11D48;--titulo:#0F5E58;--verde:#0F766E;--mark:#FDE68A;--danger:#DC2626;--sky:#DDF6FB"},
+ {id:"vino",n:"Vino y arena",d:"Burdeos con dorado sobre arena. Solemne.",c:["#FAF3E8","#EFE2CF","#7F1D1D","#D97706"],dark:0,
+  v:"--bg:#FAF3E8;--surface:#FFFDF8;--sunk:#F2E7D6;--side:#F4EBDD;--raise:#FFFDF8;--ink:#2A1414;--ink2:#462525;--muted:#6E5555;--line:#EBDCC5;--line2:#F2E7D6;--azul:#9F1239;--azul-ink:#FFFFFF;--navy:#5B1220;--navy-ink:#FFF7ED;--navy-mut:#F0CFD3;--oro:#D97706;--oro-t:#B45309;--oro-soft:#FDEBD0;--oro-cta:#F59E0B;--hoja:#B45309;--titulo:#7F1D1D;--verde:#3F7A4D;--mark:#F8DE9C;--danger:#B91C1C;--sky:#F6E5E7"},
+ {id:"terracota",n:"Terracota y oliva",d:"Colores de tierra. Natural y acogedor.",c:["#FDF8F0","#F3E7D6","#C2410C","#65A30D"],dark:0,
+  v:"--bg:#FDF8F0;--surface:#FFFFFF;--sunk:#F6ECDD;--side:#F7EEE1;--raise:#FFFFFF;--ink:#2B2118;--ink2:#47372A;--muted:#6F5E4E;--line:#EEDFCB;--line2:#F5EADB;--azul:#C2410C;--azul-ink:#FFFFFF;--navy:#7C2D12;--navy-ink:#FFFFFF;--navy-mut:#F3D3C1;--oro:#65A30D;--oro-t:#4D7C0F;--oro-soft:#ECF7D4;--oro-cta:#A3E635;--hoja:#65A30D;--titulo:#7C2D12;--verde:#4D7C0F;--mark:#FBE3A6;--danger:#B91C1C;--sky:#FBEADF"},
+ {id:"violeta",n:"Noche violeta",d:"Oscuro, con lila y menta. Para preparar de noche.",c:["#15132E","#0C0A1F","#A78BFA","#34D399"],dark:1,
+  v:"--bg:#15132E;--surface:#1E1B40;--sunk:#252250;--side:#0F0D24;--raise:#252250;--ink:#EDEBFF;--ink2:#D7D3F5;--muted:#A19DC7;--line:#2E2A5C;--line2:#262351;--azul:#A78BFA;--azul-ink:#140F2E;--navy:#4C1D95;--navy-ink:#FFFFFF;--navy-mut:#CFC3F5;--oro:#34D399;--oro-t:#5EEAD4;--oro-soft:#163B36;--oro-cta:#34D399;--hoja:#34D399;--titulo:#DDD6FE;--verde:#6EE7B7;--mark:#4B3B8F;--danger:#FB8A8A;--sky:#211E45;--sh:0 1px 2px rgba(0,0,0,.4)"}
+];
+if(typeof SKINS!=="undefined")for(const k of NUEVOS)if(!SKINS.some(s=>s.id===k.id))SKINS.push({id:k.id,n:k.n,d:k.d,c:k.c});
+const css=document.createElement("style");css.id="renuevo27";
+let t=NUEVOS.map(k=>`:root[data-ui][data-skin="${k.id}"]{${k.v};color-scheme:${k.dark?"dark":"light"}}`).join("\n");
+/* ---------- 2. color de cada sección ---------- */
+const COL={inicio:["#6366F1","#A5B4FC"],sermones:["#F59E0B","#FCD34D"],armarnuevo:["#F59E0B","#FCD34D"],biblia:["#2563EB","#93C5FD"],paralelo:["#2563EB","#93C5FD"],concordancia:["#2563EB","#93C5FD"],marcas:["#3B82F6","#BFDBFE"],lectura:["#3B82F6","#BFDBFE"],
+ estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],
+ diapositivas:["#8B5CF6","#C4B5FD"],plan:["#F97316","#FDBA74"],calendario:["#F97316","#FDBA74"],series:["#EA580C","#FDBA74"],resumen:["#EA580C","#FDBA74"],predicar:["#EF4444","#FCA5A5"],
+ banco:["#14B8A6","#5EEAD4"],reglamento:["#BE123C","#FDA4AF"],ajustes:["#64748B","#CBD5E1"],mas:["#475569","#CBD5E1"],nuevas:["#F59E0B","#FCD34D"],buscar:["#2563EB","#93C5FD"]};
+t+="\n.nav{--ic:#64748B;--ic2:#CBD5E1}\n"+Object.entries(COL).map(([id,[a,b]])=>`.nav[data-go="${id}"],.mas-it[data-go="${id}"]{--ic:${a};--ic2:${b}}`).join("")+`.nav[href="diapositivas.html"],.mas-it[href="diapositivas.html"]{--ic:#8B5CF6;--ic2:#C4B5FD}
+:root[data-ico] .side .nav svg,:root[data-ico] .tabs .nav svg{box-sizing:border-box;border-radius:50%;transition:transform .15s}
+:root[data-ico] .side .nav svg{width:34px!important;height:34px!important;padding:7px}
+:root[data-ico] .tabs .nav svg{width:32px!important;height:32px!important;padding:6.5px}
+:root[data-ico] .side .navgroup:not(.primary) .nav svg{width:30px!important;height:30px!important;padding:6.5px}
+:root[data-ico="llenos"] .nav svg{background:var(--ic);stroke:#fff!important}
+:root[data-ico="suaves"] .nav svg{background:color-mix(in srgb,var(--ic) 16%,transparent);stroke:var(--ic)!important}
+:root[data-ico="degradado"] .nav svg{background:linear-gradient(145deg,var(--ic2),var(--ic));stroke:#fff!important;box-shadow:0 4px 10px color-mix(in srgb,var(--ic) 35%,transparent)}
+:root[data-ico="contorno"] .nav svg{background:var(--surface);box-shadow:inset 0 0 0 2px var(--ic);stroke:var(--ic)!important}
+:root[data-ico] .nav[aria-current="page"] svg{transform:scale(1.08)}
+:root[data-ico] .tabs .nav[aria-current="page"]{color:var(--ic)!important}
+/* botón «Más» y su hoja (solo iPhone) */
+.tabs .nav.mas-b{display:none!important}
+@media (max-width:760px){.tabs .nav.mas-b{display:flex!important}}
+.mas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.mas-it{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:16px;background:color-mix(in srgb,var(--ic,#64748B) 12%,var(--surface));color:var(--ink);font-size:13px;font-weight:600;text-align:center;line-height:1.2}
+.mas-it svg{width:40px;height:40px;box-sizing:border-box;padding:9px;border-radius:50%;background:var(--ic,#64748B);stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mas-g{margin:16px 0 0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+/* estilos de ícono en Ajustes */
+.icostyles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.icostyle{all:unset;cursor:pointer;display:grid;gap:8px;justify-items:center;padding:12px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600;text-align:center}
+.icostyle[aria-pressed="true"]{border-color:var(--azul);box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 22%,transparent)}
+.icostyle .row3{display:flex;gap:6px}
+.icostyle .row3 i{width:26px;height:26px;border-radius:50%;display:block}`;
+css.textContent=t;document.head.appendChild(css);
+
+/* aplicar los temas nuevos (y dejar los de antes como estaban) */
+if(typeof skinApply==="function"){const sa0=skinApply;skinApply=function(id){const k=NUEVOS.find(x=>x.id===id);if(!k)return sa0(id);
+  const r=document.documentElement;r.removeAttribute("data-skin");r.removeAttribute("data-theme");r.setAttribute("data-ui","moderno");r.setAttribute("data-skin",id);r.setAttribute("data-theme",k.dark?"dark":"light")};
+  try{const cur=skinNow();if(NUEVOS.some(x=>x.id===cur))skinApply(cur)}catch(_){}}
+
+/* ---------- íconos ---------- */
+const ICOS=[["llenos","Redondos llenos"],["suaves","Redondos suaves"],["degradado","Degradado"],["contorno","Contorno"],["clasico","Como antes"]];
+const icoNow=()=>{try{return (typeof apGet==="function"?apGet("ico"):null)||"llenos"}catch(_){return "llenos"}};
+function icoApply(s){const r=document.documentElement;if(!s||s==="clasico")r.removeAttribute("data-ico");else r.setAttribute("data-ico",s)}
+icoApply(icoNow());window.icoApply=icoApply;
+if(typeof aparienciaSection==="function"){const as0=aparienciaSection;aparienciaSection=function(){const h=as0();const cur=icoNow();
+  const demo=s=>{const c=["#F59E0B","#2563EB","#10B981"];return `<span class="row3">${c.map(x=>s==="llenos"?`<i style="background:${x}"></i>`:s==="suaves"?`<i style="background:${x}26;box-shadow:inset 0 0 0 7px ${x}26"></i>`:s==="degradado"?`<i style="background:linear-gradient(145deg,#fff8,${x}),${x}"></i>`:s==="contorno"?`<i style="box-shadow:inset 0 0 0 2px ${x}"></i>`:`<i style="border-radius:6px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)"></i>`).join("")}</span>`};
+  const add=`<div class="setrow" style="display:grid;gap:10px;padding-top:4px"><span><b>Estilo de los íconos</b><small>Cada sección con su color, en el menú y en la barra de abajo.</small></span><div class="icostyles" id="icostyles">${ICOS.map(([k,n])=>`<button class="icostyle" data-ico-s="${k}" aria-pressed="${cur===k}">${demo(k)}${n}</button>`).join("")}</div></div>`;
+  const i=h.indexOf('<div class="fotobox">');return i>0?h.slice(0,i)+add+h.slice(i):h+add}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ico-s]");if(!b)return;const s=b.dataset.icoS;try{apSet("ico",s)}catch(_){}icoApply(s);
+  document.querySelectorAll("[data-ico-s]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+
+/* ---------- 3. «Más» en el iPhone ---------- */
+const ICO_MAS='<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>';
+function masSheet(){const sh=document.getElementById("sheet");if(!sh)return;const T=new Set((typeof TABS!=="undefined"?TABS:[]).map(x=>x[0]));
+  const it=(id,n)=>id==="diapositivas"?`<a class="mas-it" href="diapositivas.html">${icon(id,"")}${esc(n)}</a>`:`<button class="mas-it" data-go="${id}">${typeof ICO!=="undefined"&&ICO[id]?icon(id,""):`<svg viewBox="0 0 24 24">${ICO_MAS}</svg>`}${esc(n)}</button>`;
+  const prim=(typeof TABS!=="undefined"?TABS:[]).filter(([id])=>id!=="inicio");
+  const groups=(typeof NAV!=="undefined"?NAV:[]).map(g=>{const its=g.items.filter(([id])=>!T.has(id));return its.length?`<p class="mas-g">${esc(g.grupo||"Más")}</p><div class="mas-grid">${its.map(([id,n])=>it(id,n)).join("")}</div>`:""}).join("");
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Todas las secciones"><div class="sheet-h"><h2>Todo el ${window.__AP==="ar_"?"Kerigma":"Taller"}</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
+    <div class="mas-grid">${prim.map(([id,n])=>it(id,n)).join("")}</div>${groups}<p class="mas-g">App</p><div class="mas-grid">${it("ajustes","Ajustes")}</div></div>`;
+  sh.hidden=false;sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}if(e.target.closest("[data-go],a"))closeSheet()}}
+window.masSheet=masSheet;
+(function setup(){if(typeof renderNav!=="function"||typeof TABS==="undefined"){setTimeout(setup,60);return}
+  if(renderNav._mas)return;const rn0=renderNav;renderNav=function(){rn0();const tn=document.getElementById("tabnav");if(tn&&!tn.querySelector(".mas-b"))tn.insertAdjacentHTML("beforeend",`<button class="nav mas-b" type="button" id="masb" aria-label="Más secciones" style="--ic:#475569;--ic2:#CBD5E1"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO_MAS}</svg>Más</button>`)};renderNav._mas=1;
+  try{renderNav()}catch(_){}})();
+document.addEventListener("click",e=>{if(e.target.closest("#masb"))masSheet()});
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
@@ -5607,7 +5698,7 @@ function homeHero(){const el=$("#hero");if(!el)return;const tY=hoyYMD();
     el.innerHTML=`${mark}<p class="label">Próxima predicación · ${esc(cuando)}</p><h2>${esc(inf?inf.t:nx.titulo)}</h2>${sub?`<p class="hero-sub">${esc(sub)}</p>`:""}<p class="hero-meta">${esc([inf&&inf.r,inf&&inf.f,nx.lugar].filter(Boolean).join(" · "))}</p>
     <div class="hero-acts">${inf?`<button class="btn gold" data-ref="${esc(nx.ref)}">Abrir enseñanza</button>`:""}${sl?`<button class="btn hero-ghost" data-slides="${esc(sl)}">${icon("diapositivas","")}<span>Diapositivas</span></button>`:""}<button class="btn hero-ghost hero-ib" data-go="calendario" aria-label="Calendario de predicación" title="Calendario de predicación">${icon("calendario","")}</button></div>`}
   else el.innerHTML=`${mark}<p class="label">Su próxima predicación</p><h2>¿Qué va a predicar esta semana?</h2><p class="hero-sub">Agéndela en el calendario y aquí la tendrá a mano cada vez que abra la app.</p>
-    <div class="hero-acts"><button class="btn gold" data-go="calendario">${icon("calendario","")}Agendar en el calendario</button><button class="btn hero-ghost" data-go="armarnuevo">${icon("nueva","")}Nueva enseñanza</button></div>`}
+    <div class="hero-acts"><button class="btn gold" data-go="calendario">${icon("calendario","")}Agendar en el calendario</button><button class="btn hero-ghost" data-go="armarnuevo">${icon("nueva","")}<span>Nueva enseñanza</span></button></div>`}
 function homeLectura(){const el=$("#lectcard");if(!el||!BIBLE)return;
   const vtxt=(b,c)=>{const vs=(BIBLE[b]&&BIBLE[b].chs[c-1]||[]).filter(Boolean);const t=String(vs[0]||"");return t.length>130?t.slice(0,128).replace(/\s+\S*$/,"")+"…":t};
   const st=typeof lectState==="function"&&lectState();
