@@ -5051,6 +5051,7 @@ css.textContent=`
  .pu-bar [data-u=prev]{grid-area:2/1!important}.pu-bar [data-u=next]{grid-area:2/2!important}.pu-bar [data-u=foco]{grid-area:2/3!important}
  .pu-bar .pu-time{grid-area:2/4!important}.pu-bar [data-u=smaller]{grid-area:2/5!important}.pu-bar [data-u=bigger]{grid-area:2/6!important}
  .pu-bar .pu-lg{display:none}
+ .pu-bar [data-u=man27]{grid-area:1/5!important}.pu-bar:has([data-u=man27]) .pu-sel{grid-area:1/2/2/5!important}.pu-bar:has([data-u=man27]):has([data-u=pred]) .pu-sel{grid-area:1/2/2/4!important}.pu-bar:has([data-u=man27]) [data-u=pred]{grid-area:1/4!important}
  .pu-steps{position:absolute;left:0;right:0;top:var(--pubar,96px);z-index:3;padding-top:4px;padding-bottom:4px;transition:transform .22s ease}
  .pu.nobar .pu-steps{transform:translateY(calc(-1 * var(--pubar,96px) - 20px))}
  .pu-steps span{display:none}
@@ -5077,7 +5078,12 @@ css.textContent=`
 .cmf-box p{margin:0;color:var(--muted);font-size:14.5px}
 .cmf-box label{display:grid;gap:5px;font-size:14px;font-weight:600}
 .cmf-box input,.cmf-box select,.cmf-box textarea{font:16px var(--f-ui,system-ui);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
-.cmf-box textarea{min-height:80px;resize:vertical}
+.cmf-box textarea{min-height:70px;resize:vertical}
+.cmf-si span{display:flex;align-items:center;gap:8px;font-size:15px}.cmf-si input{width:20px;height:20px;padding:0}
+.pr-f{all:unset;cursor:pointer;font-size:14.5px;font-weight:600;color:var(--ink)}
+.pr-ed{font-size:12px;font-weight:600;color:var(--azul);text-decoration:underline;margin-left:4px}
+.pr-edit{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-top:6px}
+.pr-edit input{font:16px var(--f-ui,system-ui);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .cmf-row{display:flex;gap:8px;justify-content:flex-end}
 .pr-n{display:block;grid-column:1/-1;font-size:13.5px;color:var(--muted);margin-top:2px}
 `;
@@ -5110,6 +5116,7 @@ function mejorar(m){
   try{if(!ls.get("tp_pu27",0)){pref.theme="tema";setPref(pref);ls.set("tp_pu27",1)}}catch(_){}
   aplicarFondo(m,pref.theme);
   const right=m.querySelector(".pu-right");if(right&&!right.querySelector('[data-u="foco"]'))right.insertAdjacentHTML("afterbegin",`<button class="pu-b" data-u="foco" title="Ver solo el punto en que va, con letra grande"><svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg><span class="pu-lg">&nbsp;Enfoque</span></button>`);
+  if(right&&typeof regFind==="function"&&!right.querySelector('[data-u="man27"]')){right.insertAdjacentHTML("afterbegin",`<button class="pu-b" data-u="man27" title="Consultar el Manual de la IPUC"><svg class="pu-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6.2v5.3c0 4.4 3 7.8 7 9 4-1.2 7-4.6 7-9V6.2z"/><path d="M9 10h6M9 13.5h4.5"/></svg><span class="pu-lg">&nbsp;Manual</span></button>`)}
   const hs=secs(m);const prog=m.querySelector(".pu-prog");
   if(prog&&hs.length&&!m.querySelector(".pu-steps")){prog.insertAdjacentHTML("afterend",`<div class="pu-steps" aria-hidden="true">${hs.map(()=>"<i><b></b></i>").join("")}<span></span></div>`)}
   const sc=m.querySelector(".pu-scroll");sc.addEventListener("scroll",()=>pasos(m),{passive:true});pasos(m);
@@ -5117,6 +5124,7 @@ function mejorar(m){
   if(!m._27l){m._27l=1;m.addEventListener("click",e=>{const sc=m.querySelector(".pu-scroll");const u=e.target.closest("[data-u]")?.dataset.u;if(!u)return;
     if(u==="theme"){e.stopPropagation();const p=getPref();p.theme=FONDOS[(FONDOS.indexOf(FONDOS.includes(p.theme)?p.theme:"tema")+1)%FONDOS.length];setPref(p);aplicarFondo(m,p.theme);return}
     if(u==="bigger"||u==="smaller"){e.stopPropagation();const p=getPref();const y=sc.scrollTop/(sc.scrollHeight||1);p.size=Math.max(14,Math.min(44,(p.size||26)+(u==="bigger"?2:-2)));m.style.setProperty("--ps",p.size+"px");sc.scrollTop=y*sc.scrollHeight;setPref(p);return}
+    if(u==="man27"){e.stopPropagation();if(typeof manualPulpito27==="function")manualPulpito27(m);return}
     if(u==="foco"){e.stopPropagation();if(m.classList.contains("foco")){focoOff(m);return}const i=Math.max(0,idxActual(m));if(foco(m,i)){m.classList.add("foco");e.target.closest("[data-u]").classList.add("on")}return}
     if((u==="next"||u==="prev")&&m.classList.contains("foco")){e.stopPropagation();foco(m,(m._foco||0)+(u==="next"?1:-1));return}
   },true)}
@@ -5157,16 +5165,19 @@ function citasBarra(){const m=document.getElementById("pulpit"),ov=m&&m.querySel
 
 /* ¿Cómo me fue? */
 function comoMeFue({k,min,secs:S}){const old=document.getElementById("cmf");if(old)old.remove();const d=document.createElement("div");d.id="cmf";d.className="cmf";
-  d.innerHTML=`<form class="cmf-box" role="dialog" aria-modal="true" aria-labelledby="cmft"><h2 id="cmft">¿Cómo le fue?</h2><p>Unas notas rápidas para la próxima vez que predique este mensaje. Es opcional.</p>
+  d.innerHTML=`<form class="cmf-box" role="dialog" aria-modal="true" aria-labelledby="cmft"><h2 id="cmft">¿La predicó?</h2><p>Si la predicó, anote el día. Si solo la estaba repasando, toque «Ahora no» y no se guarda nada.</p>
+  <label class="cmf-si"><span><input type="checkbox" name="si" checked> Sí, la prediqué</span></label>
+  <label>Fecha en que la predicó<input type="date" name="f" value="${predToday()}"></label>
+  <label>Lugar o iglesia (opcional)<input type="text" name="l" placeholder="Ej.: Urumita"></label>
   <label>Duró (minutos)<input type="number" inputmode="numeric" min="1" max="240" value="${min}" name="d"></label>
   ${S.length?`<label>¿Qué punto se alargó?<select name="p"><option value="">Ninguno en especial</option>${S.map(s=>`<option>${esc(s.replace(/^([IVX]+)\s*/,"$1. "))}</option>`).join("")}</select></label>`:""}
   <label>Nota<textarea name="n" placeholder="Ej.: la iglesia respondió en el punto II; acortar la introducción"></textarea></label>
   <div class="cmf-row"><button class="btn ghost" type="button" data-x>Ahora no</button><button class="btn primary" type="submit">Guardar</button></div></form>`;
   document.body.append(d);
   d.onclick=e=>{if(e.target===d||e.target.closest("[data-x]"))d.remove()};
-  d.querySelector("form").onsubmit=e=>{e.preventDefault();const f=e.target;const dur=+f.d.value||min,p=f.p?f.p.value:"",n=f.n.value.trim();
-    try{const hoy=predToday();const l=predLog(k);let x=l.find(z=>z.f===hoy);if(!x){x={f:hoy,l:""};l.push(x)}x.d=dur;if(p)x.p=p;else delete x.p;if(n)x.n=n;else delete x.n;predLogSave(k,l);
-      document.querySelectorAll(".predbox[data-pk]").forEach(b=>{if(b.dataset.pk===k)b.outerHTML=predBox(k)});toast("Guardado en Predicaciones")}catch(err){toast("No se pudo guardar")}
+  d.querySelector("form").onsubmit=e=>{e.preventDefault();const f=e.target;if(!f.si.checked){d.remove();return}const fe=f.f.value||predToday(),lu=f.l.value.trim();const dur=+f.d.value||min,p=f.p?f.p.value:"",n=f.n.value.trim();
+    try{const l=predLog(k);let x=l.find(z=>z.f===fe);if(!x){x={f:fe,l:""};l.push(x)}if(lu)x.l=lu;x.d=dur;if(p)x.p=p;else delete x.p;if(n)x.n=n;else delete x.n;predLogSave(k,l);
+      document.querySelectorAll(".predbox[data-pk]").forEach(b=>{if(b.dataset.pk===k)b.outerHTML=predBox(k)});try{predSync(k,true)}catch(_){}toast("Anotada como predicada el "+fmtDate(fe))}catch(err){toast("No se pudo guardar")}
     d.remove()};
 }
 window.comoMeFue=comoMeFue;
@@ -5532,6 +5543,15 @@ css.textContent=`
 .cq b{font-size:15px}.cq p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
 .cq-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--sunk)}
 .cq-row span{flex:1;min-width:160px;font-size:14px}
+.pu-man{position:absolute;inset:0;z-index:8;overflow:auto;background:var(--pbg);color:var(--pfg)}
+.pu-man .pu-bbar{position:sticky;top:0;z-index:2}
+.pu-man-in{max-width:860px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 60px;display:grid;gap:10px}
+.pu-man-in input{font:18px var(--f-ui,system-ui);padding:12px 14px;border-radius:12px;border:1px solid var(--pline);background:var(--pbg);color:var(--pfg)}
+.pu-man-l{display:grid;gap:4px}
+.pu-man-r{all:unset;cursor:pointer;display:grid;gap:2px;padding:12px;border-radius:12px;border:1px solid var(--pline)}
+.pu-man-r b{font-size:18px}.pu-man-r span{font-size:14px;color:var(--pmut)}
+.pu-man-a h2{margin:12px 0 8px;font-size:calc(var(--ps,26px) * .9);color:var(--pacc)}
+.pu-man-a p{margin:0;font-size:var(--ps,26px);line-height:1.6}
 .cm{position:fixed;inset:0;z-index:110;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:rgba(10,15,30,.45)}
 @media (min-width:700px){.cm{align-items:center}}
 .cm-box{width:min(560px,100%);max-height:min(80vh,640px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden}
@@ -5585,9 +5605,12 @@ function etiqueta(a){return "Manual de la IPUC, "+[a.p,a.g!==a.p?a.g:"",a.t!==a.
 function botonManual(){const tools=document.querySelector("#armform .arm-tools");if(!tools||tools.querySelector("[data-man27]")||typeof regFind!=="function")return;
   tools.insertAdjacentHTML("beforeend",`<button class="btn small" data-man27 type="button">Citar el Manual</button>`);
   tools.querySelector("[data-man27]").addEventListener("click",e=>{e.stopPropagation();abrir()})}
-async function abrir(){const campo=typeof armFocus!=="undefined"?armFocus:null;
+function botonNotas(){const ta=document.getElementById("e_notas");if(!ta||typeof regFind!=="function")return;const lab=document.querySelector('label[for="e_notas"]');if(!lab||lab.querySelector("[data-man27n]"))return;
+  ta.addEventListener("blur",()=>{ta._sel=[ta.selectionStart,ta.selectionEnd]});lab.insertAdjacentHTML("beforeend",` <button class="btn small" type="button" data-man27n style="margin-left:8px">Citar el Manual</button>`);
+  lab.querySelector("[data-man27n]").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();abrir(ta)})}
+async function abrir(fijo){const campo=fijo||(typeof armFocus!=="undefined"?armFocus:null);
   if(!campo||!document.body.contains(campo)){toast("Toque primero el campo donde quiere poner la cita");return}
-  const pos=[campo.selectionStart,campo.selectionEnd];
+  const pos=fijo&&document.activeElement!==fijo?(fijo._sel||[fijo.value.length,fijo.value.length]):[campo.selectionStart,campo.selectionEnd];
   try{await regReady()}catch(_){toast("Para citar el Manual, ábralo una vez con su clave");return}
   const d=document.createElement("div");d.className="cm";d.id="cm27";
   d.innerHTML=`<div class="cm-box" role="dialog" aria-modal="true" aria-labelledby="cmh"><div class="cm-h"><h2 id="cmh">Citar el Manual</h2><button class="btn ghost" data-x>Cerrar</button></div>
@@ -5607,16 +5630,30 @@ async function abrir(){const campo=typeof armFocus!=="undefined"?armFocus:null;
     PV.querySelector("[data-back]").onclick=()=>{PV.hidden=true;L.hidden=false;inp.focus()};
     PV.querySelector("[data-put]").onclick=()=>{const conTx=PV.querySelector("#cmtx").checked;const txt=conTx?`«${corto}» (${etiqueta(a)})`:`(${etiqueta(a)})`;
       const v=campo.value,ins=(pos[0]>0&&!/\s$/.test(v.slice(0,pos[0]))?" ":"")+txt;campo.value=v.slice(0,pos[0])+ins+v.slice(pos[1]);
-      try{setK(campo.dataset.k,campo.value);armChanged()}catch(_){campo.dispatchEvent(new Event("input",{bubbles:true}))}
+      if(campo.dataset.k&&typeof setK==="function"){try{setK(campo.dataset.k,campo.value);armChanged()}catch(_){}}else campo.dispatchEvent(new Event("input",{bubbles:true}))
       const p=pos[0]+ins.length;d.remove();try{campo.focus();campo.setSelectionRange(p,p)}catch(_){}toast("Cita del Manual puesta")}};
 }
 window.citarManual27=abrir;
+
+/* ---------- 4. el Manual dentro del Modo Predicar ---------- */
+async function manualPulpito(m){if(!m)return;try{await regReady()}catch(_){toast("Para usar el Manual, ábralo una vez con su clave");return}
+  let ov=m.querySelector(".pu-man");if(ov){ov.remove()}
+  ov=document.createElement("div");ov.className="pu-man";
+  ov.innerHTML=`<div class="pu-bbar"><button class="pu-b" data-mx>‹ Volver a la enseñanza</button><span class="pu-bt">Manual de la IPUC</span></div>
+   <div class="pu-man-in"><input type="search" placeholder="Busque: bautismo, diezmo, santidad, ministerio…" aria-label="Buscar en el Manual" autocomplete="off"><div class="pu-man-l"></div><article class="pu-man-a" hidden></article></div>`;
+  m.append(ov);const inp=ov.querySelector("input"),L=ov.querySelector(".pu-man-l"),A=ov.querySelector(".pu-man-a");inp.focus();
+  ov.addEventListener("click",async ev=>{ev.stopPropagation();if(ev.target.closest("[data-mx]")){ov.remove();return}
+    if(ev.target.closest("[data-mback]")){A.hidden=true;L.hidden=false;inp.hidden=false;return}
+    const b=ev.target.closest("[data-mid]");if(!b)return;const a=await regGet(b.dataset.mid);if(!a)return;
+    L.hidden=true;inp.hidden=true;A.hidden=false;A.innerHTML=`<button class="pu-b" data-mback>‹ Otra búsqueda</button><h2>${e_(etiqueta(a).replace("Manual de la IPUC, ",""))}</h2><p>${e_(a.tx)}</p>`;ov.scrollTop=0});
+  let t=0;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{const R=regFind(inp.value)||[];L.innerHTML=inp.value.trim().length<3?"":R.length?R.map(r=>`<button class="pu-man-r" data-mid="${e_(r.id)}"><b>${e_(r.t)}</b><span>${e_(r.d)}</span></button>`).join(""):`<p>No encontré nada con esas palabras.</p>`},180)}}
+window.manualPulpito27=manualPulpito;
 
 (function setup(){if(typeof go!=="function"||typeof CURRENT==="undefined"||typeof ls==="undefined"){setTimeout(setup,100);return}
   if(setup.ok)return;setup.ok=1;
   /* la copia automática espera a que la app termine de cargar */
   setTimeout(()=>{if(typeof Store!=="undefined")copiaAuto(false).then(ok=>{if(ok)nota()})},6000);
-  new MutationObserver(()=>{if(document.getElementById("bkout"))ajustes();if(document.getElementById("bkhome"))nota();if(document.querySelector("#armform .arm-tools"))botonManual()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+  new MutationObserver(()=>{if(document.getElementById("bkout"))ajustes();if(document.getElementById("bkhome"))nota();if(document.querySelector("#armform .arm-tools"))botonManual();if(document.getElementById("e_notas"))botonNotas()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
 })();
 })();
 
@@ -6874,7 +6911,7 @@ function predLogSave(k,l){const all={...(ls.get("tp_predlog",{})||{})};if(l.leng
 function predLugares(){const set=new Set(typeof calLugares==="function"?calLugares():[]);const all=ls.get("tp_predlog",{})||{};Object.values(all).forEach(l=>Array.isArray(l)&&l.forEach(x=>x&&x.l&&set.add(x.l)));return [...set].slice(-20)}
 function predBox(k){const l=predLog(k);
   return `<section class="predbox${l.length?" on":""}" data-pk="${esc(k)}" aria-label="Predicaciones"><div class="pr-h"><span class="label">${l.length?`Predicada ${l.length===1?"una vez":l.length+" veces"}`:"Predicaciones"}</span><button class="btn small" type="button" data-pr="add">${icon("nueva","")}Anotar</button></div>
-  ${l.length?`<ul class="pr-list">${l.map((x,ix)=>`<li><span class="pr-f">${x.f?esc(fmtDate(x.f)):"Sin fecha"}</span><span class="pr-l">${esc(x.l||"")}</span>${x.d||x.p||x.n?`<span class="pr-n">${[x.d?`Duró ${x.d} min`:"",x.p?`Se alargó: ${esc(x.p)}`:"",x.n?esc(x.n):""].filter(Boolean).join(" · ")}</span>`:""}<button class="ibtn" type="button" data-pr="del" data-ix="${ix}" aria-label="Quitar esta predicación">${icon("cerrar","")}</button></li>`).join("")}</ul>`:`<p class="pr-empty">Todavía no la ha predicado. Anote dónde y cuándo, y la app le avisará si va a repetirla en el mismo lugar.</p>`}
+  ${l.length?`<ul class="pr-list">${l.map((x,ix)=>`<li><button class="pr-f" type="button" data-pr="edit" data-ix="${ix}" title="Cambiar la fecha">${x.f?esc(fmtDate(x.f)):"Sin fecha"} <small class="pr-ed">cambiar</small></button><span class="pr-l">${esc(x.l||"")}</span>${x.d||x.p||x.n?`<span class="pr-n">${[x.d?`Duró ${x.d} min`:"",x.p?`Se alargó: ${esc(x.p)}`:"",x.n?esc(x.n):""].filter(Boolean).join(" · ")}</span>`:""}<button class="ibtn" type="button" data-pr="del" data-ix="${ix}" aria-label="Quitar esta predicación">${icon("cerrar","")}</button></li>`).join("")}</ul>`:`<p class="pr-empty">Todavía no la ha predicado. Anote dónde y cuándo, y la app le avisará si va a repetirla en el mismo lugar.</p>`}
   <div class="pr-form" hidden><label><span>Fecha</span><input type="date" value="${esc(predToday())}"></label><label><span>Lugar o iglesia</span><input type="text" list="prlug-${esc(k)}" placeholder="Ej.: Urumita, culto de jóvenes"><datalist id="prlug-${esc(k)}">${predLugares().map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
   <div class="row"><button class="btn small primary" type="button" data-pr="save">Guardar</button><button class="btn small ghost" type="button" data-pr="cancel">Cancelar</button></div><p class="pr-warn" hidden></p></div></section>`}
 document.addEventListener("click",e=>{const b=e.target.closest(".predbox [data-pr]");if(!b)return;const box=b.closest(".predbox");const k=box.dataset.pk;const a=b.dataset.pr;const f=box.querySelector(".pr-form");
@@ -6883,6 +6920,9 @@ document.addEventListener("click",e=>{const b=e.target.closest(".predbox [data-p
   if(a==="save"){const fe=f.querySelector("input[type=date]").value,lu=f.querySelector("input[type=text]").value.trim();const l=predLog(k);
     const rep=lu&&l.find(x=>x.l&&norm(x.l)===norm(lu));l.push({f:fe||"",l:lu});predLogSave(k,l);predSync(k,true);
     toast(rep?`Anotada. Ya la había predicado en ${lu} ${rep.f?"el "+fmtDate(rep.f):"antes"}.`:"Predicación anotada");box.outerHTML=predBox(k);return}
+  if(a==="edit"){const li=b.closest("li");if(li.querySelector(".pr-edit"))return;const x=predLog(k)[+b.dataset.ix]||{};
+    b.insertAdjacentHTML("afterend",`<span class="pr-edit"><input type="date" value="${esc(x.f||"")}" aria-label="Nueva fecha"><button class="btn small primary" type="button" data-pr="editok" data-ix="${b.dataset.ix}">Guardar</button></span>`);li.querySelector(".pr-edit input").focus();return}
+  if(a==="editok"){const v=b.parentElement.querySelector("input").value;const l=predLog(k);const x=l[+b.dataset.ix];if(x){x.f=v||"";predLogSave(k,l);toast(v?"Fecha cambiada al "+fmtDate(v):"Quedó sin fecha")}box.outerHTML=predBox(k);return}
   if(a==="del"){const l=predLog(k);l.splice(+b.dataset.ix,1);predLogSave(k,l);if(!l.length)predSync(k,false);toast("Se quitó");box.outerHTML=predBox(k)}});
 function predSync(k,on){if(k[0]!=="S"||!OPEN||"S"+OPEN.id!==k)return;const e=$("#e_estado");if(!e)return;
   const want=on?"predicado":(e.value==="predicado"?"listo":e.value);if(e.value!==want){e.value=want;e.dispatchEvent(new Event("change",{bubbles:true}))}}
@@ -7486,7 +7526,7 @@ function puAviso(m,k){const old=m.querySelector(".pu-aviso");if(old)old.remove()
 function toastIn(m,msg){const old=m.querySelector(".pu-aviso");if(old)old.remove();const a=document.createElement("div");a.className="pu-aviso";a.setAttribute("role","status");a.innerHTML="<span></span>";a.firstChild.textContent=msg;m.append(a);setTimeout(()=>a.classList.add("out"),2400);setTimeout(()=>a.remove(),3000)}
 function openPulpit(mdText,titulo,k){
   if(!mdText){toast("Todavía no hay una enseñanza para predicar");return}
-  const nuevaPred=autoPred(k);PUL.k=k||null;PUL.last=null;
+  const nuevaPred=false;/* ya no se anota sola al abrir: se anota con «Predicada» o al salir */PUL.k=k||null;PUL.last=null;
   const {h,sec}=pulpitHTML(mdText);
   const pref=ls.get("tp_pulpit",{size:(window.innerWidth<640?19:26),theme:"claro"});
   let m=$("#pulpit");if(!m){m=document.createElement("div");m.id="pulpit";document.body.append(m)}
