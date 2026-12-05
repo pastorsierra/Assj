@@ -958,6 +958,8 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 [data-ui="moderno"] .picker-sheet .label{margin:14px 0 8px}
 [data-ui="moderno"] .bkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
 [data-ui="moderno"] .bk,[data-ui="moderno"] .ch{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 12px;display:flex;align-items:center;border-radius:10px;background:var(--sunk);color:var(--ink);font-size:15px}
+.vs.vflash{animation:vflash 2.4s ease-out}@keyframes vflash{0%,35%{background:rgba(201,162,74,.38);box-shadow:0 0 0 4px rgba(201,162,74,.38)}100%{background:transparent;box-shadow:0 0 0 4px transparent}}
+.picker-sheet .vv-all{width:100%;margin:6px 0 4px;justify-content:center}
 [data-ui="moderno"] .chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:6px}
 [data-ui="moderno"] .ch{justify-content:center;font-weight:500;min-height:50px}
 [data-ui="moderno"] .bk.on,[data-ui="moderno"] .ch.on{background:var(--azul);color:var(--azul-ink);font-weight:600}
@@ -5706,18 +5708,28 @@ function viewBiblia(v,opts){
   if(typeof beAfterBiblia==="function"){const bi=$("#bil");if(bi)bi.onclick=beToggleIL;beAfterBiblia(v,b,c)}
   if(SEL.length){$(`.vs[data-v="${SEL[0]}"]`)?.scrollIntoView({block:"center"})}
 }
-/* ---- Biblia: elegir libro y capítulo ---- */
+/* ---- Biblia: ir a un versículo (lo muestra en el centro y lo ilumina un momento, sin seleccionarlo) ---- */
+function bibGoVerse(b,c,v){BSTATE={b,c};SEL=[];go("biblia");let k=0;const t=()=>{const el=document.querySelector(`#view .vs[data-v="${v}"]`);
+  if(!el){if(++k<40)setTimeout(t,60);return}el.scrollIntoView({block:"center"});el.classList.remove("vflash");void el.offsetWidth;el.classList.add("vflash");setTimeout(()=>el.classList.remove("vflash"),2600)};setTimeout(t,30)}
+/* ---- Biblia: elegir libro, capítulo y versículo ---- */
 function bibPicker(sel){const sh=$("#sheet");const BK=(i)=>`<button class="bk${i===BSTATE.b?" on":""}" data-bk="${i}">${esc(BIBLE[i].name)}</button>`;
   const lista=()=>`<div class="sheet picker-sheet" role="dialog" aria-modal="true" aria-label="Elegir libro"><div class="sheet-h"><h2>Libro</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
     <p class="label">Antiguo Testamento</p><div class="bkgrid">${BIBLE.slice(0,NT_START).map((_,i)=>BK(i)).join("")}</div>
     <p class="label">Nuevo Testamento</p><div class="bkgrid">${BIBLE.slice(NT_START).map((_,i)=>BK(i+NT_START)).join("")}</div></div>`;
   const caps=bi=>`<div class="sheet picker-sheet" role="dialog" aria-modal="true" aria-label="Elegir capítulo"><div class="sheet-h"><button class="btn ghost small" data-back>${icon("atras","")}Libros</button><h2>${esc(BIBLE[bi].name)}</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
     <div class="chgrid">${BIBLE[bi].chs.map((_,i)=>`<button class="ch${bi===BSTATE.b&&i+1===BSTATE.c?" on":""}" data-ch="${i+1}">${i+1}</button>`).join("")}</div></div>`;
-  let bi=null;sh.innerHTML=lista();sh.hidden=false;
+  /* paso 3: el versículo, para no tener que deslizar en capítulos largos */
+  const vers=(bi,c)=>{const n=(BIBLE[bi].chs[c-1]||[]).length;return `<div class="sheet picker-sheet" role="dialog" aria-modal="true" aria-label="Elegir versículo"><div class="sheet-h"><button class="btn ghost small" data-chs>${icon("atras","")}Capítulos</button><h2>${esc(BIBLE[bi].name)} ${c}</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
+    <button class="btn pri vv-all" data-all>Leer el capítulo ${c} desde el comienzo</button><p class="label">O vaya directo a un versículo (${n})</p>
+    <div class="chgrid">${Array.from({length:n},(_,i)=>`<button class="ch" data-vv="${i+1}" aria-label="Versículo ${i+1}">${i+1}</button>`).join("")}</div></div>`};
+  let bi=null,ci=1;sh.innerHTML=lista();sh.hidden=false;
   sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}
     if(e.target.closest("[data-back]")){sh.innerHTML=lista();return}
     const k=e.target.closest("[data-bk]");if(k){bi=+k.dataset.bk;if(BIBLE[bi].chs.length===1){closeSheet();BSTATE={b:bi,c:1};go("biblia");return}sh.innerHTML=caps(bi);return}
-    const ch=e.target.closest("[data-ch]");if(ch){closeSheet();BSTATE={b:bi,c:+ch.dataset.ch};go("biblia")}};
+    const ch=e.target.closest("[data-ch]");if(ch){ci=+ch.dataset.ch;sh.innerHTML=vers(bi,ci);sh.querySelector(".sheet").scrollTop=0;return}
+    if(e.target.closest("[data-chs]")){sh.innerHTML=caps(bi);return}
+    if(e.target.closest("[data-all]")){closeSheet();BSTATE={b:bi,c:ci};go("biblia");return}
+    const vv=e.target.closest("[data-vv]");if(vv){closeSheet();bibGoVerse(bi,ci,+vv.dataset.vv)}};
   setTimeout(()=>{const on=sh.querySelector(".bk.on");on&&on.scrollIntoView({block:"center"})},30)}
 /* ---- tamaño y espacio del texto para leer (Biblia y enseñanzas) ---- */
 const TXT_FS=[17,19,21,23,26,29],TXT_LH={normal:1.75,amplio:1.95};
