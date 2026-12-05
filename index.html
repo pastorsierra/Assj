@@ -4878,7 +4878,7 @@ for(const k of NUEVOS){if(!k.hero)continue;const S=`:root[data-ui][data-skin="${
   t+=`\n${S} .side{background-color:var(--side)}`}
 /* ---------- 2. color de cada sección ---------- */
 const COL={inicio:["#6366F1","#A5B4FC"],sermones:["#F59E0B","#FCD34D"],armarnuevo:["#F59E0B","#FCD34D"],biblia:["#2563EB","#93C5FD"],paralelo:["#2563EB","#93C5FD"],concordancia:["#2563EB","#93C5FD"],marcas:["#3B82F6","#BFDBFE"],lectura:["#3B82F6","#BFDBFE"],
- estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],
+ estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],familias:["#B7791F","#FDE68A"],mapa:["#E11D48","#FDA4AF"],aprender:["#7C3AED","#C4B5FD"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],
  diapositivas:["#8B5CF6","#C4B5FD"],plan:["#F97316","#FDBA74"],calendario:["#F97316","#FDBA74"],series:["#EA580C","#FDBA74"],resumen:["#EA580C","#FDBA74"],predicar:["#EF4444","#FCA5A5"],
  banco:["#14B8A6","#5EEAD4"],reglamento:["#BE123C","#FDA4AF"],ajustes:["#64748B","#CBD5E1"],mas:["#475569","#CBD5E1"],nuevas:["#F59E0B","#FCD34D"],buscar:["#2563EB","#93C5FD"]};
 t+="\n.nav{--ic:#64748B;--ic2:#CBD5E1}\n"+Object.entries(COL).map(([id,[a,b]])=>`.nav[data-go="${id}"],.mas-it[data-go="${id}"]{--ic:${a};--ic2:${b}}`).join("")+`.nav[href="diapositivas.html"],.mas-it[href="diapositivas.html"]{--ic:#8B5CF6;--ic2:#C4B5FD}
@@ -5654,6 +5654,513 @@ window.manualPulpito27=manualPulpito;
   /* la copia automática espera a que la app termine de cargar */
   setTimeout(()=>{if(typeof Store!=="undefined")copiaAuto(false).then(ok=>{if(ok)nota()})},6000);
   new MutationObserver(()=>{if(document.getElementById("bkout"))ajustes();if(document.getElementById("bkhome"))nota();if(document.querySelector("#armform .arm-tools"))botonManual();if(document.getElementById("e_notas"))botonNotas()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+})();
+})();
+
+/* Datos del árbol de familias de la Biblia (nombres como en la RVR1960).
+   Una persona por línea: id|nombre|padre|citas|nota|marcas|esposa(s)
+   marcas: m = línea del Mesías (dorado) · d = desciende de él, pero la Biblia no da todos los eslabones (línea punteada)
+           x = Mateo 1 no lo nombra · L = rama de Lucas 3 · M = solo en Mateo 1 */
+const FAM_TXT=`
+adan|Adán||Gn 2:7; Gn 5:1-5; Lc 3:38|El primer hombre, formado del polvo de la tierra.|m|Eva
+cain|Caín|adan|Gn 4:1-16; He 11:4|Mató a su hermano Abel.||
+abel|Abel|adan|Gn 4:2-8; He 11:4|Ofreció a Dios más excelente sacrificio.||
+enoccain|Enoc (hijo de Caín)|cain|Gn 4:17|Caín edificó una ciudad y la llamó Enoc, como su hijo.||
+lamecc|Lamec (de Caín)|enoccain|Gn 4:18-24|Descendiente de Caín; tomó dos mujeres.|d|Ada, Zila
+jabal|Jabal|lamecc|Gn 4:20|Padre de los que habitan en tiendas y crían ganados.||
+jubal|Jubal|lamecc|Gn 4:21|Padre de todos los que tocan arpa y flauta.||
+tubal|Tubal-caín|lamecc|Gn 4:22|Artífice de obras de bronce y de hierro.||
+set|Set|adan|Gn 4:25; Gn 5:3-8; Lc 3:38|Nació en lugar de Abel.|m|
+enos|Enós|set|Gn 4:26; Gn 5:6-11|«Entonces los hombres comenzaron a invocar el nombre de Jehová» (Gn 4:26).|m|
+cainan|Cainán|enos|Gn 5:9-14; Lc 3:37||m|
+mahalaleel|Mahalaleel|cainan|Gn 5:12-17; Lc 3:37||m|
+jared|Jared|mahalaleel|Gn 5:15-20; Lc 3:37||m|
+enoc|Enoc|jared|Gn 5:18-24; He 11:5; Judas 1:14|Caminó con Dios y desapareció, porque le llevó Dios.|m|
+matusalen|Matusalén|enoc|Gn 5:21-27; Lc 3:37|Vivió 969 años, el hombre de más años en la Biblia.|m|
+lamec|Lamec|matusalen|Gn 5:25-31; Lc 3:36|Padre de Noé.|m|
+noe|Noé|lamec|Gn 6-9; He 11:7; Lc 3:36|Halló gracia ante los ojos de Jehová y construyó el arca.|m|
+sem|Sem|noe|Gn 9:18-27; Gn 11:10-11; Lc 3:36||m|
+cam|Cam|noe|Gn 9:18-25; Gn 10:6-20|||
+jafet|Jafet|noe|Gn 9:27; Gn 10:2-5|||
+cus|Cus|cam|Gn 10:6-8|||
+nimrod|Nimrod|cus|Gn 10:8-12|Vigoroso cazador delante de Jehová; comenzó su reino en Babel.||
+mizraim|Mizraim|cam|Gn 10:6, 13|De él viene el nombre de Egipto.||
+canaan|Canaán|cam|Gn 9:25-27; Gn 10:15-19|Sobre él cayó la maldición de Noé.||
+gomer|Gomer|jafet|Gn 10:2-3|||
+javan|Javán|jafet|Gn 10:2-4|||
+arfaxad|Arfaxad|sem|Gn 11:10-13; Lc 3:36|Lucas 3:36 pone a Cainán entre Arfaxad y Sala.|m|
+sala|Sala|arfaxad|Gn 11:12-15; Lc 3:35||m|
+heber|Heber|sala|Gn 10:21; Gn 11:14-17; Lc 3:35||m|
+peleg|Peleg|heber|Gn 10:25; Gn 11:16-19; Lc 3:35|«En sus días fue repartida la tierra» (Gn 10:25).|m|
+reu|Reu|peleg|Gn 11:18-21; Lc 3:35|Lucas lo llama Ragau.|m|
+serug|Serug|reu|Gn 11:20-23; Lc 3:35||m|
+nacor1|Nacor|serug|Gn 11:22-25; Lc 3:34|Abuelo de Abraham.|m|
+tare|Taré|nacor1|Gn 11:24-32; Jos 24:2; Lc 3:34|Salió de Ur de los caldeos con Abram hacia Canaán.|m|
+abraham|Abraham|tare|Gn 11:26-25:10; Ro 4; He 11:8-19|Padre de la fe; a él le fue hecha la promesa.|m|Sara, Agar, Cetura
+nacor|Nacor (hermano de Abraham)|tare|Gn 11:26-29; Gn 22:20-23||Milca
+haran|Harán|tare|Gn 11:26-28|Murió en Ur, antes que su padre.||
+lot|Lot|haran|Gn 11:31; Gn 13-14; Gn 19; 2 P 2:7-8|Sobrino de Abraham; escapó de Sodoma.||
+moab|Moab|lot|Gn 19:36-37|Padre de los moabitas.||
+benami|Ben-ammi|lot|Gn 19:38|Padre de los amonitas.||
+rut|Rut la moabita|moab|Rt 1-4; Mt 1:5|Moabita, entró en la línea de David por su fidelidad.|d|Booz
+betuel|Betuel|nacor|Gn 22:22-23; Gn 24:15|||
+rebeca|Rebeca|betuel|Gn 24; Gn 25:21-28; Gn 27|Esposa de Isaac.||Isaac
+laban|Labán|betuel|Gn 24:29; Gn 29-31|Suegro de Jacob.||
+lea|Lea|laban|Gn 29:16-35; Gn 30|Esposa de Jacob, madre de Judá y de Leví.||Jacob
+raquel|Raquel|laban|Gn 29:6-30; Gn 35:16-20|Esposa amada de Jacob, madre de José y Benjamín.||Jacob
+ismael|Ismael|abraham|Gn 16; Gn 21:9-21; Gn 25:12-18|Hijo de Abraham con Agar.||
+madian|Madián|abraham|Gn 25:1-2|Hijo de Abraham con Cetura; padre de los madianitas.||
+isaac|Isaac|abraham|Gn 21:1-7; Gn 22; Gn 24-27; He 11:20|El hijo de la promesa, nacido de Sara.|m|Rebeca
+esau|Esaú|isaac|Gn 25:25-34; Gn 27; Gn 33; He 12:16|Vendió su primogenitura; padre de Edom.||
+jacob|Jacob (Israel)|isaac|Gn 25-50; Os 12:3-4|Luchó con el ángel y fue llamado Israel; padre de las doce tribus.|m|Lea, Raquel, Bilha, Zilpa
+ruben|Rubén|jacob|Gn 29:32; Gn 37:21-22; Gn 49:3-4|Primogénito de Jacob, hijo de Lea.||
+simeon|Simeón|jacob|Gn 29:33; Gn 34; Gn 42:24|Hijo de Lea.||
+levi|Leví|jacob|Gn 29:34; Gn 34; Ex 6:16|Hijo de Lea; de él viene la tribu sacerdotal.||
+juda|Judá|jacob|Gn 29:35; Gn 38; Gn 43-44; Gn 49:8-12; Mt 1:2|Hijo de Lea. «No será quitado el cetro de Judá» (Gn 49:10).|m|Súa (hija de), Tamar
+isacar|Isacar|jacob|Gn 30:18; Gn 49:14-15|Hijo de Lea.||
+zabulon|Zabulón|jacob|Gn 30:20; Gn 49:13|Hijo de Lea.||
+dina|Dina|jacob|Gn 30:21; Gn 34|Hija de Jacob y Lea.||
+dan|Dan|jacob|Gn 30:6; Gn 49:16-17|Hijo de Bilha, sierva de Raquel.||
+neftali|Neftalí|jacob|Gn 30:8; Gn 49:21|Hijo de Bilha.||
+gad|Gad|jacob|Gn 30:11; Gn 49:19|Hijo de Zilpa, sierva de Lea.||
+aser|Aser|jacob|Gn 30:13; Gn 49:20|Hijo de Zilpa.||
+jose|José|jacob|Gn 37; Gn 39-50; He 11:22|Vendido por sus hermanos, gobernador de Egipto.||Asenat
+benjamin|Benjamín|jacob|Gn 35:16-18; Gn 42-45; Gn 49:27|Último hijo de Raquel, que murió al darlo a luz.||
+manases|Manasés|jose|Gn 41:51; Gn 48|Hijo mayor de José.||
+efrain|Efraín|jose|Gn 41:52; Gn 48:13-20|Jacob lo bendijo por encima de su hermano mayor.||
+josue|Josué hijo de Nun|efrain|Nm 13:8, 16; Jos 1; 1 Cr 7:20-27|De la tribu de Efraín; sucedió a Moisés.|d|
+cis|Cis|benjamin|1 S 9:1-2|De la tribu de Benjamín.|d|
+saul|Saúl|cis|1 S 9-31|Primer rey de Israel.||
+jonatan|Jonatán|saul|1 S 13-14; 1 S 18-20; 2 S 1|Amigo fiel de David.||
+mefiboset|Mefi-boset|jonatan|2 S 4:4; 2 S 9|Cojo de los pies; David le mostró misericordia.||
+gerson|Gersón|levi|Gn 46:11; Nm 3:17-26|||
+coat|Coat|levi|Gn 46:11; Ex 6:18; Nm 3:27-31|||
+merari|Merari|levi|Gn 46:11; Nm 3:33-37|||
+amram|Amram|coat|Ex 6:18-20|Padre de Aarón, Moisés y María.||Jocabed
+izhar|Izhar|coat|Ex 6:18, 21|||
+core|Coré|izhar|Nm 16; Judas 1:11|Se rebeló contra Moisés y Aarón.||
+aaron|Aarón|amram|Ex 4:14-16; Ex 28; Nm 20:22-29; He 5:4|Primer sumo sacerdote.||Elisabet
+moises|Moisés|amram|Ex 2-Dt 34; He 11:23-29|Libertador de Israel y mediador de la ley.||Séfora
+maria_h|María (hermana de Moisés)|amram|Ex 15:20-21; Nm 12|Profetisa.||
+nadab|Nadab|aaron|Lv 10:1-2|Ofreció fuego extraño delante de Jehová.||
+abiu|Abiú|aaron|Lv 10:1-2|Ofreció fuego extraño con su hermano.||
+eleazar_s|Eleazar|aaron|Nm 20:25-28; Jos 14:1|Sucedió a Aarón como sumo sacerdote.||
+itamar|Itamar|aaron|Ex 28:1; Nm 4:28|||
+finees|Finees|eleazar_s|Nm 25:7-13; Sal 106:30-31|Celoso por su Dios.||
+gersonm|Gersón (hijo de Moisés)|moises|Ex 2:22; Ex 18:3|||
+eliezerm|Eliezer (hijo de Moisés)|moises|Ex 18:4|||
+er|Er|juda|Gn 38:3-7|Hijo de Judá; Jehová le quitó la vida.||Tamar
+onan|Onán|juda|Gn 38:4-10|||
+sela|Sela|juda|Gn 38:5, 11|||
+fares|Fares|juda|Gn 38:27-30; Rt 4:18; Mt 1:3|Hijo de Judá y de Tamar.|m|
+zara|Zara|juda|Gn 38:30; Mt 1:3|Gemelo de Fares.||
+esrom|Esrom|fares|Rt 4:18; Mt 1:3; Lc 3:33||m|
+aram|Aram|esrom|Rt 4:19; Mt 1:3-4; Lc 3:33||m|
+aminadab|Aminadab|aram|Rt 4:19-20; Mt 1:4||m|
+naason|Naasón|aminadab|Nm 1:7; Rt 4:20; Mt 1:4|Príncipe de la tribu de Judá en el desierto.|m|
+salmon|Salmón|naason|Rt 4:20-21; Mt 1:4-5||m|Rahab
+booz|Booz|salmon|Rt 2-4; Mt 1:5|Hijo de Salmón y Rahab; redimió a Rut.|m|Rut
+obed|Obed|booz|Rt 4:13-17; Mt 1:5|Hijo de Booz y Rut.|m|
+isai|Isaí|obed|Rt 4:17, 22; 1 S 16; Is 11:1|«Saldrá una vara del tronco de Isaí» (Is 11:1).|m|
+eliab|Eliab|isai|1 S 16:6-7; 1 S 17:28|Hijo mayor de Isaí.||
+abinadab|Abinadab|isai|1 S 16:8; 1 S 17:13|||
+david|David|isai|1 S 16 - 1 R 2:11; Sal 89:3-4; Hch 13:22|Varón conforme al corazón de Dios; rey de Israel.|m|Mical, Abigail, Betsabé y otras
+amnon|Amnón|david|2 S 13|Primogénito de David.||
+absalon|Absalón|david|2 S 13-18|Se rebeló contra su padre.||
+adonias|Adonías|david|1 R 1-2|Quiso reinar en lugar de Salomón.||
+natan|Natán (hijo de David)|david|2 S 5:14; Lc 3:31|Por él sigue la genealogía de Lucas.|L|
+salomon|Salomón|david|2 S 12:24; 1 R 1-11; Mt 1:6|Hijo de David y Betsabé; edificó el templo.|m|
+roboam|Roboam|salomon|1 R 12-14; Mt 1:7|En sus días se dividió el reino.|m|
+abias|Abías|roboam|1 R 15:1-8; 2 Cr 13; Mt 1:7|En Reyes se le llama Abiam.|m|
+asa|Asa|abias|1 R 15:9-24; 2 Cr 14-16; Mt 1:7-8||m|
+josafat|Josafat|asa|1 R 22:41-50; 2 Cr 17-20; Mt 1:8||m|
+joram|Joram|josafat|2 R 8:16-24; 2 Cr 21; Mt 1:8||m|
+ocozias|Ocozías|joram|2 R 8:25-29; 2 Cr 22:1-9|Mateo 1 no lo nombra.|mx|
+joas|Joás|ocozias|2 R 11-12; 2 Cr 22:10-24:27|Mateo 1 no lo nombra.|mx|
+amasias|Amasías|joas|2 R 14:1-20; 2 Cr 25|Mateo 1 no lo nombra.|mx|
+uzias|Uzías (Azarías)|amasias|2 R 15:1-7; 2 Cr 26; Is 6:1; Mt 1:8-9|«En el año que murió el rey Uzías…» (Is 6:1).|m|
+jotam|Jotam|uzias|2 R 15:32-38; 2 Cr 27; Mt 1:9||m|
+acaz|Acaz|jotam|2 R 16; 2 Cr 28; Is 7; Mt 1:9||m|
+ezequias|Ezequías|acaz|2 R 18-20; 2 Cr 29-32; Is 36-39; Mt 1:9-10|Hizo lo recto ante Jehová; Dios le añadió quince años.|m|
+manasesr|Manasés (rey)|ezequias|2 R 21:1-18; 2 Cr 33:1-20; Mt 1:10|Se humilló en su angustia y Dios lo oyó (2 Cr 33:12-13).|m|
+amon|Amón|manasesr|2 R 21:19-26; Mt 1:10||m|
+josias|Josías|amon|2 R 22-23; 2 Cr 34-35; Mt 1:10-11|Halló el libro de la ley y reformó a Judá.|m|
+joacaz|Joacaz (Salum)|josias|2 R 23:31-34; 1 Cr 3:15; Jer 22:11|||
+joacim|Joacim|josias|2 R 23:34-24:6; Jer 36|Quemó el rollo de Jeremías. Mateo 1 no lo nombra.|mx|
+sedequias|Sedequías|josias|2 R 24:17-25:7; Jer 52|Último rey de Judá.||
+jeconias|Jeconías (Joaquín)|joacim|2 R 24:8-17; Jer 22:24-30; Mt 1:11-12|Llevado cautivo a Babilonia.|m|
+salatiel|Salatiel|jeconias|1 Cr 3:17; Esd 3:2; Mt 1:12; Lc 3:27|Lucas 3:27 lo llama hijo de Neri.|m|
+zorobabel|Zorobabel|salatiel|Esd 3:2, 8; Hag 1-2; Zac 4:6-10; Mt 1:12-13; Lc 3:27|Dirigió el regreso y la reconstrucción del templo. 1 Cr 3:19 lo nombra entre los hijos de Pedaías.|m|
+abiud|Abiud|zorobabel|Mt 1:13||mM|
+eliaquim|Eliaquim|abiud|Mt 1:13||mM|
+azor|Azor|eliaquim|Mt 1:13-14||mM|
+sadoc|Sadoc|azor|Mt 1:14||mM|
+aquim|Aquim|sadoc|Mt 1:14||mM|
+eliud|Eliud|aquim|Mt 1:14-15||mM|
+eleazar|Eleazar|eliud|Mt 1:15||mM|
+matan|Matán|eleazar|Mt 1:15||mM|
+jacobm|Jacob|matan|Mt 1:15-16|Padre de José según Mateo.|mM|
+josem|José, marido de María|jacobm|Mt 1:16-25; Mt 2:13-23; Lc 2|Lucas 3:23 lo llama hijo de Elí.|m|María
+jesus|Jesús, llamado el Cristo|josem|Mt 1:16, 18-25; Lc 2:1-7; Lc 3:23; Jn 1:14; 1 Ti 3:16|Nacido de la virgen María; Dios manifestado en carne. Lucas 3:23: «hijo, según se creía, de José».|m|
+matata|Matata|natan|Lc 3:31||L|
+mainan|Mainán|matata|Lc 3:31||L|
+melea|Melea|mainan|Lc 3:31||L|
+eliaquiml|Eliaquim|melea|Lc 3:30||L|
+jonan|Jonán|eliaquiml|Lc 3:30||L|
+josel1|José|jonan|Lc 3:30||L|
+judal1|Judá|josel1|Lc 3:30||L|
+simeonl|Simeón|judal1|Lc 3:30||L|
+levil1|Leví|simeonl|Lc 3:29-30||L|
+matatl1|Matat|levil1|Lc 3:29||L|
+jorim|Jorim|matatl1|Lc 3:29||L|
+eliezerl|Eliezer|jorim|Lc 3:29||L|
+josuel|Josué|eliezerl|Lc 3:29||L|
+erl|Er|josuel|Lc 3:28||L|
+elmodam|Elmodam|erl|Lc 3:28||L|
+cosam|Cosam|elmodam|Lc 3:28||L|
+adi|Adi|cosam|Lc 3:28||L|
+melquil1|Melqui|adi|Lc 3:28||L|
+neri|Neri|melquil1|Lc 3:27-28|Según Lucas 3:27, padre de Salatiel.|L|
+resa|Resa|zorobabel|Lc 3:27|Hijo de Zorobabel según Lucas.|L|
+joana|Joana|resa|Lc 3:27||L|
+judal2|Judá|joana|Lc 3:26||L|
+josel2|José|judal2|Lc 3:26||L|
+semei|Semei|josel2|Lc 3:26||L|
+matatiasl1|Matatías|semei|Lc 3:26||L|
+maat|Maat|matatiasl1|Lc 3:26||L|
+nagai|Nagai|maat|Lc 3:25||L|
+esli|Esli|nagai|Lc 3:25||L|
+nahum|Nahúm|esli|Lc 3:25||L|
+amos|Amós|nahum|Lc 3:25||L|
+matatiasl2|Matatías|amos|Lc 3:25||L|
+josel3|José|matatiasl2|Lc 3:24||L|
+jana|Jana|josel3|Lc 3:24||L|
+melquil2|Melqui|jana|Lc 3:24||L|
+levil2|Leví|melquil2|Lc 3:24||L|
+matatl2|Matat|levil2|Lc 3:24||L|
+eli|Elí|matatl2|Lc 3:23-24|Lucas 3:23 llama a José «hijo de Elí».|L|
+`;
+const FAMILIAS=FAM_TXT.trim().split("\n").map(l=>{const [id,n,p,r,nota,f,e]=l.split("|");return {id,n,p:p||null,r:r||"",nota:nota||"",f:f||"",e:e||""}});
+
+/* ============ Árbol de familias de la Biblia ============
+   Menú «Estudiar el pasaje» → «Árbol de familias». Datos en familias_datos.js (FAMILIAS).
+   - Vista de familia: la persona al centro, arriba su padre y la línea de antepasados, al lado sus hermanos y abajo sus hijos.
+     Se recorre tocando a cualquiera. La línea del Mesías va en dorado.
+   - Ficha: esposa(s), nota, citas (cada una abre la Biblia), copiar para una enseñanza.
+   - Buscador, accesos rápidos (Adán, Noé, Abraham, Jacob, Moisés, Rut y Booz, David, Ezequías, Zorobabel, Jesús)
+     y «Mateo y Lucas»: las dos genealogías de Jesús lado a lado. Va en el Taller y en Kerigma. */
+(function(){
+const P={};FAMILIAS.forEach(x=>P[x.id]=x);
+const H={};FAMILIAS.forEach(x=>{if(x.p)(H[x.p]=H[x.p]||[]).push(x.id)});
+const e_=s=>typeof esc==="function"?esc(s):String(s||"");
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const anc=id=>{const o=[];let x=P[id]&&P[id].p;while(x&&P[x]){o.unshift(x);x=P[x].p}return o};
+const css=document.createElement("style");css.id="familias27";
+css.textContent=`
+.fa{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.fa>*{min-width:0}
+#view:has(.fa) .noai-note{display:none!important}
+.fa-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fa-top input{flex:1 1 240px;font:16px var(--f-ui,system-ui);padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.fa-tabs{display:inline-flex;background:var(--sunk);border-radius:12px;padding:3px}
+.fa-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted)}
+.fa-tabs button.on{background:var(--surface);color:var(--titulo);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.fa-q{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.fa-q button{all:unset;cursor:pointer;white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--titulo)}
+.fa-res{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px}
+.fa-res button{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;display:flex;gap:8px;align-items:baseline}
+.fa-res button:hover{background:var(--sunk)}.fa-res small{color:var(--muted)}
+.fa-anc{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
+.fa-anc button{all:unset;cursor:pointer;white-space:nowrap;font-size:13px;padding:4px 9px;border-radius:999px;color:var(--muted)}
+.fa-anc button.m{color:var(--oro-t);font-weight:600}
+.fa-anc i{font-style:normal;color:var(--line);font-size:12px}
+.fa-stage{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px 14px;display:grid;gap:14px;justify-items:center;position:relative;overflow:hidden}
+.fa-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:100%}
+.fa-lbl{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.fa-p{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;font-weight:600;color:var(--ink);max-width:260px}
+.fa-p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fa-av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;color:#fff;background:linear-gradient(150deg,#CBD5E1 -40%,#64748B 70%)}
+.fa-p.m .fa-av,.fa-me.m .fa-av{background:linear-gradient(150deg,#FDE68A -40%,#B7791F 70%)}
+.fa-p.L .fa-av{background:linear-gradient(150deg,#BAE6FD -40%,#0284C7 70%)}
+.fa-p.d{border-style:dashed}
+.fa-p.m{border-color:var(--oro)}
+.fa-line{width:2px;height:16px;background:var(--line)}.fa-line.m{background:var(--oro)}.fa-line.d{background:none;border-left:2px dashed var(--line)}
+.fa-me{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.fa-me .fa-av{width:76px;height:76px;font-size:28px;box-shadow:0 8px 20px rgba(15,23,42,.18)}
+.fa-me h2{margin:0;font-family:var(--f-title,Georgia);font-size:30px;line-height:1.1;color:var(--titulo)}
+.fa-me small{color:var(--oro-t);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.fa-sib{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:2px;-webkit-overflow-scrolling:touch}
+.fa-sib .fa-p{font-size:13px;padding:5px 10px 5px 5px}.fa-sib .fa-av{width:24px;height:24px;font-size:11px}
+.fa-ficha{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;gap:10px}
+.fa-ficha p{margin:0;font-size:15.5px;line-height:1.55}
+.fa-ficha .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fa-refs{display:flex;gap:6px;flex-wrap:wrap}
+.fa-refs button{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;background:var(--sky);color:var(--azul);font-weight:600;font-size:13.5px}
+.fa-ley{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.fa-ley span{display:inline-flex;gap:6px;align-items:center}.fa-ley i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.fa-ml{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.fa-ml{grid-template-columns:minmax(0,1fr)}}
+.fa-col{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.fa-col h3{margin:0 0 4px;font-family:var(--f-title,Georgia);font-size:22px;color:var(--titulo)}
+.fa-col>p{margin:0 0 10px;color:var(--muted);font-size:13.5px}
+.fa-col h4{margin:12px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--oro-t)}
+.fa-col ol{margin:0;padding-left:2.2em;display:grid;gap:1px}
+.fa-col li{font-size:15px;line-height:1.5}
+.fa-col li button{all:unset;cursor:pointer;border-radius:6px;padding:0 3px}
+.fa-col li button:hover{background:var(--sunk)}
+.fa-col li.both button{font-weight:700;color:var(--titulo)}
+.fa-col li.extra{color:var(--muted);font-style:italic}
+`;
+document.head.appendChild(css);
+
+const ini=n=>{const w=n.replace(/\(.*?\)/g,"").trim().split(/[\s-]+/).filter(x=>!/^(de|la|el|y|hijo|marido)$/i.test(x));return (w[0]?w[0][0]:"?").toUpperCase()};
+const corto=n=>n.replace(/\s*\(.*?\)\s*/g," ").replace(/, marido de María/,"").trim();
+const cls=x=>[x.f.includes("m")?"m":"",x.f.includes("L")?"L":"",x.f.includes("d")?"d":""].join(" ");
+const chip=(x,extra)=>`<button class="fa-p ${cls(x)}" data-fp="${x.id}"${extra||""}><span class="fa-av" aria-hidden="true">${e_(ini(x.n))}</span><span>${e_(corto(x.n))}</span></button>`;
+const S={id:"abraham",tab:"arbol",q:""};
+try{const g=ls.get("tp_fam27",null);if(g&&P[g])S.id=g}catch(_){}
+
+function abrirCita(r){const base=r.replace(/\s*[-–]\s*[A-ZÁÉÍÓÚ0-9].*$/,"").replace(/^Ex\b/,"Éx").trim();let x=null;
+  try{x=parseRef(base)||parseRef(base.replace(/:\d.*$/,""))}catch(_){}
+  if(!x){toast("No pude abrir esa cita");return}goBible(x.b,x.c,x.v1?[x.v1,x.v2||x.v1]:null)}
+
+function vista(v){
+  const top=`<header class="page-head"><p class="eyebrow">Estudiar el pasaje</p><h1>Árbol de familias</h1><p class="lead">De Adán a Jesús: padres, hijos y hermanos de los personajes de la Biblia. Toque a cualquiera para recorrer su familia.</p></header>`;
+  v.innerHTML=top+`<div class="fa"><div class="fa-top"><input type="search" id="faq" placeholder="Busque un personaje: Booz, Isaí, Zorobabel…" value="${e_(S.q)}" aria-label="Buscar personaje" autocomplete="off"><div class="fa-tabs" role="tablist"><button data-tab="arbol" class="${S.tab==="arbol"?"on":""}">Familia</button><button data-tab="ml" class="${S.tab==="ml"?"on":""}">Mateo y Lucas</button></div></div>
+   <div class="fa-q" aria-label="Accesos rápidos">${["adan","noe","abraham","jacob","moises","booz","david","ezequias","zorobabel","jesus"].map(id=>`<button data-fp="${id}">${e_(id==="jesus"?"Jesús":corto(P[id].n))}</button>`).join("")}</div>
+   <div id="faout"></div><div id="fabody"></div></div>`;
+  const q=v.querySelector("#faq"),out=v.querySelector("#faout");
+  q.oninput=()=>{S.q=q.value;const t=nrm(q.value).trim();if(t.length<2){out.innerHTML="";return}
+    const R=FAMILIAS.filter(x=>nrm(x.n).includes(t)).slice(0,12);
+    out.innerHTML=R.length?`<div class="fa-res">${R.map(x=>`<button data-fp="${x.id}"><b>${e_(x.n)}</b><small>${e_(x.p&&P[x.p]?"hijo/a de "+corto(P[x.p].n):"")}</small></button>`).join("")}</div>`:`<p class="muted" style="margin:0">No está en el árbol. Aquí están las líneas principales, no todos los nombres de la Biblia.</p>`};
+  v.onclick=e=>{const t=e.target.closest("[data-tab]");if(t){S.tab=t.dataset.tab;vista(v);return}
+    const b=e.target.closest("[data-fp]");if(b){S.id=b.dataset.fp;S.tab="arbol";S.q="";try{ls.set("tp_fam27",S.id)}catch(_){}vista(v);window.scrollTo({top:0,behavior:"smooth"});return}
+    const r=e.target.closest("[data-fr]");if(r){abrirCita(r.dataset.fr);return}
+    if(e.target.closest("#facopy")){const x=P[S.id];copyText(`${corto(x.n)} (${x.r})${x.nota?" — "+x.nota:""}`);return}};
+  const body=v.querySelector("#fabody");body.innerHTML=S.tab==="ml"?mateoLucas():familia(S.id);const an=v.querySelector(".fa-anc");if(an)an.scrollLeft=an.scrollWidth;
+}
+function familia(id){const x=P[id];if(!x)return "";const A=anc(id),pa=x.p&&P[x.p];
+  const her=pa?(H[pa.id]||[]).filter(k=>k!==id).map(k=>P[k]):[];const hij=(H[id]||[]).map(k=>P[k]);
+  const lineCls=x.f.includes("d")?"d":x.f.includes("m")&&pa&&pa.f.includes("m")?"m":"";
+  return `${A.length?`<nav class="fa-anc" aria-label="Antepasados">${A.map(k=>`<button class="${P[k].f.includes("m")?"m":""}" data-fp="${k}">${e_(corto(P[k].n))}</button>`).join("<i>›</i>")}</nav>`:""}
+  <section class="fa-stage">
+   ${pa?`<span class="fa-lbl">${x.f.includes("d")?"Desciende de":"Padre"}</span><div class="fa-row">${chip(pa)}</div><span class="fa-line ${lineCls}"></span>`:""}
+   <div class="fa-me ${cls(x)}"><span class="fa-av" aria-hidden="true">${e_(ini(x.n))}</span><h2>${e_(x.n)}</h2>${x.f.includes("m")?`<small>Línea del Mesías${x.f.includes("x")?" · Mateo no lo nombra":""}</small>`:x.f.includes("L")?`<small style="color:var(--azul)">Rama de Lucas 3</small>`:""}</div>
+   ${her.length?`<span class="fa-lbl">Hermanos</span><div class="fa-sib">${her.map(h=>chip(h)).join("")}</div>`:""}
+   ${hij.length?`<span class="fa-line ${hij.some(h=>h.f.includes("m"))&&x.f.includes("m")?"m":""}"></span><span class="fa-lbl">${hij.length===1?"Hijo":"Hijos"}</span><div class="fa-row">${hij.map(h=>chip(h)).join("")}</div>`:`<span class="fa-lbl" style="opacity:.7">Aquí termina esta rama en el árbol</span>`}
+  </section>
+  <section class="fa-ficha">${x.e?`<p><span class="k">Esposa${/,| y /.test(x.e)?"s":""}:</span> ${e_(x.e)}</p>`:""}${x.nota?`<p>${e_(x.nota)}</p>`:""}
+   <span class="k">Dónde aparece</span><div class="fa-refs">${x.r.split(";").map(r=>r.trim()).filter(Boolean).map(r=>`<button data-fr="${e_(r)}">${e_(r)}</button>`).join("")}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="facopy">Copiar para mi enseñanza</button></div>
+   <div class="fa-ley"><span><i style="background:#B7791F"></i>Línea del Mesías</span><span><i style="background:#0284C7"></i>Rama de Lucas 3</span><span><i style="background:#64748B"></i>Otros</span><span>Borde punteado: desciende de él, pero la Biblia no da todos los eslabones</span></div></section>`}
+function mateoLucas(){
+  const MT=[["De Abraham a David",["abraham","isaac","jacob","juda","fares","esrom","aram","aminadab","naason","salmon","booz","obed","isai","david"]],
+    ["De David a la deportación a Babilonia",["salomon","roboam","abias","asa","josafat","joram","uzias","jotam","acaz","ezequias","manasesr","amon","josias","jeconias"]],
+    ["De la deportación a Cristo",["salatiel","zorobabel","abiud","eliaquim","azor","sadoc","aquim","eliud","eleazar","matan","jacobm","josem","jesus"]]];
+  const LC=["jesus","josem","eli","matatl2","levil2","melquil2","jana","josel3","matatiasl2","amos","nahum","esli","nagai","maat","matatiasl1","semei","josel2","judal2","joana","resa","zorobabel","salatiel","neri","melquil1","adi","cosam","elmodam","erl","josuel","eliezerl","jorim","matatl1","levil1","simeonl","judal1","josel1","jonan","eliaquiml","melea","mainan","matata","natan","david","isai","obed","booz","salmon","naason","aminadab","aram","esrom","fares","juda","jacob","isaac","abraham","tare","nacor1","serug","reu","peleg","heber","sala","*Cainán","arfaxad","sem","noe","lamec","matusalen","enoc","jared","mahalaleel","cainan","enos","set","adan","*Dios"];
+  const mt=new Set(MT.flatMap(g=>g[1])),lc=new Set(LC);
+  const li=id=>id[0]==="*"?`<li class="extra">${e_(id.slice(1))}${id==="*Cainán"?" (solo Lucas 3:36)":""}</li>`:`<li class="${mt.has(id)&&lc.has(id)?"both":""}"><button data-fp="${id}">${e_(id==="reu"?"Ragau (Reu)":corto(P[id].n))}</button></li>`;
+  let n=0;
+  return `<div class="fa-ml"><section class="fa-col"><h3>Mateo 1:1-16</h3><p>De Abraham a Jesús, en tres grupos de catorce generaciones (Mt 1:17). Va por Salomón, la línea de los reyes.</p>
+    ${MT.map(([t,ids])=>`<h4>${e_(t)}</h4><ol start="${(n+=ids.length)-ids.length+1}">${ids.map(li).join("")}</ol>`).join("")}</section>
+   <section class="fa-col"><h3>Lucas 3:23-38</h3><p>De Jesús hacia atrás, hasta Adán, «hijo de Dios». Después de David va por Natán, otro hijo de David.</p><ol>${LC.map(li).join("")}</ol></section></div>
+   <p class="muted" style="margin:0;font-size:13.5px">En negrita, los nombres que están en las dos listas. Toque cualquier nombre para ver su familia.</p>`}
+
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._fam)return;
+  ICO.familias='<circle class="f" cx="12" cy="5.5" r="2.6"/><circle cx="12" cy="5.5" r="2.6"/><circle cx="6" cy="18.5" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M12 8.1V12M6 15.9V12h12v3.9"/>';
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="familias"))){const g=NAV.find(g=>g.items.some(i=>i[0]==="quien"));if(g){const k=g.items.findIndex(i=>i[0]==="quien");g.items.splice(k+1,0,["familias","Árbol de familias"])}else NAV.push({grupo:"Estudiar",items:[["familias","Árbol de familias"]]})}
+  const g0=_go;_go=function(id,opts){if(id!=="familias")return g0.apply(this,arguments);
+    CURRENT="familias";try{history.replaceState(history.state,"","#familias")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
+    if(opts&&opts.id&&P[opts.id]){S.id=opts.id;S.tab="arbol"}return vista(v)};_go._fam=1;
+  if(typeof tabOf==="function"&&!tabOf._fam){const t0=tabOf;tabOf=function(id){return id==="familias"?"estudio":t0.apply(this,arguments)};tabOf._fam=1}
+  if(typeof viewEstudio==="function"&&!viewEstudio._fam){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="familias"]')){const q=v.querySelector('.tool-card[data-go="quien"]');const h=`<button class="tool-card" data-go="familias">${icon("familias","ico")}<b>Árbol de familias</b><span>De Adán a Jesús: padres, hijos y hermanos. Y las genealogías de Mateo y Lucas lado a lado.</span></button>`;if(q)q.insertAdjacentHTML("afterend",h)}}catch(_){}return r};viewEstudio._fam=1}
+  try{renderNav()}catch(_){}
+})();
+window.FAM27={P,H,anc};
+})();
+
+/* ============ Mapa del ministerio ============
+   Menú «Mis enseñanzas» → «Mapa del ministerio». Un mapa propio (sin internet) de La Guajira, el Cesar y alrededores
+   con un pin por cada lugar donde ha predicado o tiene agendado. Lee tp_predlog (fecha y lugar de cada predicación)
+   y el calendario (tp_cal). Los lugares que no conoce el mapa se ubican una vez tocando el mapa (tp_mapa27).
+   - Tamaño del pin = veces; azul = predicado, dorado = agendado, tenue = hace más de un año.
+   - Al tocar un lugar: qué predicó ahí y cuándo. Filtro por año. «Completar lugares» para las predicaciones sin lugar.
+   - «Compartir imagen»: «Mi año de ministerio» con el mapa y los números. Va en el Taller y en Kerigma. */
+(function(){
+const e_=s=>typeof esc==="function"?esc(s):String(s||"");
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+/* pueblos con su ubicación aproximada (latitud, longitud) */
+const PUEBLOS=[["Urumita",10.560,-73.013],["Villanueva",10.605,-72.980],["El Molino",10.653,-72.924],["La Jagua del Pilar",10.511,-73.072],["San Juan del Cesar",10.771,-73.003,["san juan"]],
+ ["Distracción",10.898,-72.886,["distraccion"]],["Fonseca",10.886,-72.848],["Barrancas",10.957,-72.786],["Hatonuevo",11.069,-72.766],["Albania",11.161,-72.592],["Maicao",11.378,-72.242],
+ ["Uribia",11.714,-72.266],["Manaure",11.775,-72.444],["Riohacha",11.544,-72.907],["Dibulla",11.272,-73.309],["Valledupar",10.463,-73.253],["La Paz",10.387,-73.172,["robles"]],
+ ["Manaure Balcón del Cesar",10.391,-73.032,["manaure cesar","manaure balcon","balcon del cesar"]],["San Diego",10.336,-73.182],["Agustín Codazzi",10.035,-73.236,["codazzi"]],
+ ["Becerril",9.704,-73.279],["Pueblo Bello",10.418,-73.586],["El Copey",10.150,-73.961],["Bosconia",9.976,-73.890],["Santa Marta",11.241,-74.199]];
+const BB={lo0:-74.45,lo1:-71.15,la0:9.55,la1:12.6};const W=1000,HH=Math.round(W*(BB.la1-BB.la0)/(BB.lo1-BB.lo0)/Math.cos(11*Math.PI/180));
+const X=lo=>(lo-BB.lo0)/(BB.lo1-BB.lo0)*W,Y=la=>(BB.la1-la)/(BB.la1-BB.la0)*HH;
+const pts=a=>a.map(([la,lo])=>X(lo).toFixed(1)+","+Y(la).toFixed(1)).join(" ");
+const TIERRA=[[9.55,-74.45],[10.95,-74.45],[11.05,-74.3],[11.25,-74.2],[11.33,-73.95],[11.27,-73.55],[11.28,-73.3],[11.42,-73.08],[11.55,-72.9],[11.66,-72.68],[11.78,-72.45],[11.95,-72.3],[12.2,-72.15],[12.3,-71.95],[12.46,-71.68],[12.38,-71.45],[12.15,-71.3],[11.85,-71.33],[11.6,-71.5],[11.3,-71.62],[11.0,-71.68],[10.75,-71.58],[10.55,-71.15],[9.55,-71.15]];
+const FRONTERA=[[11.85,-71.33],[11.6,-71.75],[11.4,-72.15],[11.1,-72.28],[10.8,-72.55],[10.5,-72.85],[10.2,-72.98],[9.85,-73.02],[9.55,-73.05]];
+const RANCHERIA=[[10.9,-73.15],[10.95,-72.95],[10.97,-72.8],[11.15,-72.75],[11.35,-72.85],[11.54,-72.91]];
+const RIOCESAR=[[10.85,-73.05],[10.62,-73.05],[10.5,-73.18],[10.45,-73.3],[10.2,-73.5],[9.95,-73.7]];
+const css=document.createElement("style");css.id="mapa27";
+css.textContent=`
+.mp{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.mp>*{min-width:0}
+#view:has(.mp) .noai-note{display:none!important}
+.mp-sum{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mp-sum b{font-size:15px}
+.mp-yrs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.mp-yrs button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600;color:var(--muted)}
+.mp-yrs button.on{background:var(--azul);border-color:var(--azul);color:var(--azul-ink)}
+.mp-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mp-nums div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.mp-nums strong{display:block;font-size:28px;font-weight:800;line-height:1.05;color:var(--titulo);font-variant-numeric:lining-nums}
+.mp-nums span{font-size:12px;color:var(--muted);font-weight:600}
+.mp-map{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.mp-map svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.mp-map.ubicar{outline:3px solid var(--oro);outline-offset:-3px}
+.mp-map .aviso{position:absolute;left:12px;right:12px;top:12px;padding:10px 12px;border-radius:12px;background:var(--oro-soft);color:var(--ink);font-size:14px;font-weight:600;text-align:center}
+.mp-sea{fill:var(--sky)}.mp-land{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.mp-sn{fill:var(--sunk);opacity:.9}.mp-border{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:8 7;opacity:.55}
+.mp-rio{fill:none;stroke:var(--azul);stroke-width:2.5;opacity:.35;stroke-linecap:round}
+.mp-lbl{font:700 15px var(--f-ui,system-ui);fill:var(--muted);letter-spacing:.18em;opacity:.7}
+.mp-t{font:600 15px var(--f-ui,system-ui);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.mp-dot{fill:var(--muted);opacity:.55}
+.mp-pin{cursor:pointer}.mp-pin circle{stroke:#fff;stroke-width:3}
+.mp-pin .c{fill:var(--azul)}.mp-pin.fut .c{fill:var(--oro)}.mp-pin.viejo{opacity:.45}
+.mp-pin text{font:800 15px var(--f-ui,system-ui);fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.mp-pin.sel .c{stroke:var(--titulo);stroke-width:4}
+.mp-panel,.mp-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;gap:8px}
+.mp-panel h2,.mp-card h2{margin:0;font-family:var(--f-title,Georgia);font-size:24px;color:var(--titulo)}
+.mp-panel p,.mp-card p{margin:0;color:var(--muted);font-size:14px}
+.mp-li{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mp-li button{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:8px;border-radius:12px}
+.mp-li button:hover{background:var(--sunk)}
+.mp-li em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--oro-t);white-space:nowrap}
+.mp-li b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-top{display:flex;gap:6px;flex-wrap:wrap}.mp-top button{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;background:var(--sunk);font-size:13.5px;font-weight:600;color:var(--titulo)}
+.mp-fix{display:grid;gap:8px}
+.mp-fix div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px) auto;gap:8px;align-items:center}
+@media (max-width:640px){.mp-fix div{grid-template-columns:minmax(0,1fr) auto}.mp-fix div span{grid-column:1/-1}}
+.mp-fix span{font-size:14px}.mp-fix small{display:block;color:var(--muted)}
+.mp-fix input{font:16px var(--f-ui,system-ui);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);min-width:0}
+`;
+document.head.appendChild(css);
+
+const propios=()=>{try{return ls.get("tp_mapa27",{})||{}}catch(_){return {}}};
+function ubicar(lugar){const t=nrm(lugar);if(!t)return null;const pr=propios();if(pr[t])return {n:pr[t].n||lugar,la:pr[t].la,lo:pr[t].lo,k:"p:"+t};
+  /* el nombre más largo que aparezca en lo que escribió (así «Manaure Balcón» gana a «Manaure») */
+  let best=null;for(const [n,la,lo,al] of PUEBLOS){for(const w of [n,...(al||[])]){const k=nrm(w);if((" "+t+" ").includes(" "+k+" ")&&(!best||k.length>best.l))best={n,la,lo,k:"t:"+nrm(n),l:k.length}}}
+  if(best)return best;for(const k in pr){if((" "+t+" ").includes(" "+k+" "))return {n:pr[k].n,la:pr[k].la,lo:pr[k].lo,k:"p:"+k}}return null}
+function datos(){const hoy=calYMD(new Date());const E=[];
+  try{const all=ls.get("tp_predlog",{})||{};for(const k in all){const l=all[k];if(!Array.isArray(l))continue;l.forEach((x,ix)=>{if(x)E.push({k,f:x.f||"",l:x.l||"",ix,src:"pred"})})}}catch(_){}
+  try{calAll().forEach(c=>{if(c&&c.fecha>=hoy)E.push({k:c.ref||"",f:c.fecha,l:c.lugar||"",src:"cal",titulo:c.titulo||""})})}catch(_){}
+  return E}
+const titulo=e=>{let i=null;try{i=e.k?calRefInfo(e.k):null}catch(_){}return (i&&i.t)||e.titulo||"Predicación"};
+const S={y:"todos",sel:null,ubicar:null,todo:false};
+const corto=n=>n.replace("Manaure Balcón del Cesar","Manaure (Cesar)").replace("San Juan del Cesar","San Juan").replace("La Jagua del Pilar","La Jagua").replace("Agustín Codazzi","Codazzi");
+
+function vista(v){const hoy=calYMD(new Date());const all=datos();
+  const yrs=[...new Set(all.map(e=>e.f.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  if(S.y!=="todos"&&!yrs.includes(S.y))S.y="todos";
+  const E=all.filter(e=>S.y==="todos"||e.f.startsWith(S.y));
+  const L={},sin=[],desc={};
+  for(const e of E){if(!e.l){if(e.src==="pred")sin.push(e);continue}const u=ubicar(e.l);if(!u){desc[e.l]=(desc[e.l]||0)+1;continue}
+    const p=L[u.k]||(L[u.k]={...u,ev:[]});p.ev.push(e)}
+  const lugares=Object.values(L).sort((a,b)=>b.ev.length-a.ev.length);
+  const pred=E.filter(e=>e.src==="pred"&&e.f<=hoy).length;
+  const hace1=calYMD(new Date(Date.now()-365*864e5));
+  /* encuadre: se acerca a donde están sus lugares (o a su zona si no hay), y «Ver toda la región» lo abre */
+  let vb=[0,0,W,HH];
+  if(!S.todo){const P0=lugares.length?lugares.map(p=>[X(p.lo),Y(p.la)]):[[X(-73.0),Y(10.6)]];
+    let x0=Math.min(...P0.map(q=>q[0])),x1=Math.max(...P0.map(q=>q[0])),y0=Math.min(...P0.map(q=>q[1])),y1=Math.max(...P0.map(q=>q[1]));
+    const minW=W*0.32;let w=Math.max(x1-x0+W*0.14,minW),h=Math.max(y1-y0+W*0.14,minW*0.8);
+    if(w/h>1.35)h=w/1.35;if(h/w>1.1)w=h/1.1;w=Math.min(w,W);h=Math.min(h,HH);
+    let cx=(x0+x1)/2,cy=(y0+y1)/2;let vx=Math.max(0,Math.min(W-w,cx-w/2)),vy=Math.max(0,Math.min(HH-h,cy-h/2));vb=[vx,vy,w,h]}
+  const k=vb[2]/W*1.35,F=n=>(n*k).toFixed(1);
+  const pins=lugares.map(p=>{const n=p.ev.length,fut=p.ev.some(e=>e.src==="cal"||e.f>hoy),ult=p.ev.map(e=>e.f).sort().pop()||"";
+    const r=Math.min(30,10+4*Math.sqrt(n))*k;return `<g class="mp-pin${fut?" fut":""}${!fut&&ult<hace1?" viejo":""}${S.sel===p.k?" sel":""}" data-pin="${e_(p.k)}" transform="translate(${X(p.lo).toFixed(1)},${Y(p.la).toFixed(1)})" role="button" aria-label="${e_(p.n)}: ${n}"><circle class="c" r="${r.toFixed(1)}" style="stroke-width:${F(3)}"/>${n>1?`<text style="font-size:${F(15)}px">${n}</text>`:""}<text class="mp-t" x="${(r+5*k).toFixed(1)}" y="${F(5)}" style="font-size:${F(15)}px;font-weight:800;stroke-width:${F(4)}px;text-anchor:start;fill:var(--ink)">${e_(corto(p.n))}</text></g>`}).join("");
+  const conPin=new Set(lugares.map(p=>p.k));
+  const cerca=(la,lo)=>lugares.some(p=>Math.hypot(X(p.lo)-X(lo),Y(p.la)-Y(la))<44*k);const pueblos=PUEBLOS.filter(([n,la,lo])=>!conPin.has("t:"+nrm(n))&&!cerca(la,lo)).map(([n,la,lo])=>{const x=X(lo),y=Y(la);return `<circle class="mp-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${F(4)}"/><text class="mp-t" x="${(x+9*k).toFixed(1)}" y="${(y+5*k).toFixed(1)}" style="font-size:${F(14)}px;stroke-width:${F(4)}px">${e_(corto(n))}</text>`}).join("");
+  const svgMapa=`<svg viewBox="${vb.map(z=>z.toFixed(1)).join(" ")}" role="img" aria-label="Mapa de los lugares donde ha predicado">
+    <rect class="mp-sea" x="0" y="0" width="${W}" height="${HH}"/>
+    <polygon class="mp-land" points="${pts(TIERRA)}" style="stroke-width:${F(2)}"/>
+    <ellipse class="mp-sn" cx="${X(-73.75)}" cy="${Y(10.85)}" rx="${X(-73.3)-X(-73.75)}" ry="${Y(10.55)-Y(10.85)}"/>
+    <polyline class="mp-rio" points="${pts(RANCHERIA)}" style="stroke-width:${F(2.5)}"/><polyline class="mp-rio" points="${pts(RIOCESAR)}" style="stroke-width:${F(2.5)}"/>
+    <polyline class="mp-border" points="${pts(FRONTERA)}" style="stroke-width:${F(2)};stroke-dasharray:${F(8)} ${F(7)}"/>
+    <text class="mp-lbl" x="${X(-73.9)}" y="${Y(12.15)}" style="font-size:${F(15)}px">MAR CARIBE</text><text class="mp-lbl" x="${X(-72.55)}" y="${Y(10.25)}" style="font-size:${F(15)}px">VENEZUELA</text>
+    <text class="mp-lbl" x="${X(-72.95)}" y="${Y(11.95)}" style="font-size:${F(13)}px">LA GUAJIRA</text><text class="mp-lbl" x="${X(-73.75)}" y="${Y(10.05)}" style="font-size:${F(13)}px">CESAR</text>
+    <text class="mp-lbl" x="${X(-73.95)}" y="${Y(10.88)}" style="font-size:${F(12)}px;letter-spacing:.08em">Sierra Nevada</text>
+    ${pueblos}${pins}</svg>`;
+  const sel=S.sel&&L[S.sel];
+  v.innerHTML=`<header class="page-head"><p class="eyebrow">Mis enseñanzas</p><h1>Mapa del ministerio</h1><p class="lead">Dónde ha predicado y dónde tiene agendado. Se llena con el lugar que anota en cada predicación.</p></header>
+  <div class="mp">
+   <div class="mp-sum"><b>${S.y==="todos"?"Desde que usa la app":"En "+S.y}</b><div class="mp-yrs"><button data-y="todos" class="${S.y==="todos"?"on":""}">Todo</button>${yrs.map(y=>`<button data-y="${y}" class="${S.y===y?"on":""}">${y}</button>`).join("")}</div></div>
+   <div class="mp-nums"><div><strong>${lugares.length}</strong><span>${lugares.length===1?"lugar":"lugares"}</span></div><div><strong>${pred}</strong><span>${pred===1?"vez predicó":"veces predicó"}</span></div><div><strong>${E.filter(e=>e.src==="cal"||e.f>hoy).length}</strong><span>agendadas</span></div></div>
+   <div class="mp-map${S.ubicar?" ubicar":""}">${svgMapa}<button class="btn small" data-todo style="position:absolute;right:10px;bottom:10px">${S.todo?"Acercar a mis lugares":"Ver toda la región"}</button>${S.ubicar?`<div class="aviso">Toque en el mapa dónde queda «${e_(S.ubicar)}» <button class="btn small" data-mx style="margin-left:6px">Cancelar</button></div>`:""}</div>
+   ${sel?`<section class="mp-panel"><h2>${e_(sel.n)}</h2><p>${sel.ev.length} ${sel.ev.length===1?"vez":"veces"}${S.y==="todos"?"":" en "+S.y}</p><ul class="mp-li">${sel.ev.slice().sort((a,b)=>b.f.localeCompare(a.f)).map(e=>`<li><button data-k="${e_(e.k)}"><em>${e.f?e_(fmtDate(e.f)):"Sin fecha"}${e.src==="cal"||e.f>hoy?" · agendada":""}</em><b>${e_(titulo(e))}</b></button></li>`).join("")}</ul></section>`
+     :lugares.length?`<section class="mp-card"><p>Toque un pin para ver qué predicó ahí.</p><div class="mp-top">${lugares.slice(0,10).map(p=>`<button data-pin="${e_(p.k)}">${e_(p.n)} · ${p.ev.length}</button>`).join("")}</div></section>`
+     :`<section class="mp-card"><h2>Todavía no hay lugares</h2><p>Cuando anote dónde predicó (al salir del Modo Predicar, o en «Predicaciones» de cada enseñanza) o agende con lugar en el calendario, aparecerán aquí.</p></section>`}
+   ${Object.keys(desc).length?`<section class="mp-card"><h2>Lugares por ubicar</h2><p>El mapa no conoce estos nombres. Toque uno y luego el sitio en el mapa; quedará guardado.</p><div class="mp-top">${Object.entries(desc).map(([n,c])=>`<button data-ub="${e_(n)}">${e_(n)} · ${c}</button>`).join("")}</div></section>`:""}
+   ${sin.length?`<section class="mp-card"><h2>Completar lugares</h2><p>${sin.length} ${sin.length===1?"predicación no tiene":"predicaciones no tienen"} lugar anotado. Escríbalo y toque «Guardar».</p>
+     <div class="mp-fix">${sin.slice(0,12).map((e,i)=>`<div><span>${e_(titulo(e))}<small>${e.f?e_(fmtDate(e.f)):"Sin fecha"}</small></span><input type="text" list="mplug" data-fi="${i}" placeholder="Ej.: Urumita"><button class="btn small" data-fs="${i}">Guardar</button></div>`).join("")}</div>
+     <datalist id="mplug">${PUEBLOS.map(p=>`<option value="${e_(p[0])}">`).join("")}${Object.values(propios()).map(p=>`<option value="${e_(p.n)}">`).join("")}</datalist></section>`:""}
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="mpshare">Compartir imagen</button><button class="btn" data-go="calendario">Ir al calendario</button></div>
+  </div>`;
+  v.onclick=e=>{const y=e.target.closest("[data-y]");if(y){S.y=y.dataset.y;S.sel=null;vista(v);return}
+    if(e.target.closest("[data-mx]")){S.ubicar=null;vista(v);return}
+    if(e.target.closest("[data-todo]")){S.todo=!S.todo;vista(v);return}
+    const ub=e.target.closest("[data-ub]");if(ub){S.ubicar=ub.dataset.ub;vista(v);v.querySelector(".mp-map").scrollIntoView({behavior:"smooth",block:"center"});return}
+    if(S.ubicar&&e.target.closest(".mp-map svg")){const svg=v.querySelector(".mp-map svg");const r=svg.getBoundingClientRect();const vbx=svg.viewBox.baseVal;const x=vbx.x+(e.clientX-r.left)/r.width*vbx.width,yy=vbx.y+(e.clientY-r.top)/r.height*vbx.height;
+      const lo=BB.lo0+x/W*(BB.lo1-BB.lo0),la=BB.la1-yy/HH*(BB.la1-BB.la0);const pr=propios();pr[nrm(S.ubicar)]={n:S.ubicar,la:+la.toFixed(3),lo:+lo.toFixed(3)};ls.set("tp_mapa27",pr);toast("«"+S.ubicar+"» quedó en el mapa");S.ubicar=null;vista(v);return}
+    const pin=e.target.closest("[data-pin]");if(pin){S.sel=S.sel===pin.dataset.pin?null:pin.dataset.pin;vista(v);if(S.sel)setTimeout(()=>v.querySelector(".mp-panel")?.scrollIntoView({behavior:"smooth",block:"nearest"}),50);return}
+    const k=e.target.closest("[data-k]");if(k&&k.dataset.k){let i=null;try{i=calRefInfo(k.dataset.k)}catch(_){}if(i&&i.open)i.open();else toast("No encontré esa enseñanza");return}
+    const fs=e.target.closest("[data-fs]");if(fs){const i=+fs.dataset.fs,inp=v.querySelector(`[data-fi="${i}"]`),val=inp.value.trim();if(!val){inp.focus();return}const en=sin[i];
+      try{const l=predLog(en.k);const raw=(ls.get("tp_predlog",{})||{})[en.k];const x=Array.isArray(raw)?raw[en.ix]:null;
+        if(x){x.l=val;const all={...(ls.get("tp_predlog",{})||{})};all[en.k]=raw;ls.set("tp_predlog",all)}else{const y=l.find(z=>z.f===en.f&&!z.l);if(y){y.l=val;predLogSave(en.k,l)}}
+        toast("Lugar guardado");vista(v)}catch(err){toast("No se pudo guardar")}return}
+    if(e.target.closest("#mpshare")){compartir(v,{lugares,pred,y:S.y});return}};
+}
+
+/* ---------- imagen para compartir ---------- */
+async function compartir(v,{lugares,pred,y}){const cs=getComputedStyle(document.documentElement);const c=n=>cs.getPropertyValue(n).trim();
+  const svg=v.querySelector(".mp-map svg").cloneNode(true);
+  const fix={"mp-sea":`fill:${c("--sky")}`,"mp-land":`fill:${c("--bg")};stroke:${c("--line")};stroke-width:2`,"mp-sn":`fill:${c("--sunk")}`,"mp-border":`fill:none;stroke:${c("--muted")};stroke-width:2;stroke-dasharray:8 7;opacity:.55`,
+    "mp-rio":`fill:none;stroke:${c("--azul")};stroke-width:2.5;opacity:.35`,"mp-lbl":`font:700 15px sans-serif;fill:${c("--muted")};letter-spacing:3px;opacity:.7`,"mp-t":`font:600 15px sans-serif;fill:${c("--ink")};paint-order:stroke;stroke:#fff;stroke-width:4px`,"mp-dot":`fill:${c("--muted")};opacity:.55`};
+  svg.querySelectorAll("[class]").forEach(el=>{const k=el.getAttribute("class");if(fix[k])el.setAttribute("style",fix[k]+(el.getAttribute("style")?";"+el.getAttribute("style"):""))});
+  svg.querySelectorAll(".mp-pin").forEach(g=>{const fut=g.classList.contains("fut"),old=g.classList.contains("viejo");const ci=g.querySelector("circle");ci.setAttribute("style",`fill:${fut?c("--oro"):c("--azul")};stroke:#fff;stroke-width:3`);if(old)g.setAttribute("opacity",".45");g.querySelectorAll("text").forEach(t=>{if(t.classList.contains("mp-t"))t.setAttribute("style",t.getAttribute("style").replace("var(--ink)",c("--ink"))+";font-family:sans-serif;paint-order:stroke;stroke:#fff");else t.setAttribute("style",t.getAttribute("style")+";font-weight:800;font-family:sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central")})});
+  const VB=svg.viewBox.baseVal;const AR=VB.height/VB.width;svg.setAttribute("width",1000);svg.setAttribute("height",Math.round(1000*AR));svg.setAttribute("xmlns","http://www.w3.org/2000/svg");
+  const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  try{await img.decode()}catch(_){toast("No se pudo crear la imagen");return}
+  const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const g=cv.getContext("2d");
+  const gr=g.createLinearGradient(0,0,1080,320);gr.addColorStop(0,c("--navy")||"#0B3B5C");gr.addColorStop(1,c("--azul")||"#0369A1");g.fillStyle=gr;g.fillRect(0,0,1080,1350);
+  g.fillStyle=c("--bg")||"#F4F8FB";g.fillRect(0,300,1080,1050);
+  g.fillStyle="#fff";g.font="700 30px sans-serif";g.fillText((y==="todos"?"MI MINISTERIO":"MI AÑO DE MINISTERIO · "+y).toUpperCase(),60,110);
+  g.font="700 64px Georgia, serif";g.fillText(lugares.length+" "+(lugares.length===1?"lugar":"lugares")+" · "+pred+" "+(pred===1?"predicación":"predicaciones"),60,195);
+  g.font="500 28px sans-serif";g.globalAlpha=.85;g.fillText("Pastor Antonio Sierra J.",60,250);g.globalAlpha=1;
+  let mw=960,mh=Math.round(mw*AR);if(mh>760){mh=760;mw=Math.round(mh/AR)}const mx=60+(960-mw)/2;g.save();g.beginPath();g.roundRect?g.roundRect(mx,330,mw,mh,28):g.rect(mx,330,mw,mh);g.clip();g.drawImage(img,mx,330,mw,mh);g.restore();
+  g.fillStyle=c("--titulo")||"#0B2A4A";g.font="700 30px sans-serif";let yy=330+mh+60;
+  g.fillText(lugares.slice(0,4).map(p=>p.n+" ("+p.ev.length+")").join(" · "),60,yy,960);
+  g.fillStyle=c("--muted")||"#64748B";g.font="500 24px sans-serif";g.fillText("«Id por todo el mundo y predicad el evangelio» — Marcos 16:15",60,yy+50,960);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const name="mi-ministerio"+(y==="todos"?"":"-"+y)+".png";
+  try{const f=new File([blob],name,{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Mi ministerio"});return}}catch(err){if(err&&err.name==="AbortError")return}
+  const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+window.mapa27={ubicar,datos,PUEBLOS};
+
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._mapa)return;
+  ICO.mapa='<path class="f" d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>';
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="mapa"))){const g=NAV.find(g=>g.items.some(i=>i[0]==="calendario"||i[0]==="plan"));if(g){const k=g.items.findIndex(i=>i[0]==="calendario"||i[0]==="plan");g.items.splice(k+1,0,["mapa","Mapa del ministerio"])}else NAV.push({grupo:"Mis enseñanzas",items:[["mapa","Mapa del ministerio"]]})}
+  const g0=_go;_go=function(id,opts){if(id!=="mapa")return g0.apply(this,arguments);
+    CURRENT="mapa";try{history.replaceState(history.state,"","#mapa")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;S.sel=null;S.ubicar=null;return vista(v)};_go._mapa=1;
+  if(typeof tabOf==="function"&&!tabOf._mapa){const t0=tabOf;tabOf=function(id){return id==="mapa"?t0("calendario"):t0.apply(this,arguments)};tabOf._mapa=1}
+  /* Taller: «Calendario» toma el lugar de «Diapositivas» en el menú principal; Diapositivas pasa a «Mis enseñanzas» y a «Más»
+     (sigue igual en todos sus atajos: Biblia → Proyectar/Crear diapositivas, enseñanzas, próxima predicación). */
+  try{if(window.__AP!=="ar_"&&Array.isArray(TABS)){const i=TABS.findIndex(t=>t[0]==="diapositivas");if(i>=0){TABS.splice(i,1,["calendario","Calendario"]);
+    const g=NAV.find(g=>g.items.some(t=>t[0]==="calendario"));if(g){const k=g.items.findIndex(t=>t[0]==="calendario");g.items.splice(k,1,["diapositivas","Diapositivas"])}
+    const t1=tabOf;tabOf=function(id){return id==="calendario"||id==="mapa"?"calendario":t1.apply(this,arguments)};
+    const g1=_go;_go=function(id){if(id==="diapositivas"&&typeof openSlides==="function"){openSlides("");return}return g1.apply(this,arguments)};_go._mapa=1}}}catch(e){console.warn(e)}
+  try{renderNav()}catch(_){}
 })();
 })();
 
