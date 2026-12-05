@@ -4878,7 +4878,7 @@ for(const k of NUEVOS){if(!k.hero)continue;const S=`:root[data-ui][data-skin="${
   t+=`\n${S} .side{background-color:var(--side)}`}
 /* ---------- 2. color de cada sección ---------- */
 const COL={inicio:["#6366F1","#A5B4FC"],sermones:["#F59E0B","#FCD34D"],armarnuevo:["#F59E0B","#FCD34D"],biblia:["#2563EB","#93C5FD"],paralelo:["#2563EB","#93C5FD"],concordancia:["#2563EB","#93C5FD"],marcas:["#3B82F6","#BFDBFE"],lectura:["#3B82F6","#BFDBFE"],
- estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],familias:["#B7791F","#FDE68A"],mapa:["#E11D48","#FDA4AF"],aprender:["#7C3AED","#C4B5FD"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],
+ estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],familias:["#B7791F","#FDE68A"],diccionario:["#0D9488","#5EEAD4"],mapa:["#E11D48","#FDA4AF"],aprender:["#7C3AED","#C4B5FD"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],
  diapositivas:["#8B5CF6","#C4B5FD"],plan:["#F97316","#FDBA74"],calendario:["#F97316","#FDBA74"],series:["#EA580C","#FDBA74"],resumen:["#EA580C","#FDBA74"],predicar:["#EF4444","#FCA5A5"],
  banco:["#14B8A6","#5EEAD4"],reglamento:["#BE123C","#FDA4AF"],ajustes:["#64748B","#CBD5E1"],mas:["#475569","#CBD5E1"],nuevas:["#F59E0B","#FCD34D"],buscar:["#2563EB","#93C5FD"]};
 t+="\n.nav{--ic:#64748B;--ic2:#CBD5E1}\n"+Object.entries(COL).map(([id,[a,b]])=>`.nav[data-go="${id}"],.mas-it[data-go="${id}"]{--ic:${a};--ic2:${b}}`).join("")+`.nav[href="diapositivas.html"],.mas-it[href="diapositivas.html"]{--ic:#8B5CF6;--ic2:#C4B5FD}
@@ -6271,6 +6271,380 @@ window.original27=original;
     ab.insertAdjacentHTML("beforebegin",`<button class="btn small" data-a="orig27">Original</button>`);
     ab.parentElement.querySelector('[data-a="orig27"]').addEventListener("click",e=>{e.stopPropagation();try{if(typeof SEL!=="undefined"&&SEL.length)original(BSTATE.b,BSTATE.c,SEL[0])}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
 })();
+})();
+
+/* Diccionario bíblico del Taller (escrito para la app, dic 2026). Una entrada por línea:
+   término|categoría|definición|citas|clave del original (Strong, opcional)
+   Categorías: D doctrina y vida cristiana · N nombres y títulos de Dios · F fiestas y tiempos sagrados */
+const DICC1=`
+Abba|N|Palabra aramea que significa «padre», con el cariño y la confianza de un hijo. Jesús la usó en Getsemaní, y el creyente, por el Espíritu, también clama «¡Abba, Padre!». Expresa la cercanía del hijo de Dios con su Padre.|Mr 14:36; Ro 8:15; Gá 4:6|G0005
+Adopción|D|Acto por el cual Dios recibe como hijos, con todos sus derechos, a los que creen en Cristo. No nacemos hijos de Dios por naturaleza: lo somos por gracia, al recibir su Espíritu. En el mundo romano el adoptado heredaba igual que un hijo natural.|Ro 8:15-17; Gá 4:4-7; Ef 1:5|G5206
+Altar|D|Lugar elevado donde se ofrecían sacrificios a Dios. Desde Noé y Abraham marcaba el encuentro del hombre con Dios. En el tabernáculo había dos: el de bronce, para los holocaustos, y el de oro, para el incienso. Para el creyente, Cristo es el sacrificio perfecto.|Gn 8:20; Gn 12:7; Éx 27:1-8; He 13:10|H4196
+Amor|D|En el Nuevo Testamento, sobre todo la palabra griega ágape: el amor que se entrega sin esperar nada, como Dios nos amó. No es solo un sentimiento sino una decisión que se demuestra en obras. «Dios es amor», y quien ama así muestra que conoce a Dios.|Jn 3:16; 1 Co 13; 1 Jn 4:7-8|G0026
+Anatema|D|Algo o alguien separado bajo maldición, entregado a la destrucción. Pablo lo usa contra quien predique otro evangelio distinto al que fue anunciado.|Gá 1:8-9; 1 Co 16:22; Jos 7:1|G0331
+Apostasía|D|Abandono de la fe que antes se profesaba; apartarse de la verdad. La Biblia advierte que vendría una apostasía antes de la venida del Señor y llama a permanecer firmes.|2 Ts 2:3; 1 Ti 4:1; He 6:4-6|G0646
+Arrepentimiento|D|Cambio de mente y de rumbo: reconocer el pecado, dolerse delante de Dios y volverse de él. Es el primer paso del plan de salvación que predicó Pedro: «Arrepentíos, y bautícese cada uno de vosotros en el nombre de Jesucristo».|Hch 2:38; Lc 13:3; 2 Co 7:10|G3341
+Ascensión|D|Subida de Jesús al cielo a los cuarenta días de su resurrección, desde el monte de los Olivos, delante de sus discípulos. Los ángeles anunciaron que así mismo vendrá otra vez.|Lc 24:50-51; Hch 1:9-11|
+Bautismo en agua|D|Sepultura en agua del creyente arrepentido, por inmersión, invocando el nombre del Señor Jesucristo para perdón de los pecados. Así lo practicó la iglesia apostólica en Jerusalén, Samaria, Cesarea y Éfeso. Identifica al creyente con la muerte, sepultura y resurrección de Cristo.|Hch 2:38; Hch 8:16; Hch 10:48; Hch 19:5; Ro 6:3-4; Col 2:12|G0908
+Bautismo del Espíritu Santo|D|La llenura del Espíritu de Dios prometida a todo creyente, con la señal inicial de hablar en otras lenguas según el Espíritu da que hablen. Así ocurrió en Pentecostés, en casa de Cornelio y en Éfeso. Es parte del nuevo nacimiento de agua y del Espíritu.|Hch 1:5; Hch 2:4; Hch 10:44-46; Hch 19:6; Jn 3:5|
+Bendición|D|Favor de Dios que trae vida, bien y prosperidad; también las palabras con que se pronuncia ese favor sobre otros. Los patriarcas bendecían a sus hijos, y los sacerdotes al pueblo con la bendición de Números 6.|Gn 12:2-3; Nm 6:24-26; Ef 1:3|H1293
+Blasfemia|D|Hablar con desprecio o injuria contra Dios o contra lo santo. En la ley se castigaba con la muerte. Jesús advirtió sobre la blasfemia contra el Espíritu Santo, que no tiene perdón.|Lv 24:16; Mt 12:31-32; Mr 3:28-29|G0988
+Caída|D|La desobediencia de Adán y Eva en el huerto, por la cual entró el pecado y la muerte en el mundo y toda la humanidad quedó separada de Dios. En Cristo, el postrer Adán, se abre el camino de vuelta.|Gn 3; Ro 5:12-19; 1 Co 15:21-22|
+Carne|D|Además del cuerpo, en las cartas de Pablo es la naturaleza humana caída que se inclina al pecado. Las obras de la carne se oponen al fruto del Espíritu; el creyente es llamado a andar en el Espíritu.|Ro 8:5-9; Gá 5:16-21|G4561
+Confesión|D|Reconocer delante de Dios el propio pecado, y también declarar públicamente la fe en Jesús como Señor. «Si confesamos nuestros pecados, él es fiel y justo para perdonar».|1 Jn 1:9; Ro 10:9-10; Stg 5:16|G3670
+Conversión|D|Volverse de los ídolos y del pecado a Dios. Es la respuesta del hombre al llamado del evangelio, unida al arrepentimiento y a la fe.|Hch 3:19; 1 Ts 1:9; Mt 18:3|G1994
+Cordero de Dios|N|Título que Juan el Bautista dio a Jesús: el sacrificio perfecto que quita el pecado del mundo, cumplimiento del cordero de la Pascua. En Apocalipsis el Cordero inmolado reina en el trono.|Jn 1:29; 1 Co 5:7; 1 P 1:19; Ap 5:6-12|G0286
+Cristo|N|Del griego Jristós, «ungido»; es la misma palabra que el hebreo Mesías. Jesús es el Cristo prometido: Dios manifestado en carne para salvar a su pueblo.|Mt 16:16; Jn 1:41; Hch 2:36|G5547
+Cruz|D|Instrumento romano de ejecución en que fue crucificado Jesús. Por ella Dios reconcilió al mundo consigo mismo. Para el discípulo, tomar la cruz es negarse a sí mismo y seguir a Cristo.|1 Co 1:18; Gá 6:14; Col 2:14; Lc 9:23|G4716
+Día de Jehová|D|El día en que Dios interviene para juzgar al mundo y salvar a su pueblo. Los profetas lo anunciaron con temor; el Nuevo Testamento lo une a la venida del Señor, que llegará como ladrón en la noche.|Jl 2:31; Am 5:18; 1 Ts 5:2; 2 P 3:10|
+Diezmo|D|La décima parte de los frutos y ganancias, apartada para Dios. Abraham diezmó a Melquisedec antes de la ley; la ley lo estableció para sostener a los levitas y la casa de Dios. Malaquías lo une a la bendición de Dios.|Gn 14:20; Lv 27:30; Mal 3:8-10; Mt 23:23; He 7:4|H4643
+Dios|N|El único Dios verdadero, eterno, todopoderoso, creador de todo. «Oye, Israel: Jehová nuestro Dios, Jehová uno es». Se ha revelado como Padre en la creación, en el Hijo para nuestra redención y como Espíritu Santo en la regeneración, y en Cristo habita corporalmente toda la plenitud de la Deidad.|Dt 6:4; Is 45:5; 1 Ti 3:16; Col 2:9|H0430
+Discípulo|D|Aprendiz y seguidor de un maestro. En los evangelios, quienes siguen a Jesús para aprender de él y obedecerle. La Gran Comisión manda hacer discípulos de todas las naciones.|Mt 28:19; Lc 14:27; Hch 11:26|G3101
+Don|D|Regalo de Dios dado por gracia. El mayor don es la vida eterna en Cristo; también el don del Espíritu Santo y los dones espirituales repartidos para edificar la iglesia.|Ro 6:23; Hch 2:38; 1 Co 12:4-11|G5486
+Dones espirituales|D|Capacidades que el Espíritu de Dios reparte en la iglesia para provecho de todos: palabra de sabiduría, de ciencia, fe, sanidades, milagros, profecía, discernimiento, lenguas e interpretación. Deben ejercerse con amor y orden.|1 Co 12:1-11; 1 Co 14:1, 40; Ro 12:6-8|G5486
+Elección|D|El propósito de Dios de escoger a un pueblo para sí: a Israel en el Antiguo Testamento y, en Cristo, a la iglesia. La Biblia también llama a cada creyente a hacer firme su vocación y elección.|Dt 7:6; Ef 1:4; 2 P 1:10|G1589
+Espíritu Santo|D|Es Dios mismo obrando en su pueblo: el Espíritu del Señor que regenera, llena, guía y da poder. Jesús prometió que vendría a morar en los creyentes; por eso se le llama también el Espíritu de Cristo.|Jn 14:16-18; Hch 1:8; Ro 8:9; 2 Co 3:17|G4151
+Esperanza|D|Confianza segura en lo que Dios ha prometido y todavía no se ve: la venida del Señor, la resurrección y la vida eterna. Es ancla del alma, firme y segura.|Ro 8:24-25; Tit 2:13; He 6:19|G1680
+Evangelio|D|«Buenas noticias»: el mensaje de que Cristo murió por nuestros pecados, fue sepultado y resucitó. Es poder de Dios para salvación a todo aquel que cree, y se obedece con arrepentimiento, bautismo y nuevo nacimiento.|Mr 16:15; Ro 1:16; 1 Co 15:1-4; 2 Ts 1:8|G2098
+Expiación|D|Cubrir el pecado mediante un sacrificio para reconciliar al pecador con Dios. En el día de la expiación el sumo sacerdote entraba al lugar santísimo con sangre. Cristo, con su propia sangre, obtuvo eterna redención.|Lv 16; Lv 17:11; He 9:11-14; Ro 3:25|H3722
+Fe|D|Confianza plena en Dios y en su palabra, que obedece aunque no vea. «Sin fe es imposible agradar a Dios». La fe viene por el oír la palabra, y se muestra con obras.|He 11:1, 6; Ro 10:17; Stg 2:17|G4102
+Fruto del Espíritu|D|El carácter que el Espíritu produce en el creyente: amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre y templanza. Es lo que distingue al que anda en el Espíritu.|Gá 5:22-23; Jn 15:5|
+Gloria|D|El peso, la honra y el resplandor de la presencia de Dios. Llenó el tabernáculo y el templo; se vio en el rostro de Jesucristo. El creyente vive para la gloria de Dios.|Éx 40:34; Jn 1:14; 2 Co 4:6; 1 Co 10:31|G1391
+Gracia|D|Favor inmerecido de Dios. Por gracia somos salvos por medio de la fe, y no por obras. La gracia también enseña a vivir sobria, justa y piadosamente.|Ef 2:8-9; Tit 2:11-12; Jn 1:17|G5485
+Herencia|D|Lo que se recibe como heredero. Israel heredó la tierra prometida; el creyente es heredero de Dios y coheredero con Cristo de una herencia incorruptible guardada en los cielos.|Nm 26:53; Ro 8:17; 1 P 1:4|G2817
+Hijo de Dios|N|Título de Jesús que expresa que fue concebido por el Espíritu Santo en la virgen María: «por lo cual también el Santo Ser que nacerá, será llamado Hijo de Dios». En el Hijo, Dios se manifestó en carne para nuestra redención.|Lc 1:35; Mt 16:16; Jn 20:31; 1 Ti 3:16|
+Hijo del Hombre|N|Título que Jesús usaba para sí mismo con más frecuencia. Recuerda la visión de Daniel 7 y muestra su humanidad verdadera, su sufrimiento y su venida en gloria.|Dn 7:13-14; Mr 10:45; Mt 24:30|
+Iglesia|D|Del griego ekklesía, «los llamados fuera»: el pueblo de Dios redimido por la sangre de Cristo, que nació en Pentecostés. Es su cuerpo, su esposa y la columna y baluarte de la verdad. También la congregación local.|Mt 16:18; Hch 2:41-47; Ef 5:25-27; 1 Ti 3:15|G1577
+Imposición de manos|D|Poner las manos sobre una persona para bendecir, sanar, impartir el Espíritu Santo o apartar para un ministerio. Fue práctica común en la iglesia primitiva.|Mr 16:18; Hch 8:17; Hch 13:3; 1 Ti 4:14|
+Jesús|N|Nombre que significa «Jehová es salvación», dado por el ángel antes de nacer «porque él salvará a su pueblo de sus pecados». Es el nombre que es sobre todo nombre, el único dado a los hombres en que podamos ser salvos.|Mt 1:21; Hch 4:12; Fil 2:9-11; Col 3:17|G2424
+Jehová|N|El nombre propio de Dios revelado a Moisés (YHWH), relacionado con «Yo soy el que soy». Expresa que Dios existe por sí mismo y es fiel a su pacto. Muchas versiones lo traducen «el SEÑOR».|Éx 3:14-15; Éx 6:3; Is 42:8|H3068
+Jehová-jireh|N|«Jehová proveerá». Nombre que Abraham dio al lugar donde Dios proveyó el carnero en lugar de Isaac.|Gn 22:14|
+Jehová-nisi|N|«Jehová es mi estandarte». Nombre del altar que Moisés edificó después de la victoria sobre Amalec.|Éx 17:15|
+Jehová-shalom|N|«Jehová es paz». Nombre del altar que Gedeón edificó en Ofra cuando el ángel de Jehová le habló.|Jue 6:24|
+Jehová-rafa|N|«Jehová tu sanador». Así se reveló Dios a Israel en Mara, después de endulzar las aguas.|Éx 15:26|
+Justicia|D|Lo que es recto delante de Dios. Dios es justo, y en el evangelio se revela una justicia que viene de Dios por la fe en Cristo, no por las obras de la ley.|Ro 1:17; Ro 3:21-26; Mt 6:33|G1343
+Justificación|D|Acto de Dios por el cual declara justo al pecador que cree, perdonando su pecado por la obra de Cristo. «Justificados, pues, por la fe, tenemos paz para con Dios».|Ro 5:1; Ro 3:24; Gá 2:16|G1347
+Ley|D|La instrucción de Dios dada a Israel por medio de Moisés: mandamientos, estatutos y ordenanzas. Es santa y buena, y fue ayo para llevarnos a Cristo. Jesús no vino a abrogarla sino a cumplirla.|Éx 20; Mt 5:17; Ro 7:12; Gá 3:24|H8451
+Mesías|N|Del hebreo mashíaj, «ungido». El rey prometido de la descendencia de David que traería salvación. Los evangelios proclaman que Jesús es el Mesías.|Dn 9:25; Jn 1:41; Jn 4:25-26|H4899
+Milagro|D|Obra poderosa de Dios que va más allá de lo natural y da testimonio de su presencia. Jesús hizo muchos, y prometió que señales seguirían a los que creen.|Jn 20:30-31; Hch 2:22; Mr 16:17-18|G1411
+Misericordia|D|Compasión de Dios hacia el que sufre o merece castigo. En hebreo jésed es también su amor fiel al pacto: «Nuevas son cada mañana».|Lm 3:22-23; Sal 136; Lc 6:36|H2617
+Nuevo nacimiento|D|Nacer de nuevo «de agua y del Espíritu» para poder entrar en el reino de Dios. Es la obra de Dios que hace nueva criatura al que obedece el evangelio.|Jn 3:3-5; Tit 3:5; 2 Co 5:17|
+Obediencia|D|Oír y hacer la voluntad de Dios. «Obedecer es mejor que los sacrificios». Jesús aprendió obediencia por lo que padeció y vino a ser autor de eterna salvación para los que le obedecen.|1 S 15:22; He 5:8-9; Jn 14:15|G5218
+Oración|D|Hablar con Dios: adorar, dar gracias, confesar, pedir e interceder. Jesús enseñó a orar, oró de noche y en el huerto, y la iglesia primitiva perseveraba unánime en oración.|Mt 6:5-13; Lc 18:1; Hch 2:42; 1 Ts 5:17|G4335
+Pacto|D|Alianza solemne. Dios hizo pacto con Noé, con Abraham, con Israel en el Sinaí y con David, y anunció un nuevo pacto escrito en el corazón, sellado con la sangre de Cristo.|Gn 17; Éx 24; Jer 31:31-34; Lc 22:20; He 8|H1285
+Paz|D|En hebreo shalom: bienestar completo. Es reconciliación con Dios por medio de Cristo y la tranquilidad que guarda el corazón y los pensamientos.|Ro 5:1; Fil 4:7; Jn 14:27|G1515
+Pecado|D|Errar al blanco: desobedecer a Dios, quebrantar su ley. Todos pecaron, y la paga del pecado es muerte; pero la dádiva de Dios es vida eterna en Cristo Jesús.|Ro 3:23; Ro 6:23; 1 Jn 3:4|G0266
+Perdón|D|Dios quita la culpa del pecador arrepentido y no se acuerda más de su pecado. El creyente perdonado es llamado a perdonar a otros.|Sal 103:12; Ef 1:7; Mt 6:14-15|G0859
+Predestinación|D|El propósito de Dios, desde antes de la fundación del mundo, de que sus hijos sean hechos conformes a la imagen de Cristo y adoptados por medio de él.|Ro 8:29-30; Ef 1:5, 11|
+Profecía|D|Mensaje de Dios dado por medio de un profeta: a veces anuncia el futuro y siempre llama al pueblo a volver a Dios. En la iglesia, el don de profecía edifica, exhorta y consuela.|2 P 1:20-21; 1 Co 14:3; Am 3:7|G4394
+Propiciación|D|Sacrificio que satisface la justicia de Dios y quita su ira contra el pecado. Cristo es la propiciación por nuestros pecados, y no solo por los nuestros sino por los de todo el mundo.|Ro 3:25; 1 Jn 2:2; 1 Jn 4:10|G2434
+Rapto|D|Nombre que se da a la reunión de la iglesia con el Señor en su venida: los muertos en Cristo resucitarán primero y los que vivan serán arrebatados para recibirle en el aire.|1 Ts 4:16-17; 1 Co 15:51-52|
+Reconciliación|D|Restablecer la amistad rota. Dios estaba en Cristo reconciliando consigo al mundo, y nos dio el ministerio de la reconciliación.|2 Co 5:18-20; Ro 5:10; Col 1:20|G2643
+Redención|D|Rescate mediante el pago de un precio. Israel fue redimido de Egipto; nosotros fuimos rescatados no con oro ni plata sino con la sangre preciosa de Cristo.|Éx 6:6; Ef 1:7; 1 P 1:18-19|G0629
+Reino de Dios|D|El gobierno de Dios sobre los que se someten a él. Jesús anunció que se había acercado; se entra por el nuevo nacimiento y se manifestará plenamente en su venida.|Mr 1:15; Jn 3:5; Mt 6:10; Ap 11:15|G0932
+Resurrección|D|Volver a vivir después de la muerte. Jesús resucitó al tercer día, primicias de los que durmieron. Habrá resurrección de justos para vida y de injustos para condenación.|1 Co 15:3-22; Jn 5:28-29; Jn 11:25|G0386
+Sacrificio|D|Ofrenda a Dios, muchas veces de un animal, para adoración o expiación. Todos señalaban a Cristo, ofrecido una vez para siempre. Hoy ofrecemos sacrificio de alabanza y nuestros cuerpos en sacrificio vivo.|Lv 1-7; He 10:10-14; Ro 12:1; He 13:15|
+Salvación|D|Liberación del pecado y de su castigo, y nueva vida con Dios. Es por gracia mediante la fe, en el nombre de Jesús, y se recibe obedeciendo el evangelio.|Hch 4:12; Ef 2:8; Hch 2:38-41; He 5:9|G4991
+Sangre|D|En la Biblia la vida está en la sangre. Sin derramamiento de sangre no hay remisión. La sangre de Cristo nos limpia de todo pecado y sella el nuevo pacto.|Lv 17:11; He 9:22; 1 Jn 1:7; Ap 12:11|G0129
+Santidad|D|Ser apartado para Dios y separado del pecado. Dios es santo y llama a su pueblo a ser santo en toda su manera de vivir, «sin la cual nadie verá al Señor».|Lv 11:44; 1 P 1:15-16; He 12:14|G0038
+Santificación|D|La obra por la cual el creyente es apartado para Dios y va siendo transformado a la imagen de Cristo, por la palabra y el Espíritu.|1 Ts 4:3; Jn 17:17; 2 Co 3:18|G0038
+Segunda venida|D|El regreso visible y glorioso del Señor Jesucristo para recoger a su iglesia y juzgar al mundo. Vendrá como fue visto ir al cielo; nadie sabe el día ni la hora.|Hch 1:11; Mt 24:30, 36; Tit 2:13; Ap 22:20|G3952
+Señor|N|Título de autoridad y dominio. En el Antiguo Testamento traduce Adonai; en el Nuevo, Kyrios, y se aplica a Jesús: «Dios le ha hecho Señor y Cristo».|Hch 2:36; Fil 2:11; Ro 10:9|G2962
+Unción|D|Derramar aceite sobre una persona para apartarla a un oficio: sacerdotes, reyes y profetas eran ungidos. En el Nuevo Testamento es la presencia del Espíritu de Dios en el creyente, y también el aceite con que se ora por los enfermos.|1 S 16:13; 1 Jn 2:20, 27; Stg 5:14|
+Unicidad de Dios|D|La verdad de que Dios es uno solo, no varias personas, y que en Jesucristo habita corporalmente toda la plenitud de la Deidad. Padre, Hijo y Espíritu Santo son manifestaciones del único Dios. Es fundamento de la fe de la IPUC.|Dt 6:4; Is 9:6; Jn 10:30; Jn 14:9; Col 2:9|
+Vida eterna|D|La vida de Dios dada al creyente: conocer al único Dios verdadero y a Jesucristo. Comienza ahora y se consuma en la resurrección.|Jn 17:3; Jn 3:36; Ro 6:23; 1 Jn 5:11-12|
+Adoración|D|Rendir honra y reverencia a Dios con todo el ser. Jesús enseñó que los verdaderos adoradores adoran en espíritu y en verdad.|Jn 4:23-24; Sal 95:6; Ap 4:10-11|G4352
+Alabanza|D|Expresar con palabras, cánticos y la vida entera la grandeza de Dios por lo que es y por lo que hace. Dios habita entre las alabanzas de su pueblo.|Sal 22:3; Sal 150; He 13:15|
+Ayuno|D|Abstenerse de comida por un tiempo para buscar a Dios en humillación y oración. Lo practicaron Moisés, Elías, Ester, Daniel, Jesús y la iglesia primitiva.|Is 58:6; Mt 6:16-18; Hch 13:2-3|G3521
+Templo del Espíritu|D|El cuerpo del creyente, donde mora el Espíritu de Dios. Por eso debe guardarse en santidad, porque no somos nuestros: fuimos comprados por precio.|1 Co 6:19-20; 1 Co 3:16-17|
+Tentación|D|Prueba o incitación al pecado. Dios no tienta a nadie; cada uno es tentado cuando de su propia concupiscencia es atraído. Jesús fue tentado en todo, pero sin pecado, y Dios da la salida.|Stg 1:13-14; He 4:15; 1 Co 10:13|G3986
+Testimonio|D|Declarar lo que uno ha visto y oído. Los apóstoles fueron testigos de la resurrección; el creyente da testimonio con su boca y con su vida.|Hch 1:8; Hch 4:20; Ap 12:11|G3141
+Pascua|F|Fiesta que recordaba la salida de Egipto, cuando el ángel pasó de largo las casas marcadas con la sangre del cordero. Se celebraba el día 14 del mes primero. Cristo, nuestra pascua, fue sacrificado por nosotros.|Éx 12; Lv 23:5; 1 Co 5:7|G3957
+Panes sin levadura|F|Fiesta de siete días que seguía a la Pascua; se comía pan sin levadura recordando la salida apresurada de Egipto. La levadura llegó a ser figura del pecado.|Éx 12:15-20; Lv 23:6-8; 1 Co 5:8|
+Primicias|F|Las primeras porciones de la cosecha ofrecidas a Dios. Cristo resucitado es «primicias de los que durmieron».|Lv 23:10-14; Pr 3:9; 1 Co 15:20|
+Pentecostés|F|«Quincuagésimo»: la fiesta de las semanas, cincuenta días después de la Pascua, al final de la siega del trigo. En ese día el Espíritu Santo fue derramado sobre los ciento veinte en Jerusalén y nació la iglesia.|Lv 23:15-21; Dt 16:9-12; Hch 2:1-4|G4005
+Trompetas|F|Fiesta del primer día del mes séptimo, anunciada con sonido de trompetas; preparaba al pueblo para el día de la expiación.|Lv 23:23-25; Nm 29:1|
+Día de la expiación|F|El día 10 del mes séptimo, el más solemne del año. El sumo sacerdote entraba al lugar santísimo con sangre y se enviaba el macho cabrío al desierto. Todo Israel afligía su alma.|Lv 16; Lv 23:26-32; He 9:7|
+Tabernáculos|F|Fiesta de siete días, desde el 15 del mes séptimo, en que Israel habitaba en enramadas recordando el desierto y celebraba la cosecha. En ella Jesús clamó: «Si alguno tiene sed, venga a mí y beba».|Lv 23:33-43; Jn 7:2, 37-38|
+Purim|F|Fiesta que recuerda cómo Dios libró a los judíos del plan de Amán en tiempos de Ester. Se celebraba los días 14 y 15 del mes de Adar.|Est 9:20-32|
+Dedicación|F|Fiesta de invierno que recordaba la purificación del templo en tiempos de los macabeos (hoy Janucá). Jesús estuvo en el templo durante esta fiesta.|Jn 10:22-23|
+Día de reposo|F|El sábado, séptimo día, apartado para descansar y recordar la creación y la liberación de Egipto. Jesús es Señor del día de reposo; la iglesia apostólica se reunía también el primer día de la semana.|Éx 20:8-11; Mr 2:27-28; Hch 20:7|
+Año de jubileo|F|Cada cincuenta años se proclamaba libertad: las tierras volvían a sus dueños y los esclavos hebreos quedaban libres. Jesús anunció «el año agradable del Señor».|Lv 25:8-17; Lc 4:18-19|
+Año sabático|F|Cada siete años la tierra descansaba sin sembrarse y se perdonaban las deudas entre hermanos.|Lv 25:1-7; Dt 15:1-2|
+`;
+
+/* Diccionario bíblico del Taller, segunda parte.
+   Categorías: C costumbres y vida diaria · G grupos, oficios y pueblos · O tabernáculo, templo y objetos · M pesos, medidas y monedas · T otras palabras de la Biblia */
+const DICC2=`
+Aceite|C|Aceite de oliva, básico en la vida de Israel: para cocinar, alumbrar las lámparas, curar heridas y ungir. El aceite de la unción santa era una mezcla especial que no se podía imitar. Es figura del Espíritu de Dios.|Éx 30:22-33; Lc 10:34; Stg 5:14; Mt 25:3-4|H8081
+Ayo|C|Esclavo de confianza que acompañaba a los niños a la escuela y cuidaba su conducta hasta que llegaban a la mayoría de edad. Pablo dice que la ley fue nuestro ayo para llevarnos a Cristo.|Gá 3:24-25; 1 Co 4:15|G3807
+Banquete de bodas|C|La boda judía duraba varios días. El esposo iba de noche con su cortejo a buscar a la esposa, y los invitados debían estar listos con sus lámparas. Jesús usó esta costumbre en la parábola de las diez vírgenes.|Mt 22:1-14; Mt 25:1-13; Jn 2:1-10; Ap 19:7-9|
+Calzado|C|Sandalias de cuero atadas con correas. Quitarse el calzado era señal de reverencia en lugar santo; desatar la correa era oficio del esclavo más humilde, por eso Juan dijo no ser digno de hacerlo.|Éx 3:5; Rt 4:7-8; Mr 1:7|
+Cilicio|C|Tela áspera de pelo de cabra que se vestía en señal de duelo o arrepentimiento, muchas veces con ceniza sobre la cabeza.|Gn 37:34; Jon 3:5-8; Mt 11:21|H8242
+Circuncisión|C|Corte del prepucio al varón al octavo día, señal del pacto de Dios con Abraham. En el Nuevo Testamento se enseña que la verdadera circuncisión es la del corazón, hecha por el Espíritu.|Gn 17:10-14; Ro 2:28-29; Col 2:11-12|G4061
+Cosecha|C|La siega de la cebada empezaba en primavera, cerca de la Pascua, y la del trigo seguía hasta Pentecostés. Las uvas y aceitunas se recogían al final del verano. Jesús llamó a orar por obreros para la mies.|Rt 1:22; Rt 2:23; Mt 9:37-38; Jn 4:35|
+Espigar|C|Recoger las espigas que quedaban después de los segadores. La ley mandaba dejarlas para el pobre, la viuda y el extranjero; así Rut espigó en el campo de Booz.|Lv 19:9-10; Dt 24:19; Rt 2:2-17|
+Era|C|Lugar plano y duro, casi siempre en una altura, donde se trillaba el grano y luego se aventaba al viento para separar el trigo de la paja. El templo se edificó sobre la era de Ornán.|Rt 3:2-3; 2 S 24:18-25; Mt 3:12|H1637
+Escriba|G|Experto en copiar y enseñar la ley de Moisés. En tiempos de Jesús eran maestros respetados, muchos del partido de los fariseos; Esdras fue un escriba fiel.|Esd 7:6, 10; Mt 23:2; Mr 12:28|G1122
+Fariseos|G|Partido religioso judío muy estricto en guardar la ley y las tradiciones de los ancianos. Creían en la resurrección y en los ángeles. Jesús reprendió su hipocresía; Nicodemo y Pablo habían sido fariseos.|Mt 23; Jn 3:1; Hch 23:6-8; Fil 3:5|G5330
+Saduceos|G|Partido de las familias sacerdotales ricas, que controlaba el templo. No creían en la resurrección, ni en ángeles ni espíritus, y solo aceptaban los libros de Moisés.|Mt 22:23; Hch 4:1-2; Hch 23:8|G4523
+Herodianos|G|Judíos que apoyaban a la familia de Herodes y, con ella, el gobierno de Roma. Se unieron a los fariseos para tender trampas a Jesús.|Mr 3:6; Mr 12:13|
+Zelotes|G|Judíos celosos que querían expulsar a Roma por la fuerza. Uno de los doce apóstoles era Simón el zelote.|Lc 6:15; Hch 1:13|
+Samaritanos|G|Habitantes de Samaria, mezcla de israelitas y pueblos traídos por Asiria. Adoraban en el monte Gerizim y los judíos no se trataban con ellos. Jesús habló con la samaritana y contó la parábola del buen samaritano.|2 R 17:24-41; Jn 4:9; Lc 10:33; Hch 8:5|
+Publicano|G|Cobrador de impuestos para Roma. Eran despreciados porque cobraban de más y servían al invasor. Mateo y Zaqueo eran publicanos, y Jesús comió con ellos.|Mt 9:9-11; Lc 18:10-14; Lc 19:2-10|G5057
+Sanedrín|G|El concilio supremo de los judíos en Jerusalén: setenta y un miembros entre sacerdotes, ancianos y escribas, presidido por el sumo sacerdote. Juzgó a Jesús, a Pedro y Juan, a Esteban y a Pablo.|Mt 26:59; Hch 4:15; Hch 6:12; Hch 23:1|G4892
+Levitas|G|Descendientes de Leví, apartados para servir en el tabernáculo y el templo: cargaban sus objetos, cantaban y enseñaban la ley. No recibieron tierra; Jehová era su heredad y vivían de los diezmos.|Nm 3:5-13; Nm 18:21-24; Dt 10:8-9; 1 Cr 15:16|H3881
+Sacerdote|G|Mediador que ofrecía sacrificios y presentaba al pueblo ante Dios. En Israel venían de la familia de Aarón. Cristo es nuestro sumo sacerdote, y la iglesia es real sacerdocio.|Éx 28:1; He 4:14-16; 1 P 2:9|H3548
+Sumo sacerdote|G|El principal de los sacerdotes. Solo él entraba una vez al año al lugar santísimo, en el día de la expiación. En tiempos de Jesús lo fueron Anás y Caifás. Cristo es sumo sacerdote para siempre según el orden de Melquisedec.|Lv 16:32-34; Jn 18:13; He 7:24-27; He 9:7|
+Profeta|G|Persona llamada por Dios para hablar en su nombre. Recibía la palabra y la anunciaba, aunque no gustara. Moisés, Samuel, Elías, Isaías, Jeremías y Juan el Bautista fueron profetas.|Dt 18:18; Jer 1:5-9; Am 3:7; Hch 3:22|H5030
+Apóstol|G|«Enviado». Los doce que Jesús escogió para estar con él y enviarlos a predicar; también Pablo y otros enviados por la iglesia. Es uno de los ministerios dados para edificar el cuerpo de Cristo.|Mr 3:14-19; Hch 14:14; Ef 4:11|G0652
+Anciano|G|Hombre maduro con autoridad en el pueblo. En la iglesia, los ancianos u obispos eran los que pastoreaban y gobernaban la congregación.|Éx 3:16; Hch 14:23; Tit 1:5-9; 1 P 5:1-3|G4245
+Obispo|G|«Supervisor». El que cuida y gobierna la iglesia local; en el Nuevo Testamento es el mismo oficio que el anciano o pastor. Pablo da sus requisitos a Timoteo y Tito.|1 Ti 3:1-7; Tit 1:7; Hch 20:28|G1985
+Diácono|G|«Servidor». Oficio en la iglesia para atender las necesidades prácticas, como los siete escogidos en Jerusalén para servir a las mesas, llenos del Espíritu y de sabiduría.|Hch 6:1-6; 1 Ti 3:8-13; Fil 1:1|G1249
+Pastor|G|El que apacienta ovejas: las guía, las alimenta, las defiende y busca a la perdida. Jehová es mi pastor; Jesús es el buen pastor que da su vida, y da pastores a su iglesia.|Sal 23; Jn 10:11-16; Ef 4:11; 1 P 5:2-4|G4166
+Evangelista|G|El que anuncia las buenas nuevas, sobre todo donde no se conocen. Felipe fue llamado evangelista; Pablo mandó a Timoteo hacer obra de evangelista.|Hch 21:8; Ef 4:11; 2 Ti 4:5|G2099
+Gentiles|G|Las naciones que no son Israel. Por mucho tiempo estuvieron sin esperanza y sin Dios, pero el evangelio derribó la pared de separación: en casa de Cornelio recibieron el Espíritu Santo.|Hch 10:44-48; Ef 2:11-19; Ro 15:9-12|G1484
+Prosélito|G|Gentil convertido al judaísmo que guardaba la ley y se circuncidaba. Había prosélitos en Jerusalén el día de Pentecostés.|Mt 23:15; Hch 2:10; Hch 6:5|G4339
+Centurión|G|Oficial romano al mando de unos cien soldados. Varios aparecen con buena fama: el de Capernaúm por su fe, el de la cruz que confesó a Jesús, y Cornelio.|Mt 8:5-13; Mr 15:39; Hch 10:1-2|G1543
+Pretorio|O|Residencia oficial del gobernador romano, y también la guardia que allí servía. Allí llevaron a Jesús ante Pilato.|Mt 27:27; Jn 18:28; Fil 1:13|G4232
+Sinagoga|O|Casa de reunión de los judíos para leer la ley y los profetas, orar y enseñar, sobre todo en el día de reposo. Surgieron después del exilio. Jesús y Pablo enseñaban en ellas.|Lc 4:16-21; Hch 13:14-15; Hch 17:1-2|G4864
+Tabernáculo|O|La tienda santa que Moisés hizo según el modelo que Dios le mostró, donde habitaba su presencia en medio de Israel en el desierto. Tenía atrio, lugar santo y lugar santísimo.|Éx 25:8-9; Éx 26; Éx 40:34-38; He 9:1-5|H4908
+Templo|O|La casa de Dios en Jerusalén. El primero lo edificó Salomón y lo destruyó Babilonia; el segundo lo levantó Zorobabel y Herodes lo amplió. Fue destruido por Roma en el año 70. Hoy la iglesia y el creyente son templo de Dios.|1 R 6; Esd 6:14-15; Jn 2:19-21; 1 Co 3:16|G2411
+Arca del pacto|O|Cofre de madera de acacia cubierto de oro, con el propiciatorio y dos querubines encima. Guardaba las tablas de la ley, la vara de Aarón y el maná. Estaba en el lugar santísimo y representaba la presencia de Dios.|Éx 25:10-22; 2 S 6; He 9:4|H0727
+Propiciatorio|O|La tapa de oro del arca, entre los querubines, donde el sumo sacerdote rociaba la sangre en el día de la expiación. Dios dijo: «De allí me declararé a ti». Cristo es nuestra propiciación.|Éx 25:17-22; Lv 16:14-15; Ro 3:25|H3727
+Candelero|O|Lámpara de oro puro con siete brazos que alumbraba el lugar santo; se encendía con aceite de oliva. En Apocalipsis los candeleros representan a las iglesias.|Éx 25:31-40; Lv 24:2-4; Ap 1:12, 20|H4501
+Mesa de los panes|O|Mesa de oro en el lugar santo con doce panes, uno por cada tribu, que se cambiaban cada día de reposo. Se llamaban panes de la proposición. David y sus hombres los comieron en una necesidad.|Éx 25:23-30; Lv 24:5-9; 1 S 21:6; Mr 2:26|
+Velo|O|Cortina gruesa que separaba el lugar santo del santísimo. Cuando Jesús murió se rasgó de arriba abajo: el camino a la presencia de Dios quedó abierto por su carne.|Éx 26:31-33; Mt 27:51; He 10:19-20|G2665
+Lugar santísimo|O|La parte más interior del tabernáculo y del templo, donde estaba el arca. Solo el sumo sacerdote entraba, una vez al año y con sangre.|Éx 26:33-34; 1 R 6:16, 19; He 9:3, 7|
+Atrio|O|El patio que rodeaba el tabernáculo y luego el templo. Allí estaban el altar de bronce y la fuente para lavarse. El templo de Herodes tenía atrio de los gentiles, de las mujeres y de Israel.|Éx 27:9-18; Sal 84:2, 10; Sal 100:4|H2691
+Efod|O|Vestidura sacerdotal sin mangas, como un chaleco. El del sumo sacerdote era de oro, azul, púrpura y carmesí, con dos piedras de ónice con los nombres de las tribus. David danzó vestido con un efod de lino.|Éx 28:6-14; 1 S 2:18; 2 S 6:14|H0646
+Urim y Tumim|O|Objetos guardados en el pectoral del sumo sacerdote para consultar la voluntad de Dios. Sus nombres significan «luces» y «perfecciones».|Éx 28:30; Nm 27:21; Esd 2:63|
+Querubines|O|Seres celestiales que guardaron el camino al árbol de la vida y que, labrados en oro, cubrían el propiciatorio con sus alas. Ezequiel los vio junto al trono de Dios.|Gn 3:24; Éx 25:18-20; Ez 10|H3742
+Serafines|T|Seres celestiales que Isaías vio sobre el trono, con seis alas, proclamando: «Santo, santo, santo, Jehová de los ejércitos». Uno tocó sus labios con un carbón encendido.|Is 6:1-7|H8314B
+Incienso|O|Mezcla aromática que se quemaba mañana y tarde en el altar de oro. Su humo representa las oraciones de los santos que suben a Dios.|Éx 30:7-8, 34-38; Sal 141:2; Ap 8:3-4|
+Maná|T|El pan que Dios dio a Israel cada mañana en el desierto durante cuarenta años. Era pequeño y blanco, sabía a hojuelas con miel y no se podía guardar para otro día, salvo el del día de reposo. Jesús es el pan verdadero que descendió del cielo.|Éx 16:14-35; Dt 8:3; Jn 6:31-35|H4478
+Ciudades de refugio|C|Seis ciudades levíticas donde podía huir quien mataba a alguien sin intención, para salvarse del vengador de la sangre hasta ser juzgado. Son figura de Cristo, nuestro refugio.|Nm 35:9-34; Jos 20; He 6:18|
+Pariente redentor|C|En hebreo goel: el familiar cercano con derecho a rescatar la tierra de un pariente, librarlo de la esclavitud o dar descendencia al muerto. Booz fue el redentor de Rut; Cristo se hizo nuestro pariente para redimirnos.|Lv 25:25, 47-49; Rt 3:9-13; Rt 4:1-10|H1350
+Levirato|C|Ley por la que el hermano de un hombre que moría sin hijos debía casarse con la viuda, para que el nombre del muerto no se borrara de Israel.|Dt 25:5-10; Gn 38:8; Mt 22:24|
+Primogénito|C|El primer hijo varón. Pertenecía a Dios y debía ser rescatado; recibía doble porción de la herencia y la bendición del padre. Esaú vendió su primogenitura. Cristo es el primogénito de toda creación y de entre los muertos.|Éx 13:2, 13; Dt 21:17; Gn 25:31-34; Col 1:15, 18|G4416
+Nazareo|C|Persona apartada para Dios por un voto: no bebía vino ni nada de la vid, no se cortaba el cabello y no tocaba cadáveres. Sansón, Samuel y Juan el Bautista lo fueron desde su nacimiento.|Nm 6:1-21; Jue 13:5; 1 S 1:11; Lc 1:15|H5139
+Voto|C|Promesa solemne hecha a Dios. Debía cumplirse sin tardanza: «mejor es que no prometas, y no que prometas y no cumplas».|Nm 30:2; Ec 5:4-5; Jue 11:30-31; Hch 18:18|H5088
+Lepra|C|Nombre bíblico de varias enfermedades graves de la piel, y aun del moho en ropa y paredes. El leproso era declarado inmundo y vivía fuera del campamento. Jesús tocó y limpió leprosos.|Lv 13-14; 2 R 5; Mr 1:40-42; Lc 17:12-19|G3014
+Inmundo|C|Lo que la ley declaraba impuro para el culto: ciertos animales, el contacto con muertos, la lepra y algunos flujos. La persona inmunda debía purificarse antes de presentarse a Dios. Jesús enseñó que lo que contamina sale del corazón.|Lv 11; Lv 15; Mr 7:15-23; Hch 10:15|
+Hospitalidad|C|Recibir al viajero con agua para los pies, comida y techo era un deber sagrado en Oriente. Abraham recibió así a tres varones. La Biblia manda no olvidarla, porque algunos hospedaron ángeles sin saberlo.|Gn 18:1-8; He 13:2; 1 P 4:9; Ro 12:13|G5381
+Lavamiento de pies|C|Por los caminos de tierra, al llegar a una casa se lavaban los pies, tarea propia del siervo más humilde. Jesús lavó los pies a sus discípulos para enseñarles a servirse unos a otros.|Gn 18:4; Lc 7:44; Jn 13:4-15; 1 Ti 5:10|
+Recostarse a la mesa|C|En las comidas de fiesta se comía recostado sobre el codo izquierdo en divanes alrededor de una mesa baja, con los pies hacia afuera. Así la mujer pudo ungir los pies de Jesús, y Juan se recostó junto a su pecho.|Lc 7:36-38; Jn 13:23-25|
+Odres|C|Bolsas hechas de piel de cabra para guardar vino o agua. El odre viejo y reseco se rompía con el vino nuevo que fermentaba; por eso el vino nuevo se echa en odres nuevos.|Jos 9:4, 13; Sal 119:83; Mt 9:17|
+Yugo|C|Madero que se ponía sobre el cuello de dos bueyes para que tiraran juntos. Es figura de sujeción o esclavitud, y también de unión: «No os unáis en yugo desigual». Jesús dice: «Mi yugo es fácil».|Mt 11:29-30; 2 Co 6:14; Gá 5:1|G2218
+Piedra de molino|C|Dos piedras redondas, la de abajo fija y la de arriba que giraba, para moler el grano. Moler era trabajo diario de las mujeres o de esclavos; la piedra grande de molino la movía un asno.|Dt 24:6; Mt 18:6; Mt 24:41; Jue 16:21|
+Cisterna|C|Depósito excavado en la roca para recoger el agua de lluvia. Una cisterna vacía servía de cárcel, como la de José y la de Jeremías. Dios se queja de que su pueblo cavó cisternas rotas que no retienen agua.|Gn 37:22-24; Jer 38:6; Jer 2:13|H0953
+Pozo|C|Excavación profunda hasta el agua subterránea, de gran valor en una tierra seca. En torno a los pozos se encontraron Rebeca, Raquel y Séfora, y allí Jesús habló con la samaritana.|Gn 24:11; Gn 29:2; Éx 2:15; Jn 4:6|
+Azotea|C|El techo plano de las casas, al que se subía por una escalera exterior. Servía para secar el lino, orar, dormir en verano y conversar. Pedro oró en la azotea; al paralítico lo bajaron por el techo.|Jos 2:6; Hch 10:9; Mr 2:4; Mt 10:27|
+Puerta de la ciudad|C|La entrada de la ciudad era el lugar público: allí se sentaban los ancianos a juzgar, se hacían los negocios y se daban los testimonios. Booz redimió a Rut en la puerta.|Rt 4:1-11; Pr 31:23; Dt 21:19|
+Sepulcro|C|Tumba excavada en la roca, cerrada con una piedra grande que a veces rodaba en una ranura. El cuerpo se envolvía en lienzos con especias. Jesús fue sepultado en el sepulcro nuevo de José de Arimatea.|Gn 23:19; Jn 11:38; Mt 27:59-60; Jn 19:40|
+Duelo|C|El luto en Israel duraba siete días o más: se rasgaban los vestidos, se vestía cilicio, se echaba ceniza y se contrataban plañideras con flautas.|Gn 50:10; 2 S 1:11-12; Mt 9:23; Jn 11:31|
+Rasgar los vestidos|C|Gesto de dolor intenso, de horror ante una blasfemia o de arrepentimiento. Joel llama a rasgar el corazón y no los vestidos.|Gn 37:29, 34; Jl 2:13; Mt 26:65; Hch 14:14|
+Unción con aceite|C|Se ungía la cabeza con aceite en fiestas y para honrar a un huésped. También se ungía a reyes, sacerdotes y profetas. La iglesia unge a los enfermos y ora por ellos en el nombre del Señor.|Sal 23:5; Lc 7:46; 1 S 16:13; Stg 5:14|
+Vigilias de la noche|C|Los judíos dividían la noche en tres vigilias y los romanos en cuatro, de unas tres horas cada una. Jesús caminó sobre el mar en la cuarta vigilia, entre las tres y las seis de la mañana.|Jue 7:19; Mt 14:25; Mr 13:35|
+Hora|C|El día se contaba desde la salida del sol, cerca de las seis de la mañana. La hora tercera eran las nueve, la sexta el mediodía y la novena las tres de la tarde, hora de la oración en el templo.|Hch 2:15; Hch 3:1; Mt 27:45-46; Jn 4:6|
+Jornal|M|La paga de un día de trabajo; en tiempos de Jesús un denario era el jornal de un obrero. La ley mandaba pagarlo antes de que se pusiera el sol.|Mt 20:2; Dt 24:14-15; Stg 5:4|
+Denario|M|Moneda romana de plata, el salario de un día de trabajo. Llevaba la imagen del César; por eso Jesús dijo: «Dad a César lo que es de César, y a Dios lo que es de Dios».|Mt 20:2; Mt 22:19-21; Lc 10:35|G1220
+Dracma|M|Moneda griega de plata de valor parecido al denario: más o menos un día de trabajo. La mujer de la parábola perdió una de diez dracmas.|Lc 15:8-9|G1406
+Blanca|M|La moneda judía más pequeña, de cobre (lepton). La viuda echó dos blancas en el arca de la ofrenda: era todo su sustento.|Mr 12:42; Lc 21:2; Lc 12:59|G3016
+Cuadrante|M|Moneda romana de cobre de muy poco valor; dos blancas hacían un cuadrante.|Mt 5:26; Mr 12:42|
+Siclo|M|Peso de unos 11 gramos, y la moneda de plata de ese peso. Era la medida del rescate y del impuesto del santuario; Judas recibió treinta piezas de plata, el precio de un esclavo.|Éx 30:13; Éx 21:32; Mt 26:15; Jer 32:9|H8255
+Talento|M|La medida de peso más grande: unos 34 kilos, es decir, unos 3.000 siclos. Un talento de plata equivalía a muchos años de salario. Jesús lo usó en la parábola de los talentos y en la del siervo que no perdonó.|Éx 38:25; Mt 18:24; Mt 25:14-30|G5007
+Mina|M|Peso y valor de unos 50 siclos (en el Nuevo Testamento, cien dracmas). Aparece en la parábola de las diez minas.|Esd 2:69; Lc 19:13-25|G3414
+Codo|M|Medida de largo desde el codo hasta la punta de los dedos: unos 45 centímetros. El arca de Noé, el tabernáculo y el templo se midieron en codos.|Gn 6:15; Éx 25:10; 1 R 6:2; Mt 6:27|H0520
+Palmo|M|Medida de la mano abierta, del pulgar al meñique: medio codo, unos 22 centímetros.|Éx 28:16; 1 S 17:4; Is 40:12|
+Estadio|M|Medida griega de distancia: unos 185 metros. Emaús estaba a sesenta estadios de Jerusalén, unos once kilómetros.|Lc 24:13; Jn 6:19; Jn 11:18; Ap 21:16|G4712
+Camino de un día de reposo|M|La distancia que los rabinos permitían caminar en el día de reposo: unos dos mil codos, cerca de un kilómetro. Era lo que había del monte de los Olivos a Jerusalén.|Hch 1:12|
+Efa|M|Medida de grano de unos 22 litros. Rut espigó como un efa de cebada en un día. La décima parte de un efa era el gomer, la ración diaria de maná.|Rt 2:17; Éx 16:36; Lv 5:11|H0374
+Homer|M|Medida grande de grano: diez efas, la carga de un asno, unos 220 litros.|Lv 27:16; Ez 45:11; Os 3:2|
+Bato|M|Medida de líquidos igual al efa: unos 22 litros. Se usaba para aceite y vino.|1 R 7:26; Ez 45:14; Lc 16:6|
+Medida|M|En los evangelios traduce varias medidas de grano. La «medida» de harina de la parábola de la levadura (saton) era unos 13 litros: tres medidas eran mucha harina.|Mt 13:33; Mt 5:15; Lc 16:7|
+Ofrenda|D|Lo que se presenta a Dios en adoración y gratitud. Además de los sacrificios, había ofrendas voluntarias para la obra; Dios ama al dador alegre y mira el corazón, como en las dos blancas de la viuda.|Éx 35:5, 21-29; 2 Co 9:7; Mr 12:41-44|
+Holocausto|O|Sacrificio en que el animal se quemaba entero sobre el altar, todo para Dios, en señal de entrega total.|Lv 1; Gn 22:2; Ro 12:1|H5930
+Ofrenda de paz|O|Sacrificio de comunión: parte se quemaba para Dios, parte era para el sacerdote y el resto lo comía el que lo ofrecía con su familia, en gratitud y gozo.|Lv 3; Lv 7:11-21|
+Expiación por el pecado|O|Sacrificio para el pecado cometido sin intención. La sangre se ponía sobre los cuernos del altar y la grasa se quemaba.|Lv 4; Lv 6:24-30; He 13:11-12|
+Macho cabrío expiatorio|O|En el día de la expiación se echaban suertes sobre dos machos cabríos: uno se sacrificaba y sobre el otro el sumo sacerdote confesaba los pecados del pueblo y lo enviaba al desierto, llevándoselos.|Lv 16:7-10, 20-22; Is 53:6|
+Cuernos del altar|O|Salientes en las cuatro esquinas del altar donde se untaba la sangre. Quien se asía de ellos buscaba protección, como Adonías y Joab.|Éx 27:2; Lv 4:7; 1 R 1:50; 1 R 2:28|
+Fuente de bronce|O|Lavacro hecho de los espejos de bronce de las mujeres, entre el altar y el tabernáculo, para que los sacerdotes se lavaran las manos y los pies antes de ministrar.|Éx 30:17-21; Éx 38:8|
+Shekinah|T|Palabra usada por los judíos (no aparece en la Biblia) para la gloria visible de Dios en medio de su pueblo: la nube y el fuego del desierto y la gloria que llenó el tabernáculo y el templo.|Éx 13:21-22; Éx 40:34-35; 1 R 8:10-11|
+Hades|T|Palabra griega para el lugar de los muertos, como el Seol en hebreo. Jesús tiene las llaves de la muerte y del Hades.|Lc 16:23; Hch 2:27; Ap 1:18; Ap 20:13-14|G0086
+Seol|T|En el Antiguo Testamento, el lugar adonde van los muertos; RV1909 y RV60 lo traducen a menudo «sepulcro» o «infierno».|Sal 16:10; Gn 37:35; Jon 2:2|H7585
+Gehenna|T|El valle de Hinom al sur de Jerusalén, donde se habían ofrecido niños a Moloc y luego se quemaba la basura. Jesús lo usó como nombre del infierno, el fuego que no se apaga.|Jer 7:31-32; Mt 5:22, 29; Mr 9:43-48|G1067
+Paraíso|T|Palabra de origen persa que significa jardín. Jesús prometió al ladrón: «Hoy estarás conmigo en el paraíso». Pablo fue arrebatado allí.|Lc 23:43; 2 Co 12:4; Ap 2:7|G3857
+Amén|T|«Así es, es firme y verdadero». Se decía para confirmar una oración o una palabra. Jesús empezaba enseñanzas con «De cierto, de cierto» (amén, amén). Cristo es el Amén, el testigo fiel.|Dt 27:15; 1 Co 14:16; Jn 3:3; Ap 3:14|G0281
+Aleluya|T|Del hebreo «alabad a Jah»: alabad a Jehová. Abre y cierra muchos salmos y resuena en el cielo en Apocalipsis 19.|Sal 106:1; Sal 150:6; Ap 19:1-6|G0239
+Hosanna|T|Del hebreo «salva ahora». La multitud lo clamaba al entrar Jesús en Jerusalén, tomado del Salmo 118.|Sal 118:25-26; Mt 21:9; Jn 12:13|G5614
+Selah|T|Palabra que aparece en los Salmos y Habacuc, probablemente una indicación musical para hacer pausa o elevar la música. RV60 la escribe «Selah».|Sal 3:2; Sal 46:3; Hab 3:3|H5542
+Maranata|T|Expresión aramea: «el Señor viene» o «¡Ven, Señor!». Era un clamor de la iglesia primitiva esperando la venida de Cristo.|1 Co 16:22; Ap 22:20|G3134
+Talita cumi|T|Palabras arameas que Jesús dijo a la hija de Jairo: «Niña, a ti te digo, levántate».|Mr 5:41|
+Efata|T|Palabra aramea que Jesús dijo al sordo y tartamudo: «Sé abierto».|Mr 7:34|
+Gólgota|T|Palabra aramea que significa «lugar de la Calavera» (en latín, Calvario). Allí, fuera de la puerta de Jerusalén, crucificaron a Jesús.|Mt 27:33; Jn 19:17; He 13:12|G1115
+Rabí|T|«Maestro mío». Título de respeto para los maestros de la ley; Raboni es una forma más fuerte. Así llamaban a Jesús sus discípulos.|Jn 1:38; Jn 20:16; Mt 23:7-8|G4461
+Getsemaní|T|«Prensa de aceite». Huerto al pie del monte de los Olivos donde Jesús oró en agonía antes de ser entregado.|Mt 26:36-46; Mr 14:32; Jn 18:1|G1068
+Parábola|T|Historia sencilla tomada de la vida diaria para enseñar una verdad del reino. Jesús enseñaba mucho con parábolas: el sembrador, el hijo pródigo, el buen samaritano.|Mt 13:3, 34-35; Mr 4:33-34; Lc 15|G3850
+Diáspora|T|La dispersión de los judíos fuera de la tierra de Israel desde el exilio. En el día de Pentecostés había en Jerusalén judíos de muchas naciones.|Jn 7:35; Hch 2:5-11; Stg 1:1; 1 P 1:1|G1290
+Cautiverio|T|El destierro de Israel: el reino del norte fue llevado por Asiria en el año 722 a. C. y Judá por Babilonia en el 586 a. C. Después de setenta años, Ciro permitió el regreso.|2 R 17:6; 2 R 25:11; Jer 29:10; Esd 1:1-4|
+Cananeos|G|Pueblos que habitaban la tierra antes de Israel, adoradores de Baal y Asera. Dios mandó no imitar sus costumbres.|Gn 12:6; Dt 7:1-5; Jue 3:5-7|
+Filisteos|G|Pueblo de la costa del Mediterráneo, con cinco ciudades: Gaza, Asdod, Ascalón, Gat y Ecrón. Enemigos de Israel en tiempos de Sansón, Saúl y David. Goliat era filisteo.|Jue 13:1; 1 S 17; 2 S 5:17-25|
+Baal|T|«Señor» o «dueño». Dios cananeo de la lluvia y la fertilidad. Su culto arrastró a Israel muchas veces; Elías desafió a sus profetas en el Carmelo.|Jue 2:11-13; 1 R 18:17-40; Os 2:16-17|H1168
+Ídolo|T|Imagen o cosa a la que se rinde culto en lugar de Dios. La ley prohíbe hacerlos e inclinarse ante ellos; Juan dice: «Hijitos, guardaos de los ídolos». También la avaricia es idolatría.|Éx 20:3-5; Sal 115:4-8; 1 Jn 5:21; Col 3:5|
+Lugares altos|T|Altares en las colinas donde se adoraba a ídolos o, contra la ley, también a Jehová fuera del templo. Los reyes buenos como Ezequías y Josías los quitaron.|1 R 14:23; 2 R 18:4; 2 R 23:8|
+Ángel de Jehová|T|Mensajero enviado de Dios que habla con la autoridad de Dios mismo. Se apareció a Agar, a Moisés en la zarza, a Gedeón y a Manoa.|Gn 16:7-13; Éx 3:2; Jue 6:11-22; Jue 13:3-22|
+Satanás|T|«Adversario». El enemigo de Dios y del hombre, también llamado diablo, padre de mentira y acusador. Jesús lo venció en la cruz y vendrá su derrota final.|Job 1:6-12; Mt 4:1-11; Jn 8:44; Ap 12:9-11; Ap 20:10|G4567
+Demonios|T|Espíritus inmundos al servicio de Satanás que oprimían a las personas. Jesús los echaba con su palabra y dio a sus discípulos autoridad para hacerlo en su nombre.|Mr 1:23-27; Mr 16:17; Lc 10:17; Hch 16:18|
+Sello|C|Anillo o cilindro grabado para marcar documentos como propios y auténticos. El creyente es sellado con el Espíritu Santo de la promesa.|Est 8:8; Jn 6:27; Ef 1:13; Ef 4:30|G4973
+Arras|C|Adelanto que garantiza que se pagará el resto. El Espíritu Santo es las arras de nuestra herencia.|2 Co 1:22; 2 Co 5:5; Ef 1:14|G0728
+Tributo|C|Impuesto que se pagaba al gobierno. Jesús pagó el tributo del templo con la moneda del pez, y enseñó a dar a César lo que es de César.|Mt 17:24-27; Mt 22:17-21; Ro 13:6-7|
+Crucifixión|C|Castigo romano para esclavos y rebeldes, el más cruel y vergonzoso. El condenado era azotado, cargaba el madero y se le clavaba en la cruz hasta morir. Así murió Jesús por nosotros.|Mt 27:26-50; Fil 2:8; He 12:2; Dt 21:23|
+Azotes|C|La ley judía permitía hasta cuarenta azotes, y por eso daban treinta y nueve. Los romanos azotaban con látigos con puntas de hueso o metal. Pablo recibió azotes muchas veces.|Dt 25:3; 2 Co 11:24-25; Jn 19:1; Is 53:5|
+Ciudadanía romana|C|Derecho que daba protección ante la ley: un ciudadano no podía ser azotado sin juicio y podía apelar al César. Pablo era ciudadano de nacimiento.|Hch 16:37-38; Hch 22:25-29; Hch 25:11; Fil 3:20|
+`;
+
+/* ============ Diccionario bíblico (sin internet) ============
+   Unas 230 palabras escritas para la app en español sencillo: doctrina, nombres de Dios, fiestas, costumbres,
+   grupos y oficios, tabernáculo y templo, pesos, medidas y monedas, y otras palabras de la Biblia.
+   Se abre desde «Estudiar el pasaje», sale como ficha en «Buscar en todo» y en la Guía del pasaje
+   («Palabras de este pasaje en el diccionario»). Taller y Kerigma. */
+(function(){
+const e_=s=>typeof esc==="function"?esc(s):String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nr=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const CAT={D:["Doctrina y vida cristiana","#2563EB","#93C5FD"],N:["Nombres y títulos de Dios","#B7791F","#FDE68A"],F:["Fiestas y tiempos","#E11D48","#FDA4AF"],
+  C:["Costumbres","#0D9488","#5EEAD4"],G:["Grupos, oficios y pueblos","#7C3AED","#C4B5FD"],O:["Tabernáculo, templo y culto","#C2410C","#FDBA74"],
+  M:["Pesos, medidas y monedas","#475569","#CBD5E1"],T:["Otras palabras","#059669","#6EE7B7"]};
+const DICC=[];
+for(const src of [typeof DICC1!=="undefined"?DICC1:"",typeof DICC2!=="undefined"?DICC2:""])
+  for(const ln of src.split("\n")){const p=ln.split("|");if(p.length<3||!p[0].trim())continue;
+    const t=p[0].trim();DICC.push({id:nr(t).replace(/[^a-z0-9]+/g,"-"),t,c:p[1].trim(),d:p[2].trim(),r:(p[3]||"").split(";").map(s=>s.trim()).filter(Boolean),k:(p[4]||"").trim(),n:nr(t)})}
+DICC.sort((a,b)=>a.n.localeCompare(b.n,"es"));
+const BY={};DICC.forEach(x=>BY[x.id]=x);
+
+/* búsqueda: primero el término, luego la definición */
+function buscar(q){const t=nr(q).trim();if(!t)return DICC.slice();
+  const a=[],b=[],c=[];for(const x of DICC){if(x.n===t||x.n.startsWith(t))a.push(x);else if(x.n.includes(t))b.push(x);else if(nr(x.d).includes(t))c.push(x)}
+  return a.concat(b,c)}
+/* para la ficha de «Buscar en todo»: solo coincidencias del término */
+function exacto(q){const t=nr(q).trim();if(t.length<3)return [];const sing=t.replace(/(es|s)$/,"");
+  return DICC.filter(x=>x.n===t||x.n===sing||x.n.replace(/(es|s)$/,"")===sing||(t.length>=5&&x.n.split(/\s+/)[0]===t))}
+
+/* abrir una cita como «Ro 8:15-17», «1 Co 13», «Mt 5:22, 29» */
+function abrir(r){const base=r.split(",")[0].replace(/^Ex\b/,"Éx").trim();let x=null;
+  try{x=parseRef(base)||parseRef(base.replace(/[-–]\d+$/,""))||parseRef(base.replace(/:\d.*$/,""))}catch(_){}
+  if(!x){try{toast("No pude abrir esa cita")}catch(_){}return}goBible(x.b,x.c,x.v1?[x.v1,x.v2||x.v1]:null)}
+/* clave del original (H1350 → H1350A si así está en el léxico) */
+async function original(k){if(typeof beWord!=="function"||!k)return;let key=k;
+  try{if(typeof beLexAll==="function"){const L=await beLexAll(k[0]);if(!L[k]){const f=Object.keys(L).find(x=>x.startsWith(k));if(f)key=f}}}catch(_){}
+  beWord(key)}
+const texto=x=>`${x.t}: ${x.d}${x.r.length?" ("+x.r.join("; ")+")":""}`;
+
+const css=document.createElement("style");css.id="dicc27";
+css.textContent=`
+#view:has(.di) .noai-note{display:none}
+.di{display:grid;gap:14px;min-width:0}.di>*{min-width:0}
+.di-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.di-top input{flex:1 1 240px;min-width:0;font:16px var(--f-ui,system-ui);padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.di-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.di-cats button{all:unset;cursor:pointer;white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--titulo);display:flex;gap:6px;align-items:center}
+.di-cats button i{width:9px;height:9px;border-radius:50%;background:var(--k1,var(--azul))}
+.di-cats button.on{background:var(--titulo);color:var(--bg);border-color:var(--titulo)}
+.di-abc{display:flex;flex-wrap:wrap;gap:4px}
+.di-abc button{all:unset;cursor:pointer;min-width:30px;height:30px;display:grid;place-items:center;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.di-abc button.on{background:var(--sunk);color:var(--titulo)}
+.di-abc button[disabled]{opacity:.3;cursor:default}
+.di-n{font-size:13px;color:var(--muted);margin:0}
+.di-list{display:grid;gap:8px}
+.di-it{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.di-it::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k1)}
+.di-it>button{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:12px 14px 12px 18px;width:100%;box-sizing:border-box}
+.di-it>button b{font-family:var(--f-title,Georgia);font-size:18px;color:var(--titulo)}
+.di-it>button small{grid-column:1;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k1)}
+.di-it>button span{grid-column:1;font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.di-it>button svg{grid-row:1/4;grid-column:2;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform .2s}
+.di-it.open>button svg{transform:rotate(90deg)}.di-it.open>button span{display:none}
+.di-body{padding:0 16px 14px 18px;display:grid;gap:10px}
+.di-body p{margin:0;font-size:15.5px;line-height:1.55;color:var(--ink)}
+.di-refs{display:flex;gap:6px;flex-wrap:wrap}
+.di-refs button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;background:var(--sunk);font-size:13.5px;font-weight:600;color:var(--titulo)}
+.di-acts{display:flex;gap:8px;flex-wrap:wrap}
+.di-k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.di-nota{font-size:13px;color:var(--muted);margin:4px 0 0}
+`;
+document.head.appendChild(css);
+const flecha='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+const item=(x,open)=>{const C=CAT[x.c]||CAT.T;return `<article class="di-it${open?" open":""}" style="--k1:${C[1]}" data-di="${x.id}"><button data-dt="${x.id}" aria-expanded="${open?"true":"false"}"><small>${e_(C[0])}</small><b>${e_(x.t)}</b><span>${e_(x.d)}</span>${flecha}</button>${open?cuerpo(x):""}</article>`};
+const cuerpo=x=>`<div class="di-body"><p>${e_(x.d)}</p>${x.r.length?`<span class="di-k">Dónde leerlo</span><div class="di-refs">${x.r.map(r=>`<button data-dr="${e_(r)}">${e_(r)}</button>`).join("")}</div>`:""}
+  <div class="di-acts">${x.k&&typeof beWord==="function"?`<button class="btn small" data-dk="${e_(x.k)}">Ver la palabra en el original</button>`:""}<button class="btn small" data-dc="${x.id}">Copiar para mi enseñanza</button><button class="btn small" data-ds="${e_(x.t)}">Buscar en la Biblia</button></div></div>`;
+
+const S={q:"",cat:"",letra:"",open:""};
+function vista(v){
+  v.innerHTML=`<header class="page-head"><p class="eyebrow">Estudiar el pasaje</p><h1>Diccionario bíblico</h1><p class="lead">${DICC.length} palabras explicadas en español sencillo: doctrina, costumbres, fiestas, oficios, el templo, pesos y monedas. Funciona sin internet.</p></header>
+  <div class="di"><div class="di-top"><input type="search" id="diq" placeholder="Busque una palabra: Pascua, denario, publicano, unción…" value="${e_(S.q)}" aria-label="Buscar en el diccionario" autocomplete="off"></div>
+   <div class="di-cats" role="tablist"><button data-dcat="" class="${S.cat?"":"on"}">Todas</button>${Object.entries(CAT).map(([k,c])=>`<button data-dcat="${k}" class="${S.cat===k?"on":""}" style="--k1:${c[1]}"><i></i>${e_(c[0])}</button>`).join("")}</div>
+   <div class="di-abc" aria-label="Letras"></div><p class="di-n"></p><div class="di-list"></div>
+   <p class="di-nota">Escrito para el Taller conforme a la doctrina de la IPUC. Las citas abren en su Biblia; las medidas en metros, litros y kilos son aproximadas.</p></div>`;
+  const q=v.querySelector("#diq");q.oninput=()=>{S.q=q.value;S.letra="";pintar(v)};pintar(v);
+  v.onclick=async e=>{const t=e.target;
+    const c=t.closest("[data-dcat]");if(c){S.cat=c.dataset.dcat;S.letra="";v.querySelectorAll("[data-dcat]").forEach(b=>b.classList.toggle("on",b===c));pintar(v);return}
+    const l=t.closest("[data-dl]");if(l&&!l.disabled){S.letra=S.letra===l.dataset.dl?"":l.dataset.dl;pintar(v);return}
+    const h=t.closest("[data-dt]");if(h){const id=h.dataset.dt;S.open=S.open===id?"":id;const art=h.parentElement;
+      v.querySelectorAll(".di-it.open").forEach(a=>{if(a!==art){a.classList.remove("open");a.querySelector(".di-body")?.remove();a.firstElementChild.setAttribute("aria-expanded","false")}});
+      if(S.open){art.classList.add("open");art.insertAdjacentHTML("beforeend",cuerpo(BY[id]));h.setAttribute("aria-expanded","true")}else{art.classList.remove("open");art.querySelector(".di-body")?.remove();h.setAttribute("aria-expanded","false")}return}
+    acciones(t)}}
+function acciones(t){
+  const r=t.closest("[data-dr]");if(r){abrir(r.dataset.dr);return true}
+  const k=t.closest("[data-dk]");if(k){original(k.dataset.dk);return true}
+  const c=t.closest("[data-dc]");if(c){const x=BY[c.dataset.dc];try{copyText(texto(x))}catch(_){try{navigator.clipboard.writeText(texto(x));toast("Copiado")}catch(__){}}return true}
+  const s=t.closest("[data-ds]");if(s){go("buscar",{q:s.dataset.ds});return true}
+  const o=t.closest("[data-dopen]");if(o){S.q="";S.cat="";S.letra="";S.open=o.dataset.dopen;go("diccionario",{id:o.dataset.dopen});return true}
+  return false}
+function pintar(v){let L=buscar(S.q);if(S.cat)L=L.filter(x=>x.c===S.cat);
+  const letras=new Set(L.map(x=>x.n[0].toUpperCase()));
+  v.querySelector(".di-abc").innerHTML=S.q?"":"ABCDEFGHIJLMNOPQRSTUVYZ".split("").map(a=>`<button data-dl="${a}" class="${S.letra===a?"on":""}"${letras.has(a)?"":" disabled"}>${a}</button>`).join("");
+  if(S.letra&&!S.q)L=L.filter(x=>x.n[0].toUpperCase()===S.letra);
+  v.querySelector(".di-n").textContent=L.length?`${L.length} ${L.length===1?"palabra":"palabras"}`:"";
+  v.querySelector(".di-list").innerHTML=L.length?L.map(x=>item(x,x.id===S.open)).join(""):`<p class="muted" style="margin:0">No está en el diccionario. Pruebe con otra forma de la palabra, o búsquela en toda la Biblia desde «Buscar».</p>`}
+
+/* ---- ficha en «Buscar en todo» ---- */
+function enBuscar(v,q){const M=exacto(q);if(!M.length||v.querySelector("#di27"))return;const h=v.querySelector("h1");if(!h)return;
+  const box=document.createElement("div");box.id="di27";box.className="fi";
+  box.innerHTML=M.slice(0,2).map(x=>{const C=CAT[x.c]||CAT.T;return `<section class="fi-c" style="--k1:${C[1]};--k2:${C[2]}"><div class="fi-h"><i><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg></i><div><small>Diccionario bíblico · ${e_(C[0])}</small><b>${e_(x.t)}</b></div></div>${cuerpo(x).replace('class="di-body"','class="di-body" style="padding:0"').replace(/data-ds="[^"]*">Buscar en la Biblia/,`data-dopen="${x.id}">Abrir en el diccionario`)}</section>`}).join("");
+  h.insertAdjacentElement("afterend",box);box.onclick=e=>{if(acciones(e.target))e.stopPropagation()}}
+
+/* ---- Guía del pasaje: palabras del pasaje que están en el diccionario ---- */
+const SALTAR=new Set(["dios","senor","jesus","cristo","gloria","carne","sangre","hora","paz","fe","amor","ley","don","pecado","medida","templo","oracion","altar","gracia"]);
+function enGuia(v,r){const grid=v.querySelector(".gu-grid");if(!grid||grid.querySelector("#gu-di"))return;
+  let tx="";try{const nv=(BIBLE[r.b].chs[r.c-1]||[]).length;for(let n=r.v1||1;n<=(r.v2||nv);n++)tx+=" "+vText(r.b,r.c,n)}catch(_){return}
+  const T=" "+nr(tx).replace(/[^a-zñ0-9]+/g," ")+" ";
+  const hits=DICC.filter(x=>{if(SALTAR.has(x.n))return false;const w=x.n.replace(/[^a-zñ0-9]+/g," ").trim();if(w.length<4)return false;
+    const sing=w.replace(/(es|s)$/,"");return T.includes(" "+w+" ")||T.includes(" "+sing+" ")||T.includes(" "+sing+"s ")||T.includes(" "+sing+"es ")});
+  const pref=DICC.filter(x=>SALTAR.has(x.n)&&T.includes(" "+x.n+" "));
+  const all=hits.concat(pref.slice(0,Math.max(0,6-hits.length)));if(!all.length)return;
+  const sec=document.createElement("section");sec.className="card gu-sec";sec.id="gu-di";
+  sec.innerHTML=`<h2>Palabras de este pasaje en el diccionario</h2><div class="fi-chips">${all.slice(0,12).map(x=>`<button data-dopen="${x.id}">${e_(x.t)}</button>`).join("")}</div><p class="muted" style="margin:8px 0 0;font-size:13.5px">Toque una para leer qué significa.</p>`;
+  const ref=grid.querySelector("#gu27");if(ref)ref.insertAdjacentElement("beforebegin",sec);else grid.appendChild(sec);
+  sec.addEventListener("click",e=>{if(acciones(e.target))e.stopPropagation()})}
+
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._dic)return;
+  ICO.diccionario='<path class="f" d="M5 4.5h10.5a3 3 0 0 1 3 3V14H8a3 3 0 0 0-3 3z"/><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10.5M9 8.5h6"/>';
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="diccionario"))){const g=NAV.find(g=>g.items.some(i=>i[0]==="familias"||i[0]==="quien"));
+    if(g){const k=g.items.findIndex(i=>i[0]==="familias");g.items.splice(k>=0?k+1:g.items.length,0,["diccionario","Diccionario bíblico"])}else NAV.push({grupo:"Estudiar",items:[["diccionario","Diccionario bíblico"]]})}
+  const g0=_go;_go=function(id,opts){if(id!=="diccionario")return g0.apply(this,arguments);
+    CURRENT="diccionario";try{history.replaceState(history.state,"","#diccionario")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
+    if(opts&&opts.id&&BY[opts.id]){S.q="";S.cat="";S.letra="";S.open=opts.id}
+    vista(v);if(opts&&opts.id){const a=v.querySelector(`[data-di="${opts.id}"]`);if(a)setTimeout(()=>a.scrollIntoView({block:"center"}),30)}};_go._dic=1;
+  if(typeof tabOf==="function"&&!tabOf._dic){const t0=tabOf;tabOf=function(id){return id==="diccionario"?"estudio":t0.apply(this,arguments)};tabOf._dic=1}
+  if(typeof viewEstudio==="function"&&!viewEstudio._dic){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="diccionario"]')){const q=v.querySelector('.tool-card[data-go="familias"]')||v.querySelector('.tool-card[data-go="quien"]');const h=`<button class="tool-card" data-go="diccionario">${icon("diccionario","ico")}<b>Diccionario bíblico</b><span>${DICC.length} palabras explicadas: doctrina, costumbres, fiestas, el templo, pesos y monedas. Sin internet.</span></button>`;if(q)q.insertAdjacentHTML("afterend",h)}}catch(_){}return r};viewEstudio._dic=1}
+  try{renderNav()}catch(_){}
+})();
+(function setup2(){if(typeof viewBuscar!=="function"||!viewBuscar._fi){setTimeout(setup2,90);return}
+  if(viewBuscar._di)return;const vb=viewBuscar;viewBuscar=function(v,opts){const r=vb.apply(this,arguments);try{enBuscar(v,String((opts||{}).q||""))}catch(e){console.warn(e)}return r};viewBuscar._di=1;
+  if(typeof viewGuia==="function"&&!viewGuia._di){const vg=viewGuia;viewGuia=function(v){const r=vg.apply(this,arguments);try{const R=typeof GU!=="undefined"?GU:null;if(R)setTimeout(()=>enGuia(v,R),350)}catch(e){console.warn(e)}return r};viewGuia._di=1}
+})();
+window.DICC27={DICC,BY,buscar,exacto};
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
