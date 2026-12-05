@@ -5292,29 +5292,86 @@ const C=[[/convenci/i,"conv","#E11D48","#FDA4AF"],[/pastor|reba/i,"pastor","#059
  [/obediencia|car[aá]cter/i,"obed","#7C3AED","#C4B5FD"],[/dispensaci/i,"disp","#0284C7","#7DD3FC"],[/p[uú]lpito/i,"pulpito","#EA580C","#FDBA74"],[/series/i,"series","#0D9488","#5EEAD4"],[/versiones nuevas|nuevas/i,"nuevas","#4F46E5","#A5B4FC"]];
 const st=document.createElement("style");st.id="colecciones27";
 st.textContent=`
-.accgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 16px}
+.accgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
 @media (max-width:760px){.accgrid{grid-template-columns:minmax(0,1fr)}}
-.accgrid .vnbanner,.vnbanner.c27{position:relative;overflow:hidden;margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto auto auto;column-gap:14px!important;row-gap:4px!important;align-items:start;padding:18px 16px 16px 18px!important;border-radius:20px!important;border:1px solid var(--line)!important;background:var(--surface)!important;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.05)!important;transition:transform .15s,box-shadow .15s}
+.accgrid .vnbanner,.vnbanner.c27{position:relative;overflow:hidden;margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto auto auto;column-gap:12px!important;row-gap:3px!important;align-items:start;padding:13px 12px 12px 16px!important;border-radius:18px!important;border:1px solid var(--line)!important;background:var(--surface)!important;box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.05)!important;transition:transform .15s,box-shadow .15s}
 .vnbanner.c27::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--k2),var(--k1))}
-.vnbanner.c27::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--k1);opacity:.07;pointer-events:none}
+.vnbanner.c27::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--k1);opacity:.07;pointer-events:none}
 .vnbanner.c27:active{transform:scale(.99)}
 @media (hover:hover){.vnbanner.c27:hover{box-shadow:0 2px 4px rgba(15,23,42,.06),0 14px 30px rgba(15,23,42,.1)!important}}
-.vnbanner.c27 .k27{grid-column:1;grid-row:1/4;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--k2) -35%,var(--k1) 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 10px rgba(15,23,42,.18)}
-.vnbanner.c27 .k27 svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.vnbanner.c27 b{grid-column:2;grid-row:1;font-size:20px!important;line-height:1.15}
-.vnbanner.c27 .n27{grid-column:2;grid-row:2;justify-self:start;font-size:12px!important;font-weight:700;letter-spacing:.02em;padding:3px 10px;border-radius:999px;color:#fff!important;opacity:1!important;background:var(--k1)}
-.vnbanner.c27 span:not(.n27):not(.k27){grid-column:2;grid-row:3;font-size:14px!important;line-height:1.45;color:var(--muted)!important;opacity:1!important}
-.vnbanner.c27>i{grid-column:3;grid-row:1/4;align-self:center;width:32px;height:32px;border-radius:50%;display:grid!important;place-items:center;background:var(--sunk);color:var(--k1);font-size:22px!important;opacity:1!important;line-height:1}
+.vnbanner.c27 .k27{grid-column:1;grid-row:1/4;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,var(--k2) -35%,var(--k1) 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 10px rgba(15,23,42,.18)}
+.vnbanner.c27 .k27 svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vnbanner.c27 b{grid-column:2;grid-row:1;font-size:17.5px!important;line-height:1.2}
+.vnbanner.c27 .n27{grid-column:2;grid-row:2;justify-self:start;font-size:11px!important;font-weight:700;letter-spacing:.02em;padding:2px 9px;border-radius:999px;color:#fff!important;opacity:1!important;background:var(--k1)}
+.vnbanner.c27 span:not(.n27):not(.k27){grid-column:2;grid-row:3;font-size:13px!important;line-height:1.4;color:var(--muted)!important;opacity:1!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vnbanner.c27>i{grid-column:3;grid-row:1/4;align-self:center;width:28px;height:28px;border-radius:50%;display:grid!important;place-items:center;background:var(--sunk);color:var(--k1);font-size:19px!important;opacity:1!important;line-height:1}
+/* carpetas (Renovación, Doctrinales…) */
+:root[data-ui] .cat-grid .cat-tile.c27{position:relative;overflow:hidden;display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto auto;column-gap:12px!important;row-gap:4px!important;align-items:center;text-align:left;padding:12px 12px 12px 14px!important;border-radius:16px!important;border:1px solid var(--line)!important;background:var(--surface)!important;box-shadow:0 1px 2px rgba(15,23,42,.05)!important;min-height:0!important}
+:root[data-ui] .cat-grid .cat-tile.c27::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--k2),var(--k1))}
+:root[data-ui] .cat-grid .cat-tile.c27>i{grid-row:1/3;width:38px!important;height:38px!important;border-radius:50%!important;display:grid!important;place-items:center;background:linear-gradient(150deg,var(--k2) -35%,var(--k1) 62%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(15,23,42,.16);margin:0!important}
+:root[data-ui] .cat-grid .cat-tile.c27>i svg{width:19px!important;height:19px!important;stroke:#fff!important;color:#fff!important}
+:root[data-ui] .cat-grid .cat-tile.c27>b{grid-column:2;font-size:15px!important;line-height:1.2;color:var(--ink)!important;margin:0!important}
+:root[data-ui] .cat-grid .cat-tile.c27>span{grid-column:2;justify-self:start;font-size:11px!important;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--sunk);color:var(--k1)!important;margin:0!important}
+:root[data-ui] .cat-grid .cat-tile.c27[aria-pressed="true"]{border-color:var(--k1)!important;box-shadow:0 0 0 2px var(--k1)!important}
+:root[data-ui] .cat-grid .cat-tile.c27[aria-pressed="true"]>span{background:var(--k1);color:#fff!important}
+/* etiquetas de estado con los colores del tema */
+:root[data-ui] .pill{border:0!important;border-radius:999px!important;padding:3px 10px!important;font-size:10.5px!important;letter-spacing:.06em!important;font-weight:700!important}
+:root[data-ui] .pill.idea{background:var(--sunk)!important;color:var(--muted)!important}
+:root[data-ui] .pill.prep{background:var(--oro-soft)!important;color:var(--oro-t)!important}
+:root[data-ui] .pill.listo{background:var(--sky)!important;color:var(--verde)!important}
+:root[data-ui] .pill.predicado{background:var(--azul)!important;color:var(--azul-ink)!important}
+:root[data-ui] .tag{border:0!important;border-radius:999px!important;padding:3px 10px!important;background:var(--sunk)!important;color:var(--titulo)!important;font-size:10.5px!important;font-weight:700!important}
+:root[data-ui] .tag.ready{background:var(--sky)!important;color:var(--azul)!important}
+:root[data-ui] .ptag{border:0!important;border-radius:999px!important;background:var(--oro-soft)!important;color:var(--oro-t)!important}
 `;
 document.head.appendChild(st);
+const PAL=[["#6366F1","#A5B4FC"],["#F59E0B","#FCD34D"],["#2563EB","#93C5FD"],["#10B981","#6EE7B7"],["#8B5CF6","#C4B5FD"],["#E11D48","#FDA4AF"],["#EA580C","#FDBA74"],["#0D9488","#5EEAD4"],["#0284C7","#7DD3FC"],["#65A30D","#BEF264"],["#C026D3","#F0ABFC"],["#B45309","#FCD34D"]];
+function tiles(root){(root||document).querySelectorAll(".cat-grid .cat-tile:not(.c27)").forEach((t,i)=>{const nm=(t.querySelector("b")||t).textContent||"";const m=C.find(([re])=>re.test(nm));
+  let k=m?[m[2],m[3]]:null;if(!k){if(t.dataset.lc===""){k=["#475569","#CBD5E1"]}else{let h=0;for(const ch of nm)h=(h*31+ch.charCodeAt(0))>>>0;k=PAL[h%PAL.length]}}
+  t.classList.add("c27");t.style.setProperty("--k1",k[0]);t.style.setProperty("--k2",k[1])})}
 function decorar(root){(root||document).querySelectorAll(".vnbanner:not(.c27)").forEach(b=>{const tb=b.querySelector("b");if(!tb)return;const t=tb.textContent;
   const m=C.find(([re])=>re.test(t))||[null,"otra","#475569","#CBD5E1"];b.classList.add("c27");b.style.setProperty("--k1",m[2]);b.style.setProperty("--k2",m[3]);
   b.insertAdjacentHTML("afterbegin",`<span class="k27" aria-hidden="true"><svg viewBox="0 0 24 24">${G[m[1]]}</svg></span>`);
   const sp=[...b.querySelectorAll("span")].find(s=>!s.classList.contains("k27"));
   if(sp){const r=sp.textContent.match(/^(\d+\s+(?:enseñanzas?|series?[^.]*?))\.\s*(.*)$/i);if(r){sp.textContent=r[2];sp.insertAdjacentHTML("beforebegin",`<span class="n27">${r[1].replace(/ de varias semanas.*/,"")}</span>`)}}})}
-window.decorar27=decorar;
-const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches?.(".vnbanner")||n.querySelector?.(".vnbanner"))){decorar(document);return}});
-function start(){if(!document.body){setTimeout(start,50);return}mo.observe(document.body,{childList:true,subtree:true});decorar(document)}start();
+window.decorar27=decorar;window.tiles27=tiles;
+const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&(n.matches?.(".vnbanner,.cat-tile")||n.querySelector?.(".vnbanner,.cat-tile"))){decorar(document);tiles(document);return}});
+function start(){if(!document.body){setTimeout(start,50);return}mo.observe(document.body,{childList:true,subtree:true});decorar(document);tiles(document)}start();
+})();
+
+/* ============ Biblia ampliada ============
+   Botón «Ampliar» en la barra de la Biblia: oculta el menú de la izquierda (y la barra de abajo en el iPhone)
+   y deja el texto más ancho y un poco más grande. Sirve también con «Junto a una enseñanza».
+   Se recuerda (apariencia: «bibamp»). Al salir de la Biblia todo vuelve a la normalidad. Va en el Taller y en Kerigma. */
+(function(){
+const ON='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',OFF='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5';
+const st=document.createElement("style");st.id="biblia27";
+st.textContent=`
+:root[data-bibamp]:has(#view .bib) .side,:root[data-bibamp]:has(#view .bib) .tabs{display:none!important}
+:root[data-bibamp]:has(#view .bib) .app{grid-template-columns:minmax(0,1fr)!important}
+:root[data-bibamp]:has(#view .bib) .content{max-width:none!important;padding-left:max(28px,env(safe-area-inset-left,0px))!important;padding-right:max(28px,env(safe-area-inset-right,0px))!important;padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))!important}
+:root[data-bibamp] #view .bib:not(.junto) .chapter{max-width:880px;font-size:calc(var(--read-fs,21px) + 2px)}
+:root[data-bibamp] #view .bib.junto .chapter{font-size:var(--read-fs,21px)}
+:root[data-bibamp] #view .bib.junto .bj-doc{font-size:calc(var(--read-fs,21px) - 3px)}
+:root[data-bibamp] #view .bib-bar{max-width:none}
+@media (max-width:760px){:root[data-bibamp]:has(#view .bib) .content{padding-left:16px!important;padding-right:16px!important}:root[data-bibamp] #view .bib-float{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}}
+.bib-jt.on svg{fill:none!important;stroke:currentColor}
+.bib-amp.on{background:var(--azul)!important;color:var(--azul-ink)!important;border-color:var(--azul)!important}
+.bib-amp svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+`;
+document.head.appendChild(st);
+const on=()=>{try{return apGet("bibamp")==="1"}catch(_){return false}};
+function aplicar(){const r=document.documentElement;if(on())r.setAttribute("data-bibamp","1");else r.removeAttribute("data-bibamp");
+  const b=document.getElementById("bamp");if(b){const o=on();b.classList.toggle("on",o);b.setAttribute("aria-pressed",String(o));b.title=o?"Volver al tamaño normal":"Ampliar la Biblia";b.setAttribute("aria-label",b.title);b.querySelector("path").setAttribute("d",o?OFF:ON)}}
+function boton(){const bar=document.querySelector("#view .bib-bar");if(!bar||bar.querySelector("#bamp"))return;const ref=bar.querySelector("#bjunto");
+  const h=`<button class="ibtn bib-amp" id="bamp" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ON}"/></svg></button>`;
+  if(ref)ref.insertAdjacentHTML("afterend",h);else bar.insertAdjacentHTML("beforeend",h);aplicar()}
+document.addEventListener("click",e=>{if(!e.target.closest("#bamp"))return;try{apSet("bibamp",on()?"0":"1")}catch(_){}aplicar();try{toast(on()?"Biblia ampliada. Toque el mismo botón para volver.":"Tamaño normal")}catch(_){}});
+(function setup(){if(typeof viewBiblia!=="function"){setTimeout(setup,60);return}if(viewBiblia._27)return;const vb0=viewBiblia;
+  viewBiblia=function(){const r=vb0.apply(this,arguments);try{boton()}catch(_){}return r};viewBiblia._27=1;aplicar();
+  /* por si la Biblia se vuelve a dibujar por dentro (cambiar capítulo, junto a una enseñanza) */
+  new MutationObserver(()=>{if(document.querySelector("#view .bib-bar")&&!document.getElementById("bamp"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+  try{boton()}catch(_){}})();
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
