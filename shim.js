@@ -2,7 +2,7 @@
    Reemplaza lo que daba Claude: la IA (API de Anthropic con su clave), las descargas y el almacenamiento en el equipo. */
 (function(){
 "use strict";
-const TP=window.TP={kv:new Map(),cfgKey:"tp_cfg",version:"03e1e658"};
+const TP=window.TP={kv:new Map(),cfgKey:"tp_cfg",version:"c1a87b06"};
 /* ---------- almacenamiento: IndexedDB con copia en memoria ---------- */
 let idb=null;
 /* Safari en iPad/iPhone a veces deja «dormido» IndexedDB al pasar de una página a otra (por ejemplo, al volver
@@ -10,7 +10,7 @@ let idb=null;
    y si aun así no responde se reintenta. */
 function openDB(){return new Promise((res,rej)=>{let kick=null;try{
   if(indexedDB.databases){const k=()=>{try{indexedDB.databases().catch(()=>{})}catch(e){}};k();kick=setInterval(k,120)}
-  const r=indexedDB.open("taller-predicador",1);const end=()=>{if(kick)clearInterval(kick)};
+  const r=indexedDB.open("taller-predicador",1);const end=()=>{if(kick){clearInterval(kick);kick=null}};setTimeout(end,3000);/* si se reintenta, el intervalo anterior no queda corriendo */
   r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{end();const d=r.result;d.onversionchange=()=>{try{d.close()}catch(e){}};res(d)};r.onerror=()=>{end();rej(r.error)};r.onblocked=()=>{}}catch(e){if(kick)clearInterval(kick);rej(e)}})}
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error("timeout"),{tmo:1})),ms))]);
 async function openRetry(){let last;for(let i=0;i<4;i++){try{return await tmo(openDB(),2500)}catch(e){last=e;if(!(e&&e.tmo))throw e}}throw last}
