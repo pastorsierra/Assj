@@ -2065,6 +2065,15 @@ function puNextSunday(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())
 function aiOn(){try{return !!(TP.cfg&&TP.cfg().key)}catch(e){return false}}
 function aiMark(){document.documentElement.toggleAttribute("data-noai",!aiOn())}
 (function(){if(window.TP&&TP.saveCfg){const o=TP.saveCfg;TP.saveCfg=function(c){const r=o.apply(this,arguments);setTimeout(aiMark,0);return r}}aiMark()})();
+/* candado en las herramientas que necesitan la clave de la IA (no se quitan ni se esconden) */
+const AI_IDS=["palabras","geografia","personajes","temas","paralelos","bosquejo","consulta"];
+(function(){const st=document.createElement("style");st.id="ai-lock";const sel=k=>AI_IDS.map(i=>`html[data-noai] ${k}[data-go="${i}"]`).join(",");
+  st.textContent=`${sel(".tool-card")}{position:relative}
+${AI_IDS.map(i=>`html[data-noai] .tool-card[data-go="${i}"]::after`).join(",")}{content:"🔒 Necesita la clave de IA";position:absolute;top:10px;right:10px;font-size:11.5px;font-weight:700;line-height:1;padding:5px 8px;border-radius:999px;background:var(--oro-soft,#FFF3D6);color:#7A5A00;border:1px solid rgba(184,134,11,.35);white-space:nowrap}
+${AI_IDS.map(i=>`html[data-noai] .tool-card[data-go="${i}"]`).join(",")}{padding-top:34px}
+${AI_IDS.map(i=>`html[data-noai] .nav[data-go="${i}"]::after,html[data-noai] .mas-it[data-go="${i}"]::after`).join(",")}{content:"🔒";margin-left:auto;padding-left:6px;font-size:13px;opacity:.85}
+${AI_IDS.map(i=>`html[data-noai] .nav[data-go="${i}"],html[data-noai] .mas-it[data-go="${i}"]`).join(",")}{position:relative}`;
+  document.head.appendChild(st)})();
 function aiNote(){if(!document.documentElement.hasAttribute("data-noai"))return;const v=document.getElementById("view");if(!v||v.querySelector(".noai-note"))return;
   let tab="";try{tab=tabOf(CURRENT)}catch(e){}
   if(tab!=="estudio"&&CURRENT!=="armar")return;if(["lugares","cronologia","banco","guia","quien","esquema","cuadernos","libros","paralelo","familias","diccionario","comentario","manual","reglamento","mapa","armonia","doctrina","profecias","medidas"].includes(CURRENT))return;
@@ -4879,7 +4888,7 @@ for(const k of NUEVOS){if(!k.hero)continue;const S=`:root[data-ui][data-skin="${
   t+=`\n${S} .side{background-color:var(--side)}`}
 /* ---------- 2. color de cada sección ---------- */
 const COL={inicio:["#6366F1","#A5B4FC"],sermones:["#F59E0B","#FCD34D"],armarnuevo:["#F59E0B","#FCD34D"],biblia:["#2563EB","#93C5FD"],paralelo:["#2563EB","#93C5FD"],concordancia:["#2563EB","#93C5FD"],marcas:["#3B82F6","#BFDBFE"],lectura:["#3B82F6","#BFDBFE"],
- estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],familias:["#B7791F","#FDE68A"],diccionario:["#0D9488","#5EEAD4"],comentario:["#C2410C","#FDBA74"],mapa:["#E11D48","#FDA4AF"],aprender:["#7C3AED","#C4B5FD"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],armonia:["#0EA5E9","#7DD3FC"],profecias:["#7C3AED","#C4B5FD"],doctrina:["#1D4ED8","#FCD34D"],medidas:["#B45309","#FCD34D"],
+ estudio:["#10B981","#6EE7B7"],guia:["#10B981","#6EE7B7"],esquema:["#10B981","#6EE7B7"],quien:["#059669","#6EE7B7"],familias:["#B7791F","#FDE68A"],diccionario:["#0D9488","#5EEAD4"],comentario:["#C2410C","#FDBA74"],mapa:["#E11D48","#FDA4AF"],aprender:["#7C3AED","#C4B5FD"],lugares:["#059669","#6EE7B7"],cronologia:["#059669","#6EE7B7"],cuadernos:["#0D9488","#5EEAD4"],libros:["#0D9488","#5EEAD4"],armonia:["#0EA5E9","#7DD3FC"],profecias:["#7C3AED","#C4B5FD"],doctrina:["#1D4ED8","#FCD34D"],medidas:["#B45309","#FCD34D"],bibtemas:["#0891B2","#67E8F9"],curso:["#16A34A","#86EFAC"],
  diapositivas:["#8B5CF6","#C4B5FD"],plan:["#F97316","#FDBA74"],calendario:["#F97316","#FDBA74"],series:["#EA580C","#FDBA74"],resumen:["#EA580C","#FDBA74"],predicar:["#EF4444","#FCA5A5"],
  banco:["#14B8A6","#5EEAD4"],reglamento:["#BE123C","#FDA4AF"],ajustes:["#64748B","#CBD5E1"],mas:["#475569","#CBD5E1"],nuevas:["#F59E0B","#FCD34D"],buscar:["#2563EB","#93C5FD"]};
 t+="\n.nav{--ic:#64748B;--ic2:#CBD5E1}\n"+Object.entries(COL).map(([id,[a,b]])=>`.nav[data-go="${id}"],.mas-it[data-go="${id}"]{--ic:${a};--ic2:${b}}`).join("")+`.nav[href="diapositivas.html"],.mas-it[href="diapositivas.html"]{--ic:#8B5CF6;--ic2:#C4B5FD}
@@ -5839,6 +5848,212 @@ claves:[["talento","Talento"],["talentos","Talento"],["mina","Mina"],["minas","M
  ["hora tercera","Hora tercera"],["hora de tercia","Hora tercera"],["hora sexta","Hora sexta"],["hora de sexta","Hora sexta"],["hora novena","Hora novena"],["hora de nona","Hora novena"],["hora undecima","Hora undécima"],["hora de las once","Hora undécima"],["cuarta vigilia","Cuarta vigilia"],["primera vigilia","Primera vigilia"],["segunda vigilia","Segunda vigilia"],["tercera vigilia","Tercera vigilia"]]
 }
 };
+/* Curso para nuevos creyentes: lecciones cortas, en orden, para discipular a los recién convertidos y bautizados. */
+window.E28.CURSO=[
+{t:"Dios le ama y le salvó",s:"El mensaje del evangelio",p:[
+"Dios le creó para tener comunión con él. Pero el pecado nos separó de Dios: todos pecaron y están destituidos de su gloria, y la paga del pecado es muerte.",
+"Dios no nos dejó perdidos. Por su gran amor, él mismo vino en carne en la persona de Jesucristo, murió en la cruz por nuestros pecados y resucitó al tercer día.",
+"La salvación es un regalo de la gracia de Dios. No la ganamos con obras, pero la recibimos cuando creemos y obedecemos el evangelio."],
+x:["Ro 3:23","Ro 6:23","Jn 3:16","Ro 5:8","1Co 15:3-4","Ef 2:8-9"],
+q:["¿Por qué estaba el hombre separado de Dios?","¿Qué hizo Dios para salvarnos?","¿La salvación se gana o se recibe? Explique."]},
+{t:"El arrepentimiento",s:"Un cambio de corazón y de camino",p:[
+"Arrepentirse no es solo sentir tristeza por lo que hicimos. Es cambiar de mente y de dirección: dejar el pecado y volvernos a Dios de todo corazón.",
+"El arrepentimiento verdadero se nota en la vida. Zaqueo devolvió lo que había robado. El que se arrepiente deja lo que ofende a Dios y busca agradarle.",
+"Dios promete borrar los pecados del que se arrepiente de verdad."],
+x:["Hch 2:38","Hch 3:19","Lc 13:3","2Co 7:10","Lc 19:8-9","Is 55:7"],
+q:["¿Qué es arrepentirse?","¿Cómo se nota que una persona se arrepintió de verdad?","¿Qué promete Dios al que se arrepiente?"]},
+{t:"El bautismo en el nombre de Jesús",s:"Sepultados con Cristo para perdón de los pecados",p:[
+"Jesús mandó bautizar, y los apóstoles bautizaron siempre en el nombre de Jesucristo. El bautismo es para perdón de los pecados y es parte del nuevo nacimiento.",
+"Se hace por inmersión, porque es una sepultura con Cristo: el viejo hombre queda en las aguas y salimos a una vida nueva.",
+"Mateo 28:19 dice «en el nombre», en singular. El nombre del Padre, del Hijo y del Espíritu Santo es Jesús."],
+x:["Hch 2:38","Jn 3:5","Mr 16:16","Ro 6:3-4","Hch 22:16","Mt 28:19","Hch 8:16","Hch 19:5"],
+q:["¿En qué nombre bautizaron los apóstoles?","¿Por qué el bautismo es por inmersión?","¿Para qué es el bautismo, según Hechos 2:38?"]},
+{t:"El Espíritu Santo",s:"La promesa es para usted",p:[
+"El Espíritu Santo es Dios mismo viviendo en el creyente. Jesús prometió: «No os dejaré huérfanos; vendré a vosotros».",
+"En el libro de los Hechos, los que recibieron el Espíritu Santo hablaron en otras lenguas según el Espíritu les daba que hablasen. Esa es la señal de que lo recibimos.",
+"El Espíritu Santo nos da poder para vivir en santidad, para orar y para testificar de Jesús. La promesa es para todos los que el Señor llame."],
+x:["Jn 14:16-18","Hch 1:8","Hch 2:1-4","Hch 2:38-39","Hch 10:44-46","Hch 19:6","Lc 11:13"],
+q:["¿Quién es el Espíritu Santo?","¿Qué pasaba cuando las personas recibían el Espíritu en el libro de los Hechos?","¿Para quién es la promesa?"]},
+{t:"Un solo Dios, revelado en Jesucristo",s:"A quién adoramos",p:[
+"La Biblia enseña que hay un solo Dios. No hay otro fuera de él.",
+"Ese único Dios se manifestó en carne en Jesucristo. Por eso Jesús dijo: «El que me ha visto a mí, ha visto al Padre». En él habita corporalmente toda la plenitud de la Deidad.",
+"Padre, Hijo y Espíritu Santo no son tres dioses ni tres personas, sino maneras en que el único Dios se ha revelado para salvarnos."],
+x:["Dt 6:4","Is 45:5","Mr 12:29","Jn 14:8-9","Col 2:9","1Ti 3:16","Is 9:6"],
+q:["¿Cuántos dioses hay, según la Biblia?","¿Quién es Jesús?","¿Qué quiso decir Jesús con «el que me ha visto a mí, ha visto al Padre»?"]},
+{t:"La oración y la Palabra",s:"Hablar con Dios y escucharlo",p:[
+"La oración es hablar con Dios. Jesús oraba temprano y a solas, y nos enseñó a orar al Padre con fe y sin cansarnos.",
+"La Biblia es la Palabra de Dios. Por ella Dios nos habla, nos enseña, nos corrige y nos prepara para toda buena obra.",
+"Un creyente que crece separa cada día un tiempo para orar y para leer la Biblia."],
+x:["Mt 6:6-13","Mr 1:35","1Ts 5:17","Fil 4:6-7","2Ti 3:16-17","Sal 119:105","Jos 1:8"],
+q:["¿Qué es la oración?","¿Para qué sirve la Palabra de Dios, según 2 Timoteo 3:16-17?","¿Qué tiempo del día va a separar para orar y leer la Biblia?"]},
+{t:"Una vida en santidad",s:"Apartados para Dios",p:[
+"Dios nos llama a ser santos porque él es santo. Santidad es apartarse del pecado y consagrarse a Dios.",
+"La santidad se vive por dentro, en el corazón y los pensamientos, y por fuera, en la manera de hablar, de vestir y de comportarse.",
+"No lo hacemos para ganar la salvación, sino porque amamos a Dios. Sin santidad nadie verá al Señor."],
+x:["1P 1:15-16","He 12:14","2Co 7:1","Ro 12:1-2","1Ts 4:3-7","1Ti 2:9-10","1Co 6:19-20"],
+q:["¿Qué es la santidad?","¿Cómo se ve la santidad por dentro y por fuera?","¿Por qué vivimos en santidad?"]},
+{t:"La vida en la iglesia",s:"Parte de una familia",p:[
+"Al obedecer el evangelio, usted pasó a ser parte de la iglesia, el cuerpo de Cristo. La iglesia primitiva perseveraba en la doctrina de los apóstoles, en la comunión, en el partimiento del pan y en las oraciones.",
+"Congregarse no es una costumbre: es la manera en que Dios nos cuida y nos hace crecer.",
+"Cada miembro tiene un lugar para servir. También honramos a Dios con nuestros diezmos y ofrendas, y participamos de la Santa Cena."],
+x:["Hch 2:41-47","He 10:24-25","1Co 12:12-27","1P 4:10","Mal 3:10","1Co 11:23-26"],
+q:["¿En qué perseveraba la iglesia primitiva?","¿Por qué es importante congregarse?","¿En qué área le gustaría servir?"]},
+{t:"Firmes hasta el fin",s:"Pruebas, tentaciones y la venida del Señor",p:[
+"La vida cristiana tiene pruebas. Dios no promete que no vengan, pero promete estar con nosotros y darnos la salida.",
+"Vencemos la tentación velando, orando y resistiendo al diablo. Mayor es el que está en nosotros que el que está en el mundo.",
+"Jesús viene otra vez por su iglesia. Esta esperanza nos anima a permanecer fieles hasta el fin."],
+x:["Jn 16:33","1Co 10:13","Stg 4:7","1Jn 4:4","Mt 24:13","1Ts 4:16-17","Ap 2:10"],
+q:["¿Qué promete Dios cuando llega la tentación?","¿Cómo vencemos al enemigo?","¿Qué esperanza tiene la iglesia?"]}
+];
+
+/* ============ Biblia por temas (sin IA) ============
+   Índice propio: cada tema con sus versículos clave (solo referencias; el texto sale de la Biblia del usuario).
+   Formato: [tema, otras palabras para buscarlo, "cita|cita|…"]. */
+window.TEMAS28=[
+{g:"Dios",t:[
+["Un solo Dios","unicidad monoteísmo","Dt 6:4|Is 43:10-11|Is 44:6|Is 45:5|Mr 12:29|1Co 8:4|Ef 4:6|Stg 2:19"],
+["Jesús es Dios","deidad de Cristo divinidad","Is 9:6|Jn 1:1|Jn 1:14|Jn 10:30|Jn 14:9|Col 2:9|1Ti 3:16|Tit 2:13|Ap 1:8"],
+["El nombre de Jesús","nombre sobre todo nombre","Mt 1:21|Jn 14:13-14|Hch 4:12|Fil 2:9-11|Col 3:17|Hch 3:6"],
+["Dios es Espíritu","espíritu omnipresencia","Jn 4:24|2Co 3:17|Sal 139:7-10|Jer 23:24"],
+["El amor de Dios","amor divino","Jn 3:16|Ro 5:8|Ro 8:38-39|1Jn 4:8-10|Jer 31:3|Ef 2:4-5"],
+["La santidad de Dios","santo","Is 6:3|Lv 11:44|1P 1:15-16|Ap 4:8|Hab 1:13"],
+["El poder de Dios","omnipotencia todopoderoso","Gn 18:14|Jer 32:17|Lc 1:37|Ef 3:20|Mt 19:26|Sal 62:11"],
+["La fidelidad de Dios","fiel promesas","Lm 3:22-23|Dt 7:9|2Ti 2:13|1Co 10:13|He 10:23|Nm 23:19"],
+["La soberanía de Dios","control gobierna","Sal 103:19|Dn 4:35|Pr 21:1|Is 46:9-10|Ro 8:28"],
+["La misericordia de Dios","compasión","Sal 103:8-13|Lm 3:22|Ef 2:4|Tit 3:5|Mi 7:18"],
+["La gracia de Dios","favor inmerecido","Ef 2:8-9|2Co 12:9|Tit 2:11|Ro 5:20|Jn 1:16-17"],
+["Dios no cambia","inmutable","Mal 3:6|He 13:8|Stg 1:17|Sal 102:27"],
+["Dios lo sabe todo","omnisciencia","Sal 139:1-4|He 4:13|Mt 10:29-30|1Jn 3:20"],
+["Dios proveedor","provisión","Gn 22:14|Fil 4:19|Sal 23:1|Mt 6:31-33|Sal 37:25"],
+["Dios sanador","sanidad Jehová-rafa","Éx 15:26|Sal 103:3|Is 53:5|Jer 17:14|Stg 5:14-15"],
+["Dios refugio y fortaleza","protección","Sal 46:1|Sal 91:1-2|Pr 18:10|Sal 18:2|Nah 1:7"]]},
+{g:"Salvación",t:[
+["El pecado","pecador","Ro 3:23|Ro 6:23|Is 59:2|1Jn 1:8|Stg 4:17|Gá 5:19-21"],
+["La salvación","salvo","Hch 4:12|Ro 10:9-10|Ef 2:8-9|Tit 3:5|Jn 3:16-17|He 5:9"],
+["El arrepentimiento","arrepentirse convertirse","Hch 2:38|Hch 3:19|Lc 13:3|2Co 7:10|Hch 17:30|Is 55:7"],
+["El nuevo nacimiento","nacer de nuevo agua y Espíritu","Jn 3:3-5|Tit 3:5|1P 1:23|2Co 5:17|Hch 2:38"],
+["El bautismo en agua","bautismo en el nombre de Jesús","Hch 2:38|Hch 8:16|Hch 10:48|Hch 19:5|Hch 22:16|Ro 6:3-4|Col 2:12|Mr 16:16|Gá 3:27"],
+["El bautismo del Espíritu Santo","lenguas llenura del Espíritu","Hch 1:8|Hch 2:1-4|Hch 2:38-39|Hch 10:44-46|Hch 19:6|Jn 7:38-39|Lc 11:13"],
+["El perdón de Dios","perdonar pecados","1Jn 1:9|Sal 103:12|Is 1:18|Mi 7:19|Ef 1:7|Hch 10:43"],
+["La sangre de Cristo","redención expiación","Ef 1:7|He 9:22|1P 1:18-19|1Jn 1:7|Ap 1:5|Ro 5:9"],
+["La cruz","crucifixión sacrificio","Is 53:4-6|1Co 1:18|Gá 6:14|Col 2:14|1P 2:24|Fil 2:8"],
+["La resurrección de Cristo","resucitó","Mt 28:5-7|1Co 15:3-8|1Co 15:20|Ro 6:9|Hch 2:24"],
+["La fe","creer confianza","He 11:1|He 11:6|Ro 10:17|Mr 11:22-24|Ef 2:8|Stg 2:17"],
+["La obediencia","obedecer","1S 15:22|Jn 14:15|Hch 5:29|Stg 1:22|He 5:9|Dt 28:1-2"],
+["La seguridad del creyente","perseverar firmes","Jn 10:27-29|Ro 8:38-39|Fil 1:6|Jud 24|2Ti 1:12|He 3:14"],
+["La vida eterna","eternidad","Jn 3:36|Jn 5:24|Jn 10:28|Ro 6:23|1Jn 5:11-13|Jn 17:3"],
+["Llamado a todos","todos pueden ser salvos","1Ti 2:4|2P 3:9|Ap 22:17|Is 55:1|Mt 11:28|Jn 6:37"]]},
+{g:"El Espíritu Santo",t:[
+["La obra del Espíritu Santo","consolador","Jn 14:16-18|Jn 14:26|Jn 16:7-13|Ro 8:26|Hch 1:8"],
+["Los dones del Espíritu","dones espirituales","1Co 12:4-11|1Co 14:1|Ro 12:6-8|1P 4:10|Ef 4:11-12"],
+["El fruto del Espíritu","carácter","Gá 5:22-23|Jn 15:5|Ef 5:9|Fil 1:11"],
+["Las lenguas","hablar en lenguas","Hch 2:4|Hch 10:46|Hch 19:6|1Co 14:2|1Co 14:18|Mr 16:17"],
+["Andar en el Espíritu","vida espiritual","Gá 5:16|Gá 5:25|Ro 8:1-14|Ef 5:18"],
+["El poder para testificar","poder de lo alto","Hch 1:8|Lc 24:49|Hch 4:31|1Co 2:4"],
+["No contristar al Espíritu","apagar el Espíritu","Ef 4:30|1Ts 5:19|Is 63:10|Hch 7:51"]]},
+{g:"La vida cristiana",t:[
+["La oración","orar","Mt 6:6-13|Fil 4:6-7|1Ts 5:17|Stg 5:16|Jer 33:3|Lc 18:1|Mr 11:24"],
+["El ayuno","ayunar","Is 58:6-8|Mt 6:16-18|Jl 2:12|Hch 13:2-3|Esd 8:23|Mt 17:21"],
+["La Palabra de Dios","Biblia Escrituras","2Ti 3:16-17|Sal 119:105|He 4:12|Jos 1:8|Is 40:8|Mt 4:4"],
+["La alabanza","alabar cantar","Sal 150|Sal 34:1|He 13:15|Sal 100|Ef 5:19|Hch 16:25"],
+["La adoración","adorar","Jn 4:23-24|Ro 12:1|Sal 95:6|Ap 4:10-11|Sal 29:2"],
+["La santidad","santificación","He 12:14|1P 1:15-16|2Co 7:1|1Ts 4:3-7|Ro 12:1-2"],
+["La humildad","humilde","Stg 4:6|1P 5:5-6|Fil 2:3-8|Mi 6:8|Pr 22:4|Mt 23:12"],
+["El orgullo","soberbia","Pr 16:18|Stg 4:6|Pr 29:23|Dn 4:37|1Jn 2:16"],
+["El amor al prójimo","amar a otros","Jn 13:34-35|1Co 13:4-7|Ro 13:8-10|1Jn 4:7-11|Mt 22:39"],
+["El perdón a otros","perdonar ofensas","Mt 6:14-15|Mt 18:21-22|Ef 4:32|Col 3:13|Mr 11:25"],
+["La paciencia","esperar","Stg 1:2-4|Ro 5:3-4|Sal 40:1|Is 40:31|Gá 6:9|Lm 3:25-26"],
+["El gozo","alegría","Neh 8:10|Fil 4:4|Sal 16:11|Jn 15:11|Ro 15:13|Hab 3:17-18"],
+["La paz","tranquilidad","Jn 14:27|Fil 4:6-7|Is 26:3|Ro 5:1|Col 3:15"],
+["La esperanza","esperar en Dios","Ro 15:13|Jer 29:11|Lm 3:21-24|He 6:19|Ro 5:5|1P 1:3"],
+["El temor de Dios","reverencia","Pr 1:7|Pr 9:10|Ec 12:13|Sal 111:10|Sal 34:9"],
+["La sabiduría","sabio","Stg 1:5|Pr 2:6|Pr 3:5-7|Pr 4:7|Col 2:3|Sal 90:12"],
+["La lengua","palabras hablar","Stg 3:5-10|Pr 18:21|Ef 4:29|Pr 15:1|Mt 12:36-37|Sal 141:3"],
+["La gratitud","dar gracias","1Ts 5:18|Sal 103:1-5|Col 3:15-17|Sal 136:1|Lc 17:15-17"],
+["El contentamiento","estar contento","Fil 4:11-13|1Ti 6:6-8|He 13:5|Pr 15:16"],
+["La fidelidad","ser fiel","Lc 16:10|1Co 4:2|Ap 2:10|Mt 25:21|Pr 28:20"],
+["La integridad","honestidad rectitud","Pr 10:9|Pr 11:3|Sal 15:1-5|Pr 20:7|Tit 2:7"],
+["La diligencia","trabajo esfuerzo","Pr 6:6-11|Col 3:23|Pr 13:4|Ro 12:11|2Ts 3:10"],
+["El dominio propio","templanza","Pr 16:32|Pr 25:28|1Co 9:25-27|Tit 2:11-12|2Ti 1:7"],
+["La mansedumbre","manso","Mt 5:5|Mt 11:29|Gá 6:1|Col 3:12|Nm 12:3"],
+["El testimonio","ejemplo","Mt 5:14-16|1Ti 4:12|1P 2:12|Fil 2:15|Tit 2:7-8"],
+["La consagración","entrega total","Ro 12:1|Jos 24:15|2Ti 2:21|Lc 9:23|Gá 2:20"],
+["Seguir a Jesús","discipulado","Lc 9:23|Mt 4:19|Jn 8:31-32|Lc 14:26-27|Jn 12:26"],
+["La modestia","vestir apariencia","1Ti 2:9-10|1P 3:3-4|1Co 11:14-15|Dt 22:5"],
+["La pureza sexual","fornicación","1Co 6:18-20|1Ts 4:3-5|He 13:4|Mt 5:27-28|2Ti 2:22"]]},
+{g:"Pruebas y luchas",t:[
+["Las pruebas","tribulación aflicción","Stg 1:2-4|1P 1:6-7|Ro 5:3-5|2Co 4:17|Sal 34:19|Jn 16:33"],
+["La tentación","tentado","1Co 10:13|Stg 1:12-15|Mt 26:41|He 2:18|He 4:15|Mt 4:1-11"],
+["El temor","miedo","Is 41:10|2Ti 1:7|Sal 27:1|Jos 1:9|Sal 56:3|1Jn 4:18"],
+["La ansiedad","afán preocupación","Fil 4:6-7|1P 5:7|Mt 6:25-34|Sal 55:22"],
+["El desánimo","desaliento cansancio","Is 40:29-31|Gá 6:9|2Co 4:8-9|Sal 42:11|1R 19:4-8"],
+["La tristeza y el dolor","llanto consuelo","Sal 34:18|Mt 5:4|Ap 21:4|Sal 30:5|2Co 1:3-4|Jn 11:35"],
+["La muerte de un ser querido","duelo esperanza","1Ts 4:13-18|Jn 11:25-26|Sal 116:15|2Co 5:1-8|Fil 1:21-23|Ap 14:13"],
+["La enfermedad","enfermo sanidad","Stg 5:14-16|Sal 103:2-3|Is 53:5|Mt 8:16-17|Mr 16:18|3Jn 2"],
+["La soledad","solo abandonado","He 13:5|Sal 27:10|Mt 28:20|Dt 31:6|Is 49:15"],
+["La persecución","perseguido","Mt 5:10-12|2Ti 3:12|Jn 15:18-20|1P 4:12-14|Hch 5:41"],
+["La guerra espiritual","diablo enemigo","Ef 6:10-18|2Co 10:3-5|Stg 4:7|1P 5:8-9|1Jn 4:4"],
+["La victoria","vencer","1Co 15:57|Ro 8:37|1Jn 5:4|2Co 2:14|Ap 12:11"],
+["La crisis económica","necesidad escasez","Fil 4:19|Sal 37:25|Mt 6:31-33|1R 17:14-16|Hab 3:17-18"],
+["Esperar en Dios","espera","Is 40:31|Sal 27:14|Sal 40:1-3|Lm 3:25-26|Hab 2:3"]]},
+{g:"Familia",t:[
+["El matrimonio","esposos","Gn 2:24|Ef 5:22-33|He 13:4|Mt 19:4-6|1P 3:1-7|Ec 4:9-12"],
+["El esposo","marido","Ef 5:25-29|1P 3:7|Col 3:19|1Ti 5:8"],
+["La esposa","mujer virtuosa","Pr 31:10-31|Ef 5:22-24|1P 3:1-4|Tit 2:3-5"],
+["Los hijos","hijos obedientes","Sal 127:3-5|Ef 6:1-3|Pr 22:6|Col 3:20"],
+["Los padres","criar a los hijos","Dt 6:6-7|Ef 6:4|Pr 22:6|Pr 13:24|Col 3:21"],
+["La familia que sirve a Dios","hogar","Jos 24:15|Hch 16:31-34|Hch 10:2|Sal 128"],
+["El divorcio","separación","Mal 2:16|Mt 19:6-9|1Co 7:10-11|Mr 10:9"],
+["Honrar a los padres","respeto","Éx 20:12|Ef 6:2-3|Pr 23:22|1Ti 5:4"],
+["La juventud","jóvenes","Ec 12:1|1Ti 4:12|Sal 119:9|2Ti 2:22|1Jn 2:14"],
+["La vejez","ancianos","Sal 92:12-15|Is 46:4|Pr 16:31|Sal 71:9|Tit 2:2-3"]]},
+{g:"La iglesia",t:[
+["La iglesia","cuerpo de Cristo","Mt 16:18|Ef 1:22-23|1Co 12:12-27|Hch 2:42-47|1Ti 3:15"],
+["La unidad","unánimes","Sal 133|Jn 17:21|Ef 4:3-6|1Co 1:10|Fil 2:2|Hch 2:46"],
+["Congregarse","asistir al culto","He 10:24-25|Hch 2:42|Sal 122:1|Mt 18:20"],
+["El servicio","servir a Dios","Ro 12:1|Mr 10:45|Col 3:23-24|1P 4:10|Jn 12:26|Gá 5:13"],
+["El liderazgo","líder","1Ti 3:1-7|Tit 1:5-9|1P 5:1-4|Mt 20:25-28|Hch 20:28"],
+["El pastor","pastorear","Jer 3:15|1P 5:2-4|Jn 10:11|Hch 20:28|Ez 34:2-4"],
+["La obediencia a los líderes","autoridad","He 13:17|1Ts 5:12-13|1Ti 5:17"],
+["La evangelización","predicar ganar almas","Mt 28:19-20|Mr 16:15|Hch 1:8|Ro 10:14-15|Pr 11:30|2Ti 4:2"],
+["Las misiones","naciones","Mt 24:14|Is 6:8|Ro 10:14-15|Hch 13:2-3|Lc 10:2"],
+["La Santa Cena","cena del Señor","1Co 11:23-29|Lc 22:19-20|Mt 26:26-28"],
+["El lavatorio de pies","humildad","Jn 13:4-17|1Ti 5:10"],
+["La disciplina en la iglesia","corrección","Mt 18:15-17|Gá 6:1|1Co 5:11-13|He 12:5-11"],
+["La comunión de los hermanos","compañerismo","Hch 2:42-47|1Jn 1:7|He 10:24-25|Ro 12:10"],
+["Los falsos maestros","falsa doctrina","Mt 7:15|2P 2:1|1Jn 4:1|Gá 1:8-9|2Ti 4:3-4"]]},
+{g:"Dinero y mayordomía",t:[
+["El diezmo","diezmar","Mal 3:8-10|Gn 14:20|Lv 27:30|Pr 3:9-10|Mt 23:23"],
+["La ofrenda","dar ofrendar","2Co 9:6-8|Lc 6:38|Mr 12:41-44|Hch 20:35|Pr 11:24-25"],
+["La generosidad","dar al necesitado","Pr 19:17|2Co 9:7|Hch 20:35|1Ti 6:17-19|Lc 3:11"],
+["El amor al dinero","avaricia codicia","1Ti 6:10|He 13:5|Lc 12:15|Mt 6:24|Ec 5:10"],
+["Las deudas","deber prestar","Ro 13:8|Pr 22:7|Sal 37:21|Pr 22:26-27"],
+["El trabajo","trabajar","Col 3:23|2Ts 3:10-12|Pr 14:23|Ef 4:28|Ec 9:10"],
+["La prosperidad","bendición","Jos 1:8|Sal 1:1-3|3Jn 2|Dt 8:18|Pr 10:22"],
+["La mayordomía","administrar bienes","Lc 16:10-12|1Co 4:2|Mt 25:14-30|1P 4:10"]]},
+{g:"Las últimas cosas",t:[
+["La venida del Señor","segunda venida rapto","Jn 14:2-3|Hch 1:11|1Ts 4:16-17|1Co 15:51-52|Tit 2:13|Ap 22:12"],
+["Las señales del fin","fin del mundo","Mt 24:3-14|Lc 21:25-28|2Ti 3:1-5|2P 3:3-10"],
+["Estar preparados","velar","Mt 24:42-44|Mt 25:1-13|Lc 21:36|1Ts 5:4-6|Ap 3:3"],
+["El cielo","nueva Jerusalén","Jn 14:2-3|Ap 21:1-4|2Co 5:1|Fil 3:20-21|1Co 2:9"],
+["El infierno","condenación","Mt 25:41-46|Ap 20:14-15|Mr 9:43-48|Lc 16:23-26|2Ts 1:8-9"],
+["El juicio final","juicio de Dios","Ap 20:11-15|2Co 5:10|He 9:27|Ro 14:10-12|Ec 12:14"],
+["La resurrección de los muertos","resucitar","Jn 5:28-29|1Co 15:42-44|1Ts 4:16|Dn 12:2|Jn 11:25"],
+["Las recompensas","galardón coronas","1Co 3:12-14|2Ti 4:8|Ap 22:12|Stg 1:12|1P 5:4"]]},
+{g:"Ocasiones especiales",t:[
+["Para un bautismo","bautizar","Hch 2:38|Ro 6:3-4|Gá 3:27|Hch 8:36-38|Col 2:12"],
+["Para una boda","matrimonio ceremonia","Gn 2:18|Gn 2:24|Ec 4:9-12|1Co 13:4-8|Rt 1:16-17|Jn 2:1-11"],
+["Para un funeral","sepelio consuelo","Jn 11:25-26|1Ts 4:13-18|Sal 23|2Co 5:1|Ap 21:4|Sal 90:12"],
+["Para presentar un niño","presentación de niños","1S 1:27-28|Mr 10:13-16|Sal 127:3|Lc 2:22|Nm 6:24-26"],
+["Para un cumpleaños","años de vida","Sal 90:12|Sal 103:1-5|Lm 3:22-23|Sal 118:24|Pr 3:1-2"],
+["Para un aniversario de la iglesia","acción de gracias","1S 7:12|Sal 126:3|Fil 1:3-6|Sal 103:1-2"],
+["Para quince años","joven señorita","Ec 12:1|Pr 31:30|1Ti 4:12|Sal 119:9|Jer 29:11"],
+["Para graduaciones","estudios logros","Pr 3:5-6|Col 3:23|Fil 4:13|Pr 16:3|Jer 29:11"],
+["Para inaugurar un templo","dedicación","1R 8:27-30|2Cr 7:14-16|Sal 127:1|Hag 2:9|Sal 122:1"],
+["Año nuevo","nuevo comienzo","Is 43:18-19|Fil 3:13-14|Lm 3:22-23|2Co 5:17|Sal 65:11"],
+["Día de la madre","madres","Pr 31:28-31|Pr 31:10|2Ti 1:5|1S 1:27-28|Is 66:13"],
+["Día del padre","padres","Ef 6:4|Pr 20:7|Sal 103:13|Jos 24:15|Gn 18:19"]]}
+];
 
 /* ============ Estudio 28: cinco herramientas sin internet ni IA ============
    1. Referencias cruzadas: al tocar «Referencias cruzadas» en la Biblia se abre la lista sin IA
@@ -5921,6 +6136,7 @@ function segs(s,bDef){const out=[];let b=bDef;
   String(s||"").split(";").map(x=>x.trim()).filter(Boolean).forEach(p=>{
     const m=p.match(/^(.*?[^\d\s:–-])\s*(\d.*)$/);let r=p;if(m&&isNaN(+m[1])){const bi=bookIndex(m[1]);if(bi!=null)b=bi;r=m[2]}
     const q=r.replace(/\s/g,"").match(/^(\d+)(?::(\d+))?(?:[-–](\d+)(?::(\d+))?)?$/);if(b==null||!q)return;
+    if(!q[2]&&BIBLE&&BIBLE[b]&&BIBLE[b].chs.length===1){const a=+q[1],z=q[3]&&!q[4]?+q[3]:a;out.push({b,c1:1,v1:a,c2:1,v2:z});return} /* libros de un capítulo: «Judas 24», «3 Juan 2» */
     const c1=+q[1],v1=q[2]?+q[2]:1;let c2=c1,v2=q[2]?v1:999;
     if(q[3]){if(q[4]){c2=+q[3];v2=+q[4]}else if(q[2])v2=+q[3];else{c2=+q[3];v2=999}}
     out.push({b,c1,v1,c2,v2})});return out}
@@ -5998,10 +6214,12 @@ function vArmonia(v,opts){const i=opts&&opts.i!=null?+opts.i:null;
   v.innerHTML=`<div class="e28"><button class="btn ghost small e28-back" data-lst>${icon("atras","")}Todos los sucesos</button><p class="eyebrow">${esc(D.ARM[ARMX[i].g].s)}</p><h1>${esc(e[0])}</h1>
     <div class="e28-tabs" role="tablist">${cols.map((c,k)=>`<button class="btn small" data-tab="${k}" aria-pressed="${k===0}">${esc(c.n)}</button>`).join("")}</div>
     <div class="e28-cols" style="--n:${cols.length}">${cols.map((c,k)=>`<section class="e28-col${k===0?" on":""}" data-col="${k}"><h3>${esc(c.n)}<small>${esc(etqs(c.s,c.b).replace(c.n+' ','').replace(new RegExp('; '+c.n+' ','g'),'; '))}</small></h3>${html(segs(c.s,c.b))}<p style="margin:8px 0 0"><button class="btn small ghost" data-op="${k}">Abrir en la Biblia</button></p></section>`).join("")}</div>
-    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap">${i>0?`<button class="btn" data-ai="${i-1}">${icon("atras","")}Anterior</button>`:""}${i<ARMX.length-1?`<button class="btn" data-ai="${i+1}">Siguiente${icon("adelante","")}</button>`:""}</div>
+    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><button class="btn" data-pdfa>PDF</button>${i>0?`<button class="btn" data-ai="${i-1}">${icon("atras","")}Anterior</button>`:""}${i<ARMX.length-1?`<button class="btn" data-ai="${i+1}">Siguiente${icon("adelante","")}</button>`:""}</div>
     <p class="muted" style="font-size:13px;margin-top:12px">Texto: ${esc((window.BVER||{}).abbr||"")}.</p></div>`;
   v.onclick=ev=>{if(ev.target.closest("[data-lst]")){go("armonia");return}const n=ev.target.closest("[data-ai]");if(n){go("armonia",{i:+n.dataset.ai});return}
     const t=ev.target.closest("[data-tab]");if(t){const k=t.dataset.tab;v.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tab===k)));v.querySelectorAll("[data-col]").forEach(x=>x.classList.toggle("on",x.dataset.col===k));return}
+    if(ev.target.closest("[data-pdfa]")){const md=["# "+e[0],"*Armonía de los Evangelios · "+D.ARM[ARMX[i].g].s+"*",""];
+      cols.forEach(c=>{md.push("## "+c.n,"");segs(c.s,c.b).forEach(g=>md.push(`> ${etq(g)} — `+versos(g).map(y=>y.t).join(" "),""))});if(typeof sharePDF==="function")sharePDF(md.join("\n"),e[0]+" (armonía)");return}
     const o=ev.target.closest("[data-op]");if(o){const c=cols[+o.dataset.op];abrir(segs(c.s,c.b)[0])}}}
 function lista(q){const n=norm(String(q||"").trim());let h="";
   (D.ARM||[]).forEach((g,gi)=>{const it=ARMX.map((x,i)=>({x,i})).filter(({x})=>x.g===gi&&(!n||norm(x.e[0]).includes(n)));if(!it.length)return;
@@ -6019,16 +6237,17 @@ function vDoctrina(v,opts){const T=(D.DOC||{}).temas||[],P=(D.DOC||{}).preguntas
   v.innerHTML=`<div class="e28 e28-doc"><button class="btn ghost small e28-back" data-lst>${icon("atras","")}Doctrina apostólica</button><p class="eyebrow">${esc(t.r)}</p><h1>${esc(t.t)}</h1>
     ${t.p.map(p=>`<p class="e28-p">${esc(p)}</p>`).join("")}
     <h2 class="e28-sec">Textos de la Biblia</h2><div class="e28-x">${t.x.map(s=>`<div><p class="e28-ref"><button data-ab="${esc(s)}">${esc(etqs(s))}</button></p>${html(segs(s))}</div>`).join("")}</div>
-    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><button class="btn" data-cp>Copiar los textos</button>${i>0?`<button class="btn" data-t="${T[i-1].id}">${icon("atras","")}${esc(T[i-1].t)}</button>`:""}${i<T.length-1?`<button class="btn" data-t="${T[i+1].id}">${esc(T[i+1].t)}${icon("adelante","")}</button>`:""}</div>
+    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><button class="btn" data-cp>Copiar los textos</button><button class="btn" data-pdf>PDF</button>${i>0?`<button class="btn" data-t="${T[i-1].id}">${icon("atras","")}${esc(T[i-1].t)}</button>`:""}${i<T.length-1?`<button class="btn" data-t="${T[i+1].id}">${esc(T[i+1].t)}${icon("adelante","")}</button>`:""}</div>
     <p class="muted" style="font-size:13px;margin-top:12px">Texto: ${esc((window.BVER||{}).abbr||"")}.</p></div>`;
   v.onclick=e=>{if(e.target.closest("[data-lst]")){go("doctrina");return}const k=e.target.closest("[data-t]");if(k){go("doctrina",{t:k.dataset.t});return}
     const a=e.target.closest("[data-ab]");if(a){abrir(segs(a.dataset.ab)[0]);return}
+    if(e.target.closest("[data-pdf]")){pdfDe(t.t,t.r,t.p,t.x,[]);return}
     if(e.target.closest("[data-cp]")){const txt=t.t+"\n\n"+t.x.map(s=>etqs(s)+"\n"+segs(s).map(g=>versos(g).map(y=>y.v+" "+y.t).join("\n")).join("\n")).join("\n\n");try{copyText(txt)}catch(_){}}}}
 
 /* ================= 4. Profecías cumplidas ================= */
 function vProfecias(v){const L=D.PROF||[];
   v.innerHTML=`<div class="e28"><p class="eyebrow">Estudio · sin internet</p><h1>Profecías cumplidas en Cristo</h1><p class="lede">Lo que anunciaron los profetas y cómo se cumplió en Jesús: el Antiguo Testamento a un lado y el Nuevo al otro.</p>
-    <input type="search" id="e28q" placeholder="Buscar: Belén, virgen, cruz, Espíritu…" aria-label="Buscar una profecía" style="width:100%;margin:6px 0 14px">
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:4px 0 8px"><button class="btn small" data-pdfp>PDF de las profecías</button></div><input type="search" id="e28q" placeholder="Buscar: Belén, virgen, cruz, Espíritu…" aria-label="Buscar una profecía" style="width:100%;margin:6px 0 14px">
     <div id="e28l"></div><p class="muted" style="font-size:13px">Texto: ${esc((window.BVER||{}).abbr||"")}.</p></div>`;
   const pinta=q=>{const n=norm(String(q||"").trim());const it=L.map((p,i)=>({p,i})).filter(({p})=>!n||norm(p[0]+" "+p[1]+" "+p[2]+" "+p[3]).includes(n));
     v.querySelector("#e28l").innerHTML=it.map(({p,i})=>`<article class="e28-card"><h3>${i+1}. ${esc(p[0])}</h3><div class="e28-pr">
@@ -6036,7 +6255,9 @@ function vProfecias(v){const L=D.PROF||[];
       <div class="nt"><p class="e28-ref"><button data-ab="${esc(p[2])}">${esc(etqs(p[2]))}</button><span class="label" style="margin:0">Cumplimiento</span></p>${html(segs(p[2]),6)}</div></div>
       ${p[3]?`<p class="e28-nota">${esc(p[3])}</p>`:""}</article>`).join("")||`<p class="muted">No encontré esa profecía.</p>`};
   pinta("");const q=v.querySelector("#e28q");q.oninput=()=>pinta(q.value);
-  v.onclick=e=>{const a=e.target.closest("[data-ab]");if(a)abrir(segs(a.dataset.ab)[0])}}
+  v.onclick=e=>{if(e.target.closest("[data-pdfp]")){const md=["# Profecías cumplidas en Cristo","*Lo que anunciaron los profetas y su cumplimiento en Jesús*",""];
+      L.forEach((p,k)=>{md.push(`## ${k+1}. ${p[0]}`,"",mdCita(p[1]),"",mdCita(p[2]),"");if(p[3])md.push(p[3],"")});if(typeof sharePDF==="function")sharePDF(md.join("\n"),"Profecías cumplidas en Cristo");return}
+    const a=e.target.closest("[data-ab]");if(a)abrir(segs(a.dataset.ab)[0])}}
 
 /* ================= 5. Pesos, medidas, monedas, horas y fiestas ================= */
 const MED=D.MED||{grupos:[],fiestas:[],claves:[]};
@@ -6065,27 +6286,78 @@ function botonX(){const bar=document.getElementById("actionbar");if(!bar||bar.hi
 (function ganchoMed(){if(typeof updateActionbar!=="function"){setTimeout(ganchoMed,80);return}if(updateActionbar._e28)return;const u0=updateActionbar;
   updateActionbar=function(){const r=u0.apply(this,arguments);try{medPanel()}catch(_){}try{botonX()}catch(_){}return r};updateActionbar._e28=1})();
 
+
+/* ================= 6. Biblia por temas (sin IA) ================= */
+function temaLista(){const G=window.TEMAS28||[];const o=[];G.forEach((g,gi)=>g.t.forEach((t,ti)=>o.push({gi,ti,g:g.g,n:t[0],k:t[1],r:t[2]})));return o}
+function vTemas(v,opts){const L=temaLista();const sel=opts&&opts.t!=null?L.find(x=>x.gi+"."+x.ti===String(opts.t)):null;
+  if(!sel){v.innerHTML=`<div class="e28"><p class="eyebrow">Estudio · sin internet</p><h1>Biblia por temas</h1><p class="lede">${L.length} temas con sus versículos clave, para preparar un mensaje sobre un tema. Toque un tema para ver los textos.</p>
+      <input type="search" id="e28q" placeholder="Buscar un tema: fe, ayuno, diezmo, matrimonio, temor…" aria-label="Buscar un tema" style="width:100%;margin:6px 0 4px">
+      <div id="e28l"></div></div>`;
+    const pinta=q=>{const n=norm(String(q||"").trim());let h="";(window.TEMAS28||[]).forEach((g,gi)=>{const it=L.filter(x=>x.gi===gi&&(!n||norm(x.n+" "+x.k).includes(n)));if(!it.length)return;
+      h+=`<p class="label e28-sec">${esc(g.g)}</p><div class="e28-list">${it.map(x=>`<button class="e28-row" data-tm="${x.gi}.${x.ti}"><b>${esc(x.n)}</b><small>${x.r.split("|").length} textos · ${esc(x.r.split("|").slice(0,3).map(r=>etqs(r)).join(", "))}…</small></button>`).join("")}</div>`});
+      v.querySelector("#e28l").innerHTML=h||`<p class="muted">No encontré ese tema. Pruebe con otra palabra, o búsquelo en la concordancia.</p>`};
+    pinta("");const q=v.querySelector("#e28q");q.oninput=()=>pinta(q.value);
+    v.onclick=e=>{const r=e.target.closest("[data-tm]");if(r)go("bibtemas",{t:r.dataset.tm})};return}
+  const R=sel.r.split("|");const i=L.indexOf(sel);
+  v.innerHTML=`<div class="e28 e28-doc"><button class="btn ghost small e28-back" data-lst>${icon("atras","")}Todos los temas</button><p class="eyebrow">${esc(sel.g)}</p><h1>${esc(sel.n)}</h1>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 4px"><button class="btn small" data-cp>Copiar los textos</button><button class="btn small" data-pdf>PDF</button><button class="btn small ghost" data-cc>Buscar «${esc(sel.n.split(" ").slice(-1)[0])}» en la concordancia</button></div>
+    <div class="e28-x">${R.map(s=>`<div><p class="e28-ref"><button data-ab="${esc(s)}">${esc(etqs(s))}</button></p>${html(segs(s),8)}</div>`).join("")}</div>
+    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap">${i>0?`<button class="btn" data-tm="${L[i-1].gi}.${L[i-1].ti}">${icon("atras","")}${esc(L[i-1].n)}</button>`:""}${i<L.length-1?`<button class="btn" data-tm="${L[i+1].gi}.${L[i+1].ti}">${esc(L[i+1].n)}${icon("adelante","")}</button>`:""}</div>
+    <p class="muted" style="font-size:13px;margin-top:12px">Texto: ${esc((window.BVER||{}).abbr||"")}.</p></div>`;
+  v.onclick=e=>{if(e.target.closest("[data-lst]")){go("bibtemas");return}const k=e.target.closest("[data-tm]");if(k){go("bibtemas",{t:k.dataset.tm});return}
+    const a=e.target.closest("[data-ab]");if(a){abrir(segs(a.dataset.ab)[0]);return}
+    if(e.target.closest("[data-cp]")){try{copyText(sel.n+"\n\n"+textoCitas(R))}catch(_){}return}
+    if(e.target.closest("[data-pdf]")){pdfDe(sel.n,sel.g,[],R,[]);return}
+    if(e.target.closest("[data-cc]")){go("concordancia",{q:sel.n.split(" ").slice(-1)[0]})}}}
+
+/* ================= 7. Curso para nuevos creyentes ================= */
+function vCurso(v,opts){const C=D.CURSO||[];const i=opts&&opts.l!=null?+opts.l:null;
+  if(i==null||!C[i]){v.innerHTML=`<div class="e28"><p class="eyebrow">Discipulado · sin internet</p><h1>Curso para nuevos creyentes</h1><p class="lede">${C.length} lecciones cortas y en orden para acompañar a los recién convertidos y bautizados: lo que creemos y cómo se vive. Cada lección trae sus textos y unas preguntas para repasar, y se puede sacar en PDF.</p>
+      <div class="e28-list" style="margin-top:10px">${C.map((l,k)=>`<button class="e28-row" data-l="${k}"><b>Lección ${k+1}. ${esc(l.t)}</b><small>${esc(l.s)}</small></button>`).join("")}</div>
+      <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn" data-pdft>PDF del curso completo</button></div></div>`;
+    v.onclick=e=>{const r=e.target.closest("[data-l]");if(r){go("curso",{l:+r.dataset.l});return}if(e.target.closest("[data-pdft]"))pdfCurso()};return}
+  const l=C[i];
+  v.innerHTML=`<div class="e28 e28-doc"><button class="btn ghost small e28-back" data-lst>${icon("atras","")}Todas las lecciones</button><p class="eyebrow">Lección ${i+1} de ${C.length}</p><h1>${esc(l.t)}</h1><p class="lede" style="margin-top:-4px">${esc(l.s)}</p>
+    ${l.p.map(p=>`<p class="e28-p">${esc(p)}</p>`).join("")}
+    <h2 class="e28-sec">Textos de la Biblia</h2><div class="e28-x">${l.x.map(s=>`<div><p class="e28-ref"><button data-ab="${esc(s)}">${esc(etqs(s))}</button></p>${html(segs(s))}</div>`).join("")}</div>
+    <h2 class="e28-sec">Para repasar</h2><ol style="font-size:16px;line-height:1.6;padding-left:22px">${l.q.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>
+    <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><button class="btn" data-pdf>PDF de esta lección</button>${i>0?`<button class="btn" data-l="${i-1}">${icon("atras","")}Lección ${i}</button>`:""}${i<C.length-1?`<button class="btn" data-l="${i+1}">Lección ${i+2}${icon("adelante","")}</button>`:""}</div>
+    <p class="muted" style="font-size:13px;margin-top:12px">Texto: ${esc((window.BVER||{}).abbr||"")}.</p></div>`;
+  v.onclick=e=>{if(e.target.closest("[data-lst]")){go("curso");return}const k=e.target.closest("[data-l]");if(k){go("curso",{l:+k.dataset.l});return}
+    const a=e.target.closest("[data-ab]");if(a){abrir(segs(a.dataset.ab)[0]);return}
+    if(e.target.closest("[data-pdf]"))pdfDe("Lección "+(i+1)+". "+l.t,l.s,l.p,l.x,l.q)}}
+
+/* ================= PDF con el formato de las enseñanzas (borde, marca de agua, firma y fecha) ================= */
+function textoCitas(R){return R.map(s=>etqs(s)+"\n"+segs(s).map(g=>versos(g).map(y=>y.v+" "+y.t).join("\n")).join("\n")).join("\n\n")}
+function mdCita(s){const t=segs(s).map(g=>versos(g).map(y=>y.t).join(" ")).join(" ");return `> ${etqs(s)} — ${t}`}
+function mdDe(titulo,sub,ps,R,qs){const L=[`# ${titulo}`];if(sub)L.push(`*${sub}*`,"");(ps||[]).forEach(p=>L.push(p,""));
+  if(R&&R.length){L.push("## Textos de la Biblia","");R.forEach(s=>{L.push(mdCita(s),"")})}
+  if(qs&&qs.length){L.push("## Para repasar","");qs.forEach((q,k)=>L.push(`${k+1}. ${q}`));L.push("")}return L.join("\n")}
+function pdfDe(titulo,sub,ps,R,qs){if(typeof sharePDF!=="function"){try{copyText(mdDe(titulo,sub,ps,R,qs))}catch(_){}return}sharePDF(mdDe(titulo,sub,ps,R,qs),titulo)}
+function pdfCurso(){const C=D.CURSO||[];if(typeof pdfMake!=="function"||typeof pdfName!=="function"){pdfDe("Curso para nuevos creyentes","",[],[],[]);return}
+  pdfMake(C.map((l,k)=>({md:mdDe("Lección "+(k+1)+". "+l.t,l.s,l.p,l.x,l.q),t:l.t})),pdfName("Curso para nuevos creyentes"),"Curso para nuevos creyentes")}
 /* ================= registro de las vistas y tarjetas en Estudio ================= */
-const VISTAS={armonia:[vArmonia,"Armonía de los Evangelios"],doctrina:[vDoctrina,"Doctrina apostólica"],profecias:[vProfecias,"Profecías cumplidas"],medidas:[vMedidas,"Pesos, medidas y fiestas"]};
+const VISTAS={armonia:[vArmonia,"Armonía de los Evangelios"],doctrina:[vDoctrina,"Doctrina apostólica"],profecias:[vProfecias,"Profecías cumplidas"],medidas:[vMedidas,"Pesos, medidas y fiestas"],bibtemas:[vTemas,"Biblia por temas"],curso:[vCurso,"Curso para nuevos creyentes"]};
 (function setup(){if(typeof _go!=="function"||typeof renderNav!=="function"||typeof ICO==="undefined"){setTimeout(setup,60);return}if(_go._e28)return;
   ICO.armonia='<path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15 4.5h4v15h-4z"/>';
   ICO.doctrina='<path d="M12 3.5 4.5 7v5c0 4.2 3.2 7.6 7.5 8.5 4.3-.9 7.5-4.3 7.5-8.5V7z"/><path d="M12 8v8M8.5 11.5h7"/>';
   ICO.profecias='<path d="M4 6.5h6.5M4 12h6.5M4 17.5h6.5M14 9l3-3 3 3M17 6v12"/>';
+  ICO.bibtemas='<path d="M4 5.5h16M4 10h10M4 14.5h16M4 19h8"/><circle cx="18" cy="10" r="2"/>';ICO.curso='<path d="M3 8.5 12 4l9 4.5-9 4.5z"/><path d="M7 10.6V15c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.4M21 8.5V14"/>';
   ICO.medidas='<path d="M3.5 15.5 15.5 3.5l5 5-12 12z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/>';
   const g0=_go;_go=function(id,opts){const V=VISTAS[id];if(!V)return g0.apply(this,arguments);
     CURRENT=id;try{history.replaceState(history.state,"","#"+id)}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
     if(!BIBLE){v.innerHTML=`<div class="thinking"><span class="dot"></span>Cargando la Biblia…</div>`;let k=0;const t=()=>{if(BIBLE){if(CURRENT===id)V[0](v,opts||{});return}if(++k<100)setTimeout(t,100)};setTimeout(t,100);return}
-    return V[0](v,opts||{})};_go._e28=1;
+    const r=V[0](v,opts||{});if(typeof sharePDF!=="function")v.querySelectorAll("[data-pdf],[data-pdfp],[data-pdfa],[data-pdft]").forEach(x=>x.remove());return r};_go._e28=1;
   /* en el menú lateral (iPad), en «Estudiar el pasaje»; en Kerigma es la única entrada porque no tiene pantalla de Estudio */
   if(typeof NAV!=="undefined"&&!NAV.some(g=>g.items.some(i=>i[0]==="armonia"))){const g=NAV.find(g=>g.items.some(i=>i[0]==="guia"))||NAV.find(g=>g.items.some(i=>i[0]==="diccionario"));
-    const nv=[["armonia","Armonía de los Evangelios"],["profecias","Profecías cumplidas"],["doctrina","Doctrina apostólica"],["medidas","Pesos, medidas y fiestas"]];
+    const nv=[["bibtemas","Biblia por temas"],["armonia","Armonía de los Evangelios"],["profecias","Profecías cumplidas"],["doctrina","Doctrina apostólica"],["curso","Curso para nuevos creyentes"],["medidas","Pesos, medidas y fiestas"]];
     if(g){let k=-1;g.items.forEach((x,n)=>{if(x[0]==="diccionario"||x[0]==="comentario"||x[0]==="cronologia")k=n});g.items.splice(k>=0?k+1:g.items.length,0,...nv)}else NAV.push({grupo:"Estudiar",items:nv})}
   if(typeof tabOf==="function"&&!tabOf._e28){const t0=tabOf;tabOf=function(id){return VISTAS[id]?"estudio":t0.apply(this,arguments)};tabOf._e28=1}
   if(typeof viewEstudio==="function"&&!viewEstudio._e28){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="armonia"]')){
       const ref=v.querySelector('.tool-card[data-go="concordancia"]');const grid=ref?ref.parentElement:null;
-      const h=[["armonia","Armonía de los Evangelios","Cada suceso de la vida de Jesús en Mateo, Marcos, Lucas y Juan, lado a lado."],["profecias","Profecías cumplidas","Lo que anunciaron los profetas y su cumplimiento en Cristo."],["doctrina","Doctrina apostólica","Lo que creemos, con sus textos, y respuestas a las preguntas más comunes."],["medidas","Pesos, medidas y fiestas","Talentos, codos, denarios, las horas del día y las fiestas de Israel."]]
+      const h=[["bibtemas","Biblia por temas","Temas con sus versículos clave, sin IA: fe, oración, familia, diezmo, pruebas…"],["curso","Curso para nuevos creyentes","Lecciones en orden para discipular a los recién bautizados, con PDF."],["armonia","Armonía de los Evangelios","Cada suceso de la vida de Jesús en Mateo, Marcos, Lucas y Juan, lado a lado."],["profecias","Profecías cumplidas","Lo que anunciaron los profetas y su cumplimiento en Cristo."],["doctrina","Doctrina apostólica","Lo que creemos, con sus textos, y respuestas a las preguntas más comunes."],["medidas","Pesos, medidas y fiestas","Talentos, codos, denarios, las horas del día y las fiestas de Israel."]]
         .map(([id,n,d])=>`<button class="tool-card" data-go="${id}">${icon(id,"ico")}<b>${n}</b><span>${d}</span></button>`).join("");
-      if(grid)grid.insertAdjacentHTML("beforeend",h);else v.insertAdjacentHTML("beforeend",`<div class="grid2" style="margin-top:12px">${h}</div>`)}}catch(_){}return r};viewEstudio._e28=1}
+      if(grid)grid.insertAdjacentHTML("beforeend",h);else v.insertAdjacentHTML("beforeend",`<div class="grid2" style="margin-top:12px">${h}</div>`);const cm=v.querySelector('.tool-card[data-go="comentario"]');if(cm){const b=cm.querySelector("b"),sp=cm.querySelector("span");if(b)b.textContent="Comentario clásico";if(sp)sp.textContent="Matthew Henry, versículo por versículo, sin internet."}}}catch(_){}return r};viewEstudio._e28=1}
 })();
 window.E28X={segs,versos,etq,hojaX,xDe,cargaX,medidasDe,hojaCita};
 })();
@@ -7439,6 +7711,8 @@ function enGuia(v,r){if(!listo()){if(tiene(r.b))cargar().then(()=>enGuia(v,r),()
 (function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
   if(_go._cm||!libros().length)return;
   ICO.comentario='<path class="f" d="M4 5.5C6.5 4.3 9.3 4.3 12 6c2.7-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.3-1.2-8 .5-2.7-1.7-5.5-1.7-8-.5z"/><path d="M4 5.5C6.5 4.3 9.3 4.3 12 6c2.7-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.3-1.2-8 .5-2.7-1.7-5.5-1.7-8-.5zM12 6v13.5"/>';
+  /* en el Taller, «comentario» estaba en «Con internet» como «Comentario bíblico», pero abre el Comentario clásico (sin IA): se pasa a «Estudiar el pasaje» con su nombre real */
+  NAV.forEach(g=>{if(/internet/i.test(g.grupo||"")){const k=g.items.findIndex(i=>i[0]==="comentario");if(k>=0)g.items.splice(k,1)}});
   if(!NAV.some(g=>g.items.some(i=>i[0]==="comentario"))){const g=NAV.find(g=>g.items.some(i=>i[0]==="diccionario"||i[0]==="familias"));
     if(g){const k=g.items.findIndex(i=>i[0]==="diccionario");g.items.splice(k>=0?k+1:g.items.length,0,["comentario","Comentario clásico"])}else NAV.push({grupo:"Estudiar",items:[["comentario","Comentario clásico"]]})}
   const g0=_go;_go=function(id,opts){if(id!=="comentario")return g0.apply(this,arguments);

@@ -644,7 +644,7 @@ function renderLib(){
 function renderStudio(){
   const d=curDeck();if(!d){S.view='lib';return renderLib()}
   if(S.sel>=d.slides.length)S.sel=d.slides.length-1;
-  app().innerHTML='<div id="top"><button class="btn icon" data-act="lib" aria-label="Biblioteca">'+ic('home')+'</button><input class="ttl" id="dtitle" type="text" value="'+esc(d.title)+'" aria-label="Título del taller"><button class="btn" data-act="gallery">'+ic('palette')+'<span class="t">Diseños</span></button><button class="btn" data-act="speaker">'+ic('mic')+'<span class="t">Orador</span></button><button class="btn gold" data-act="present">'+ic('play')+'<span class="t">Proyectar</span></button><button class="btn icon" data-act="menu" aria-label="Más opciones">'+ic('more')+'</button></div>'+
+  app().innerHTML='<div id="top"><button class="btn icon" data-act="lib" aria-label="Biblioteca">'+ic('home')+'</button><input class="ttl" id="dtitle" type="text" value="'+esc(d.title)+'" aria-label="Título del taller"><button class="btn" data-act="xsopen">'+ic('file')+'<span class="t">Examen</span></button><button class="btn" data-act="gallery">'+ic('palette')+'<span class="t">Diseños</span></button><button class="btn" data-act="speaker">'+ic('mic')+'<span class="t">Orador</span></button><button class="btn gold" data-act="present">'+ic('play')+'<span class="t">Proyectar</span></button><button class="btn icon" data-act="menu" aria-label="Más opciones">'+ic('more')+'</button></div>'+
    '<div id="studio" data-tab="'+S.tab+'"><div id="rail"></div><div id="stage"></div><div class="tabs"><button data-act="tab" data-t="slides" class="'+(S.tab==='slides'?'on':'')+'">Diapositivas</button><button data-act="tab" data-t="edit" class="'+(S.tab==='edit'?'on':'')+'">Contenido</button></div><div id="insp"></div></div>';
   refreshRail();refreshStage();refreshInsp()}
 function refreshAll(){refreshRail();refreshStage();refreshInsp()}
@@ -2100,6 +2100,240 @@ galleryHTML=function(scope){let h=gal0(scope);
   return h};
 window.ACT2.v28g=e=>{GSEL=e.dataset.g||'';const box=$('#sheetbox');const y=box?box.scrollTop:0;openSheet(galleryHTML(e.dataset.s||'deck'));const b=$('#sheetbox');if(b)b.scrollTop=y};
 })();
+
+/* ================= Diapositivas · Taller y examen para la congregación (diciembre 2026) =================
+   Desde la presentación abierta se prepara una hoja de TALLER (trabajo en grupo) o un EXAMEN (con hoja de
+   respuestas para el maestro), se ve en pantalla y se descarga en PDF con el diseño de la presentación.
+   - Las presentaciones listas para usar (liderazgo y servicio a Dios) traen un taller y un examen preparados.
+   - Cualquier otra presentación: se arman solos con lo que tienen las diapositivas (versículos, secciones,
+     puntos, personajes, palabras originales, frases y preguntas). «Otra versión» cambia el orden y las preguntas.
+   Funciona sin internet y sin IA. */
+
+/* ---------- material preparado para las presentaciones listas ---------- */
+const EXP={
+liderazgo:{
+ examen:[
+  {t:'vf',q:'Según el taller, el líder cristiano solo nace; no se forma.',a:false,e:'Hay rasgos que se traen, pero Dios llama, trata y prepara a sus líderes.'},
+  {t:'om',q:'¿Qué le dijo Dios a Samuel cuando miraba a Eliab?',o:['Que mirara su experiencia','Que Jehová mira el corazón','Que escogiera al más fuerte','Que esperara otro año'],a:1,e:'1 Samuel 16:7.'},
+  {t:'comp',q:'«Un líder es aquel que conoce el camino, ____ en el camino y muestra el camino.»',a:'anda'},
+  {t:'om',q:'¿Para qué constituyó Dios los ministerios según Efesios 4:12?',o:['Para dar títulos a los hermanos','Para perfeccionar a los santos para la obra del ministerio','Para que unos manden sobre otros','Para organizar las actividades'],a:1},
+  {t:'rel',q:'Relacione cada condición del líder con su cita.',p:[['Obediencia','Hechos 9:6'],['Humildad','Mateo 20:26'],['Lealtad','1 Samuel 24:10'],['Valentía','Josué 1:6'],['Fidelidad','Daniel 3:17-18']]},
+  {t:'om',q:'¿Qué pidió Gedeón cuando Dios lo llamó?',o:['Un ejército grande','Una señal','Dinero para la guerra','Que llamara a otro'],a:1,e:'Jueces 6:17. Dios confirmó su llamado.'},
+  {t:'vf',q:'Pedir confirmación del llamado, con un corazón sincero, no es falta de fe.',a:true},
+  {t:'comp',q:'«Pero todas estas cosas las hace uno y el mismo ____, repartiendo a cada uno en particular como él quiere.» (1 Corintios 12:11)',a:'Espíritu'},
+  {t:'om',q:'¿Por consejo de quién aprendió Moisés a delegar?',o:['Aarón','Josué','Jetro','Caleb'],a:2,e:'Éxodo 18:17-23.'},
+  {t:'vf',q:'Los líderes son necesarios, pero no imprescindibles. Solo Dios lo es.',a:true},
+  {t:'comp',q:'«Ninguno tenga en poco tu juventud, sino sé ____ de los creyentes en palabra, conducta, amor, espíritu, fe y pureza.» (1 Timoteo 4:12)',a:'ejemplo'},
+  {t:'ab',q:'Escriba tres cosas que Dios hace con sus líderes, según el taller.',l:3},
+  {t:'ab',q:'¿Qué significa para usted que el liderazgo verdadero se nota en el servicio?',l:3}],
+ taller:[
+  {t:'lec',q:'Lean en grupo estos pasajes y escriban en una frase lo que enseña cada uno sobre el líder.',r:['1 Samuel 16:7','Efesios 4:11-12','1 Corintios 12:11','Gálatas 1:10','1 Timoteo 4:12']},
+  {t:'grp',h:'El llamado de Dios',q:['¿De qué maneras llama Dios a sus siervos? Escriban al menos tres con su cita.','¿Cómo los llamó Dios a ustedes al servicio?']},
+  {t:'caso',h:'Estudio de caso: Gedeón',x:'Lean Jueces 6:11-24. Gedeón estaba escondido sacudiendo el trigo y se veía como el menor de su casa. Aun así, Dios lo llamó «varón esforzado y valiente».',q:['¿Qué excusas puso Gedeón?','¿Cómo le confirmó Dios su llamado?','¿Qué excusas ponemos hoy para no servir?']},
+  {t:'grp',h:'Las condiciones del líder',q:['Escojan dos condiciones (obediencia, humildad, santidad, lealtad, fidelidad, valentía u honestidad) y busquen un ejemplo bíblico de cada una.','¿Cuál de estas condiciones le cuesta más a un líder hoy? ¿Por qué?']},
+  {t:'comp',h:'Completar',q:['«Jehová no mira lo que mira el hombre; pues el hombre mira lo que está delante de sus ojos, pero Jehová mira el ____.»','«Pues, ¿busco ahora el favor de los hombres, o el de ____?»'],a:['corazón','Dios']},
+  {t:'compro',q:'¿En qué área de la iglesia siente que Dios le está llamando a servir? Escriba un paso concreto que va a dar.'}]},
+lidersiervo:{
+ examen:[
+  {t:'om',q:'Según Efesios 4:13, ¿cuál es la medida de la madurez del creyente?',o:['El hermano más antiguo','Los años de bautizado','La estatura de la plenitud de Cristo','El cargo que ocupa'],a:2},
+  {t:'om',q:'¿Qué significa la palabra griega «téleios», traducida «perfecto» en Mateo 5:48?',o:['Sin ningún defecto','Maduro, completo','Muy famoso','Rico y próspero'],a:1},
+  {t:'vf',q:'El creyente maduro mira lo que le pasa desde la perspectiva de Dios.',a:true},
+  {t:'vf',q:'El inmaduro ve en cada incrédulo un futuro discípulo.',a:false,e:'Eso lo hace el maduro. El inmaduro ve en cada incrédulo un problema.'},
+  {t:'comp',q:'«Cuando yo era niño, hablaba como niño, pensaba como niño, juzgaba como niño; mas cuando ya fui hombre, dejé lo que era de ____.» (1 Corintios 13:11)',a:'niño'},
+  {t:'om',q:'Según Hebreos 5:14, ¿cómo se ejercitan los sentidos para discernir el bien y el mal?',o:['Por el uso','Por los años','Por los estudios','Por los cargos'],a:0},
+  {t:'rel',q:'Relacione cada rasgo del líder maduro con su descripción.',p:[['Disponibilidad','Pone su tiempo, fuerzas y bienes al servicio de la obra'],['Transparencia','Habla la verdad en amor'],['Sujeción','Se somete a la autoridad de la iglesia y cuida la unidad'],['Integridad','Es honesto y cumple lo que promete'],['Apertura','Escucha y recibe buenas ideas']]},
+  {t:'comp',q:'«Mas el fruto del Espíritu es amor, gozo, paz, ____, benignidad, bondad, fe, mansedumbre, templanza.» (Gálatas 5:22-23)',a:'paciencia'},
+  {t:'om',q:'Según Efesios 4:14, ¿cómo es el creyente inmaduro?',o:['Firme en la verdad','Llevado por todo viento de doctrina','Siempre dispuesto a servir','Ejemplo para todos'],a:1},
+  {t:'vf',q:'La madurez espiritual llega sola con el paso de los años.',a:false,e:'Hay que conocer sus rasgos y moldear la conducta en esa dirección.'},
+  {t:'ab',q:'Escriba dos diferencias entre el creyente maduro y el inmaduro en su relación con la iglesia.',l:3},
+  {t:'ab',q:'¿Qué quiso decir Pablo con «prosigo a la meta» (Filipenses 3:14)?',l:3}],
+ taller:[
+  {t:'grp',h:'Antes de empezar',q:['¿Qué es para ustedes un cristiano maduro?','¿Cómo se reconoce a una persona espiritualmente madura?']},
+  {t:'lec',q:'Lean estos pasajes y escriban qué dice cada uno sobre crecer.',r:['1 Corintios 13:11','Efesios 4:13-15','Hebreos 5:12-14','Filipenses 3:12-14']},
+  {t:'tabla',h:'El maduro y el inmaduro',x:'Completen el cuadro con lo que se ve en cada uno.',c:['Área','El maduro','El inmaduro'],f:['Con Dios','Con la iglesia','Con los que no creen']},
+  {t:'grp',h:'Los siete rasgos',q:['De los siete rasgos (amor incondicional, disponibilidad, transparencia, apertura, responsabilidad, sujeción, integridad), ¿cuál ven más en nuestra iglesia?','¿Cuál necesitamos crecer más? ¿Qué haríamos para lograrlo?']},
+  {t:'comp',h:'Completar',q:['«Hermanos, no seáis niños en el modo de pensar, sino sed niños en la ____, pero maduros en el modo de pensar.»','«Sed, pues, vosotros ____, como vuestro Padre que está en los cielos es perfecto.»'],a:['malicia','perfectos']},
+  {t:'compro',q:'Escriba un hábito que va a empezar esta semana para crecer en madurez (oración, lectura, servicio).'}]},
+servicio1:{
+ examen:[
+  {t:'om',q:'¿Con qué recuerda Pablo empieza Romanos 12:1 antes de pedir el servicio?',o:['Con las promesas de bendición','Con las misericordias de Dios','Con los castigos de la ley','Con los dones del Espíritu'],a:1},
+  {t:'om',q:'¿Qué significa la palabra griega «latreía»?',o:['Sacrificio de animales','Servicio, culto a Dios','Ley y mandamiento','Templo y altar'],a:1,e:'Servir a Dios y adorarle se dicen con la misma palabra.'},
+  {t:'comp',q:'«Porque el Hijo del Hombre no vino para ser ____, sino para servir, y para dar su vida en rescate por muchos.» (Marcos 10:45)',a:'servido'},
+  {t:'vf',q:'Barrer el templo o enseñar a los niños también es culto delante de Dios.',a:true},
+  {t:'comp',q:'«Servid a Jehová con ____; venid ante su presencia con regocijo.» (Salmo 100:2)',a:'alegría'},
+  {t:'om',q:'¿Qué hizo Dios con Isaías antes de enviarlo?',o:['Le dio riquezas','Le purificó los labios con un carbón encendido','Lo hizo rey','Lo llevó al desierto'],a:1,e:'Isaías 6:7-8.'},
+  {t:'vf',q:'Jesús no lavó los pies de Judas.',a:false,e:'Lavó también los pies de Judas.'},
+  {t:'rel',q:'Relacione cada enseñanza con su cita.',p:[['Al que mucho se le perdona, mucho ama','Lucas 7:47'],['Fidelidad en lo poco','Lucas 16:10'],['Los sacerdotes se lavaban antes de servir','Éxodo 30:20'],['El mayor es el que sirve','Lucas 22:26-27']]},
+  {t:'comp',q:'«…sabiendo que vuestro trabajo en el Señor no es en ____.» (1 Corintios 15:58)',a:'vano'},
+  {t:'ab',q:'Nombre las cuatro características del servicio que Dios quiere, según el taller.',l:2},
+  {t:'ab',q:'¿Qué le estoy dando a Dios: lo primero de mi vida o lo que me sobra? Explique.',l:3}],
+ taller:[
+  {t:'lec',q:'Lean en grupo y escriban qué enseña cada pasaje sobre el servicio.',r:['Romanos 12:1','Marcos 10:45','Deuteronomio 10:12','Lucas 1:74-75','Juan 13:14-15']},
+  {t:'grp',h:'Nace de la misericordia',q:['¿Por qué servimos a Dios? ¿Qué hizo él primero por nosotros?','¿Qué cambia en el servicio cuando uno entiende lo que Dios le perdonó?']},
+  {t:'caso',h:'Estudio de caso: el aposento alto',x:'Lean Juan 13:1-17. El Señor se levantó de la cena, se ciñó una toalla y lavó los pies de sus discípulos, incluso los de Judas.',q:['¿Qué tarea humilde de la iglesia casi nadie quiere hacer?','¿Qué haría Jesús si estuviera en nuestra congregación?']},
+  {t:'grp',h:'En santidad y con humildad',q:['¿Por qué importa cómo vivo en la casa si sirvo en el altar?','Escriban dos maneras de servir con humildad esta semana.']},
+  {t:'compro',q:'Escriba en qué va a servir a Dios este mes y con qué actitud lo va a hacer.'}]},
+servicio2:{
+ examen:[
+  {t:'om',q:'¿Qué excusa daba el perezoso en Proverbios 22:13?',o:['Hace mucho calor','El león está fuera','No tengo tiempo','Nadie me ayuda'],a:1},
+  {t:'om',q:'¿Quién quería tener el primer lugar en la iglesia, según 3 Juan 9?',o:['Demetrio','Gayo','Diótrefes','Demas'],a:2},
+  {t:'vf',q:'El rey Uzías se enalteció y entró a quemar incienso en el templo.',a:true,e:'2 Crónicas 26:16.'},
+  {t:'comp',q:'«Dios resiste a los ____, y da gracia a los humildes.» (Santiago 4:6)',a:'soberbios'},
+  {t:'om',q:'¿Qué le pasaba a Marta mientras servía?',o:['Se dormía','Se afanaba con muchos quehaceres','Se iba de la casa','No quería atender a Jesús'],a:1},
+  {t:'vf',q:'Dios regañó duramente a Elías bajo el enebro.',a:false,e:'Le dio pan, agua y descanso, y lo volvió a enviar.'},
+  {t:'rel',q:'Relacione cada personaje con lo que le pasó.',p:[['Demas','Desamparó a Pablo amando este mundo'],['Giezi','Corrió detrás de los regalos de Naamán'],['Judas','Vendió al Maestro por treinta piezas de plata'],['Elías','Pidió morirse después de la victoria']]},
+  {t:'comp',q:'«No nos cansemos, pues, de hacer bien; porque a su tiempo segaremos, si no ____.» (Gálatas 6:9)',a:'desmayamos'},
+  {t:'comp',q:'«Ninguno puede servir a dos ____.» (Mateo 6:24)',a:'señores'},
+  {t:'ab',q:'Nombre los seis enemigos del servicio que vimos.',l:2},
+  {t:'ab',q:'Escriba dos maneras de vencerlos, con su cita bíblica.',l:3}],
+ taller:[
+  {t:'tabla',h:'Los enemigos del servicio',x:'Completen el cuadro con el ejemplo bíblico y cómo se vence cada enemigo.',c:['Enemigo','Ejemplo bíblico','Cómo se vence'],f:['La pereza','El orgullo','La envidia','El afán','El desánimo','El amor al mundo']},
+  {t:'caso',h:'Estudio de caso: Marta y María',x:'Lean Lucas 10:38-42. Marta servía al Señor, pero sin el Señor.',q:['¿Qué estaba haciendo bien Marta?','¿Qué le faltaba?','¿Cómo se ve hoy el servicio sin comunión?']},
+  {t:'caso',h:'Estudio de caso: Elías bajo el enebro',x:'Lean 1 Reyes 19:1-16. Después de la victoria en el Carmelo, Elías se desanimó y pidió morirse.',q:['¿Cómo trató Dios a su siervo cansado?','¿Cómo podemos ayudar a un hermano desanimado?']},
+  {t:'grp',h:'Para la iglesia',q:['¿Cuál de estos enemigos le hace más daño a una congregación? ¿Por qué?']},
+  {t:'compro',q:'¿Cuál de estos enemigos ha entrado en mi servicio, y qué voy a hacer hoy para sacarlo?'}]},
+servicio3:{
+ examen:[
+  {t:'comp',q:'«Y todo lo que hagáis, hacedlo de corazón, como para el ____ y no para los hombres.» (Colosenses 3:23)',a:'Señor'},
+  {t:'om',q:'¿Qué significa la palabra griega «ofthalmodoulía»?',o:['Servir con alegría','Servir al ojo: trabajar bien solo cuando el amo mira','Servir de noche','Servir sin paga'],a:1},
+  {t:'vf',q:'Según Mateo 6:1, el que hace su justicia para ser visto de los hombres no tendrá recompensa del Padre.',a:true},
+  {t:'om',q:'¿Qué confesó Saúl después de desobedecer?',o:['Temí al pueblo y consentí a la voz de ellos','Me equivoqué de camino','No entendí la orden','Samuel llegó tarde'],a:0,e:'1 Samuel 15:24.'},
+  {t:'comp',q:'«El temor del hombre pondrá ____; mas el que confía en Jehová será exaltado.» (Proverbios 29:25)',a:'lazo'},
+  {t:'rel',q:'Relacione a cada siervo con lo que hizo.',p:[['Daniel','Oró con las ventanas abiertas'],['Los tres jóvenes','No se inclinaron ante la estatua'],['Micaías','Habló lo que Dios le dijo'],['Los apóstoles','No callaron el nombre de Jesús']]},
+  {t:'comp',q:'«Es necesario obedecer a Dios antes que a los ____.» (Hechos 5:29)',a:'hombres'},
+  {t:'vf',q:'Dios se olvida del trabajo que nadie vio.',a:false,e:'Dios no olvida el trabajo de amor (Hebreos 6:10).'},
+  {t:'om',q:'Según Juan 12:26, ¿qué hará el Padre con el que sirve a Jesús?',o:['Lo hará rico','Le honrará','Le dará un cargo','Lo librará de toda prueba'],a:1},
+  {t:'ab',q:'Escriba dos señales de que una persona está sirviendo a los hombres y no a Dios.',l:3},
+  {t:'ab',q:'Si nadie se diera cuenta de lo que hace en la iglesia, ¿seguiría haciéndolo con el mismo amor? Explique.',l:3}],
+ taller:[
+  {t:'lec',q:'Lean en grupo y escriban qué enseña cada pasaje.',r:['Colosenses 3:23-24','Gálatas 1:10','Mateo 6:1-4','Efesios 6:6-7','Hechos 5:29']},
+  {t:'caso',h:'Estudio de caso: el rey Saúl',x:'Lean 1 Samuel 15:13-30. Saúl obedeció a medias y después dijo: «Temí al pueblo y consentí a la voz de ellos».',q:['¿Por qué Saúl prefirió agradar al pueblo?','¿En qué situaciones sentimos hoy el temor de los hombres?']},
+  {t:'grp',h:'Los que eligieron a Dios',q:['Escojan uno: Daniel, los tres jóvenes, Micaías o los apóstoles. ¿Qué les costó obedecer a Dios?','¿Cómo los respaldó Dios?']},
+  {t:'grp',h:'Revisión personal',q:['Lean juntos las cuatro señales de que estoy sirviendo a los hombres. ¿Cuál es la más común?']},
+  {t:'compro',q:'Escriba algo que va a hacer esta semana en secreto, solo para el Señor.'}]}
+};
+
+/* ---------- armar automáticamente desde las diapositivas ---------- */
+const XS_STOP=new Set('para porque cuando desde hasta entre sobre sino como pero este esta estos estas aquel aquella todos todas tiene tienen fueron siendo había habían vuestro vuestra vuestros nuestro nuestra nuestros ellos ellas mismo misma también dijo dice decir hacer hecho cosas cada otro otra otros otras donde quien cual cuales'.split(' '));
+function xsRnd(seed){let s=seed||1;return()=>(s=(s*9301+49297)%233280)/233280}
+function xsShuf(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const xsPlain=t=>String(t||'').replace(/\{\d+\}/g,'').replace(/\*\*|__|==/g,'').replace(/\s+/g,' ').trim();
+const xsItem=t=>xsPlain(t).replace(/\.\s*(?:\d\s)?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s\d+)?\s\d+:\d+[\d\-–,;: ]*\.?$/,'').replace(/[.;:]\s*$/,'');
+function xsDatos(d){const o={vers:[],secs:[],pers:[],orig:[],frases:[],refl:[]};let sec=null;
+  d.slides.forEach(s=>{const f=s.f||{};
+    if(s.type==='seccion'){sec={t:xsPlain(f.title),items:[],refs:[]};if(sec.t)o.secs.push(sec)}
+    else if(s.type==='versiculo'&&f.ref){const t=xsPlain(f.text);o.vers.push({r:f.ref,t});if(sec)sec.refs.push(f.ref)}
+    else if((s.type==='punto'||s.type==='pasos')&&sec){lines(f.items).forEach(x=>{const y=xsItem(x);if(y.length>8)sec.items.push(y)})}
+    else if(s.type==='columnas'&&sec){lines(f.aItems).concat(lines(f.bItems)).forEach(x=>{const y=xsItem(x);if(y.length>8)sec.items.push(y)})}
+    else if(s.type==='personaje'&&f.name){o.pers.push({n:xsPlain(f.name),r:f.ref||'',rol:xsPlain(f.role)})}
+    else if(s.type==='original'&&f.w){o.orig.push({w:f.tr||f.w,m:xsPlain(f.mean)})}
+    else if(s.type==='frase'&&f.text){o.frases.push(xsPlain(f.text))}
+    else if(s.type==='reflexion'&&f.text){o.refl.push(xsPlain(f.text))}});
+  return o}
+function xsHueco(t,r){const w=t.split(' ');const c=w.map((x,i)=>({i,x,k:x.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñü]/g,'')})).filter(z=>z.k.length>=6&&!XS_STOP.has(z.k.toLowerCase()));
+  if(!c.length)return null;const top=c.sort((a,b)=>b.k.length-a.k.length).slice(0,4);const z=top[Math.floor(r()*top.length)];
+  const ww=w.slice();ww[z.i]=z.x.replace(z.k,'____');return {q:ww.join(' '),a:z.k}}
+const XS_PERS=['Moisés','David','Pedro','Pablo','Elías','Samuel','Daniel','José','Abraham','Josué','Ester','Rut','Nehemías','Bernabé'];
+function xsExamen(d,seed){const r=xsRnd(seed),D=xsDatos(d),out=[];
+  /* completar versículos */
+  xsShuf(D.vers.filter(v=>v.t.length>30),r).slice(0,4).forEach(v=>{const t=v.t.length>260?v.t.slice(0,260).replace(/\s+\S*$/,'')+'…':v.t;const h=xsHueco(t,r);if(h)out.push({t:'comp',q:'«'+h.q+'» ('+v.r+')',a:h.a})});
+  /* selección múltiple por sección */
+  const ss=D.secs.filter(s=>s.items.length);if(ss.length>=2)xsShuf(ss,r).slice(0,4).forEach(s=>{const ok=s.items[Math.floor(r()*s.items.length)];
+    const otros=xsShuf(ss.filter(x=>x!==s).flatMap(x=>x.items),r).filter(x=>x!==ok).slice(0,3);if(otros.length<2)return;const o=xsShuf([ok].concat(otros),r);
+    out.push({t:'om',q:'Según el taller, ¿cuál de estas ideas corresponde a «'+s.t+'»?',o,a:o.indexOf(ok)})});
+  /* personajes */
+  D.pers.slice(0,2).forEach(p=>{if(!p.rol)return;const otros=xsShuf(XS_PERS.concat(D.pers.map(x=>x.n)).filter(n=>n!==p.n),r).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3);const o=xsShuf([p.n].concat(otros),r);
+    out.push({t:'om',q:'¿De quién se dice en el taller: «'+p.rol.replace(/\.$/,'')+'»?',o,a:o.indexOf(p.n)})});
+  /* palabras originales */
+  const PM=['Gracia, favor inmerecido','Paz, descanso','Fe, confianza firme','Gozo, alegría profunda','Fuerza, poder'];
+  D.orig.slice(0,2).forEach(w=>{if(!w.m)return;const otros=xsShuf(D.orig.filter(x=>x!==w).map(x=>x.m).concat(PM),r).filter(x=>x!==w.m).slice(0,3);const o=xsShuf([w.m].concat(otros),r);out.push({t:'om',q:'¿Qué significa la palabra «'+w.w+'»?',o,a:o.indexOf(w.m)})});
+  /* relacionar citas */
+  const rv=xsShuf(D.vers.filter(v=>v.t.length>20),r).slice(0,5);if(rv.length>=3)out.push({t:'rel',q:'Relacione cada cita con su texto.',p:rv.map(v=>[v.r,v.t.split(' ').slice(0,11).join(' ').replace(/[,;:]$/,'')+'…'])});
+  /* frases para completar */
+  D.frases.slice(0,2).forEach(f=>{const h=xsHueco(f,r);if(h)out.push({t:'comp',q:'«'+h.q+'»',a:h.a})});
+  /* abiertas */
+  const ab=D.refl.slice(0,2).map(q=>({t:'ab',q,l:3}));
+  xsShuf(D.secs,r).slice(0,Math.max(0,3-ab.length)).forEach(s=>ab.push({t:'ab',q:'Explique con sus palabras: «'+s.t+'».',l:3}));
+  const cerr=xsShuf(out,r).slice(0,12);return cerr.concat(ab)}
+function xsTaller(d,seed){const r=xsRnd(seed),D=xsDatos(d),out=[];
+  if(D.vers.length)out.push({t:'lec',q:'Lean en grupo estos pasajes y escriban en una frase lo que enseña cada uno.',r:D.vers.slice(0,6).map(v=>v.r)});
+  D.secs.slice(0,5).forEach(s=>{const q=[];if(s.refs[0])q.push('¿Qué nos enseña '+s.refs[0]+' sobre este tema?');
+    if(s.items.length){const it=s.items[Math.floor(r()*s.items.length)];q.push('Den un ejemplo de la vida diaria donde se vea esta idea: «'+it+'».')}
+    q.push('¿Qué nos pide Dios a nosotros en esta parte?');out.push({t:'grp',h:s.t,q})});
+  D.pers.slice(0,2).forEach(p=>out.push({t:'caso',h:'Estudio de caso: '+p.n,x:'Lean '+(p.r||'el pasaje')+'. '+(p.rol||''),q:['¿Qué aprendemos de '+p.n+' para nuestra vida?','¿En qué nos parecemos a '+p.n+'?']}));
+  const fr=D.frases.slice(0,3).map(f=>xsHueco(f,r)).filter(Boolean);if(fr.length)out.push({t:'comp',h:'Completar',q:fr.map(h=>'«'+h.q+'»'),a:fr.map(h=>h.a)});
+  D.refl.slice(0,2).forEach(q=>out.push({t:'grp',h:'Para reflexionar',q:[q]}));
+  out.push({t:'compro',q:'Escriba un compromiso concreto para esta semana a partir de lo que aprendimos.'});return out}
+
+/* ---------- dibujar (pantalla y PDF) ---------- */
+const XS_CSS='.xs-ins{font-size:13px;color:#59647f;margin:0 0 14px}.xs-who{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin:0 0 18px;font-size:14px}.xs-who div{border-bottom:1px solid #9aa4bd;padding-bottom:4px}'
+ +'.xs-q{margin:0 0 6px;font-weight:600}.xs-q .n{display:inline-block;min-width:26px;color:var(--ac);font-weight:800}.xs-op{list-style:none;padding:0 0 0 26px!important;margin:0 0 4px}.xs-op li{margin:0 0 4px}'
+ +'.xs-op li:before{content:"○  ";color:#7a86a3}.xs-vf{padding-left:26px;font-size:14px;color:#2b3550}.xs-rel{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding-left:26px;font-size:14px}.xs-rel span{display:block;padding:3px 0;border-bottom:1px dotted #b8c0d4}'
+ +'.xs-ans{border-top:3px solid var(--ac);padding-top:12px}.xs-ans p{margin:0 0 5px;font-size:14px}.xs-h{font-family:var(--fd);font-weight:var(--tw);font-size:19px;margin:0 0 6px;color:#14213D}.xs-tb{width:100%;border-collapse:collapse;font-size:13.5px}.xs-tb td,.xs-tb th{border:1px solid #b8c0d4;padding:6px;vertical-align:top;text-align:left}.xs-tb td{height:52px}';
+const XL=n=>Array(n).fill('<div class="ln"></div>').join('');
+function xsBlocksExamen(L,o){const B=[];
+  if(o.nombre)B.push('<div class="hb"><div class="xs-who"><div>Nombre:</div><div>Fecha:</div></div><p class="xs-ins">Lea con atención y responda cada pregunta. Al final hay preguntas para responder con sus palabras.</p></div>');
+  L.forEach((q,i)=>{const n='<span class="n">'+(i+1)+'.</span>';let h='';
+    if(q.t==='vf')h='<p class="xs-q">'+n+esc(q.q)+'</p><div class="xs-vf">Verdadero ( )     Falso ( )</div>';
+    else if(q.t==='om')h='<p class="xs-q">'+n+esc(q.q)+'</p><ul class="xs-op">'+q.o.map((x,k)=>'<li>'+String.fromCharCode(97+k)+') '+esc(x)+'</li>').join('')+'</ul>';
+    else if(q.t==='comp')h='<p class="xs-q">'+n+'Complete: '+esc(q.q).replace(/____/g,'<span style="display:inline-block;min-width:110px;border-bottom:1px solid #14213D">&nbsp;</span>')+'</p>';
+    else if(q.t==='rel'){const der=xsShuf(q.p.map(x=>x[1]),xsRnd(o.seed+i+7));h='<p class="xs-q">'+n+esc(q.q)+'</p><div class="xs-rel"><div>'+q.p.map((x,k)=>'<span>'+(k+1)+'. '+esc(x[0])+'</span>').join('')+'</div><div>'+der.map((x,k)=>'<span>( ) '+String.fromCharCode(97+k)+'. '+esc(x)+'</span>').join('')+'</div></div>';q._der=der}
+    else if(q.t==='ab')h='<p class="xs-q">'+n+esc(q.q)+'</p>'+XL(q.l||3);
+    B.push('<div class="hb">'+h+'</div>')});
+  if(o.resp){let a='<div class="hb xs-ans"><div class="xs-h">Hoja de respuestas (para el maestro)</div>';
+    L.forEach((q,i)=>{let r='';if(q.t==='vf')r=q.a?'Verdadero':'Falso';else if(q.t==='om')r=String.fromCharCode(97+q.a)+') '+q.o[q.a];else if(q.t==='comp')r=Array.isArray(q.a)?q.a.join(', '):q.a;
+      else if(q.t==='rel'){const der=q._der||q.p.map(x=>x[1]);r=q.p.map((x,k)=>(k+1)+'-'+String.fromCharCode(97+der.indexOf(x[1]))).join(', ')}else r='Respuesta personal';
+      a+='<p><b>'+(i+1)+'.</b> '+esc(r)+(q.e?' <span style="color:#59647f">· '+esc(q.e)+'</span>':'')+'</p>'});B.push(a+'</div>')}
+  return B}
+function xsBlocksTaller(L,o){const B=[];if(o.nombre)B.push('<div class="hb"><div class="xs-who"><div>Grupo / integrantes:</div><div>Fecha:</div></div><p class="xs-ins">Trabajen en grupo. Busquen cada pasaje en la Biblia y escriban sus respuestas.</p></div>');
+  L.forEach((a,i)=>{const n='<span class="n" style="color:var(--ac);font-weight:800">'+(i+1)+'.</span> ';let h='';
+    if(a.t==='lec')h='<div class="xs-h">'+n+'Lectura bíblica</div><p class="xs-ins" style="margin-bottom:8px">'+esc(a.q)+'</p>'+a.r.map(x=>'<p class="xs-q" style="font-weight:600">'+esc(x)+'</p>'+XL(1)).join('');
+    else if(a.t==='grp')h='<div class="xs-h">'+n+esc(a.h)+'</div>'+a.q.map(q=>'<p class="xs-q" style="font-weight:500">• '+esc(q)+'</p>'+XL(2)).join('');
+    else if(a.t==='caso')h='<div class="xs-h">'+n+esc(a.h)+'</div><p style="margin:0 0 8px">'+esc(a.x)+'</p>'+a.q.map(q=>'<p class="xs-q" style="font-weight:500">• '+esc(q)+'</p>'+XL(2)).join('');
+    else if(a.t==='comp')h='<div class="xs-h">'+n+esc(a.h||'Completar')+'</div>'+a.q.map(q=>'<p style="margin:0 0 8px">'+esc(q).replace(/____/g,'<span style="display:inline-block;min-width:110px;border-bottom:1px solid #14213D">&nbsp;</span>')+'</p>').join('');
+    else if(a.t==='tabla')h='<div class="xs-h">'+n+esc(a.h)+'</div><p class="xs-ins" style="margin-bottom:8px">'+esc(a.x)+'</p><table class="xs-tb"><tr>'+a.c.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+a.f.map(f=>'<tr><td><b>'+esc(f)+'</b></td>'+a.c.slice(1).map(()=>'<td></td>').join('')+'</tr>').join('')+'</table>';
+    else if(a.t==='compro')h='<div class="xs-h">'+n+'Mi compromiso</div><p style="margin:0 0 6px">'+esc(a.q)+'</p>'+XL(3);
+    B.push('<div class="hb">'+h+'</div>')});
+  if(o.resp){const cs=L.filter(a=>a.t==='comp'&&a.a);if(cs.length)B.push('<div class="hb xs-ans"><div class="xs-h">Respuestas para completar (para el maestro)</div>'+cs.map(a=>'<p>'+a.a.map(esc).join(' · ')+'</p>').join('')+'</div>')}
+  return B}
+
+/* ---------- la hoja ---------- */
+const XS={tipo:'examen',fuente:'prep',seed:1,resp:true,nombre:true};
+function xsLista(d){const k=d.lista&&EXP[d.lista];const prep=k&&XS.fuente==='prep';
+  if(XS.tipo==='examen')return prep?k.examen:xsExamen(d,XS.seed);return prep?k.taller:xsTaller(d,XS.seed)}
+function xsBlocks(d){const L=xsLista(d).map(x=>Object.assign({},x));return XS.tipo==='examen'?xsBlocksExamen(L,{resp:XS.resp,nombre:XS.nombre,seed:XS.seed}):xsBlocksTaller(L,{resp:XS.resp,nombre:XS.nombre})}
+function xsCss(){if(!$('#handcss')){const st=document.createElement('style');st.id='handcss';st.textContent=HCSS;document.head.appendChild(st)}
+  if(!$('#xscss')){const st=document.createElement('style');st.id='xscss';st.textContent=XS_CSS+'.xs-prev{width:auto!important;height:auto!important;padding:18px 18px 24px!important;border:1px solid var(--line);border-radius:12px;font-size:14.5px}.xs-prev .hpt{font-size:24px}.xs-seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.xs-seg .btn.pri{pointer-events:none}';document.head.appendChild(st)}}
+function xsSheetHTML(){const d=curDeck();xsCss();const tiene=!!(d.lista&&EXP[d.lista]);if(!tiene)XS.fuente='auto';
+  const L=xsLista(d);const vacio=!L.length||(L.length===1&&L[0].t==='compro');
+  const seg=(k,v,t)=>'<button class="btn sm'+(XS[k]===v?' pri':'')+'" data-act="xsset" data-k="'+k+'" data-v="'+v+'">'+t+'</button>';
+  const tit=(XS.tipo==='examen'?'Examen: ':'Taller: ')+d.title;
+  return sheetHead('Taller y examen para la congregación')+
+   '<div class="xs-seg">'+seg('tipo','examen','Examen')+seg('tipo','taller','Taller en grupo')+'</div>'+
+   (tiene?'<div class="xs-seg">'+seg('fuente','prep','Preparado para esta presentación')+seg('fuente','auto','Armado de las diapositivas')+'</div>':'<p class="hint" style="margin:0 0 10px">Se arma con lo que tienen sus diapositivas: versículos, secciones, puntos, personajes y frases. Entre más diapositivas tenga, mejor sale.</p>')+
+   '<div class="row" style="gap:14px;flex-wrap:wrap;margin:0 0 10px"><label class="row" style="gap:6px"><input type="checkbox" data-act="xschk" data-k="resp" '+(XS.resp?'checked':'')+'> Hoja de respuestas al final</label><label class="row" style="gap:6px"><input type="checkbox" data-act="xschk" data-k="nombre" '+(XS.nombre?'checked':'')+'> Espacio para nombre y fecha</label></div>'+
+   (vacio?'<p class="hint">Esta presentación todavía tiene muy poco contenido para armar un '+(XS.tipo==='examen'?'examen':'taller')+'. Añada versículos, secciones y puntos.</p>':
+   '<div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="btn pri" data-act="xspdf">'+ic('download')+'Descargar PDF</button>'+(XS.fuente==='auto'?'<button class="btn" data-act="xsotra">'+ic('spark')+'Otra versión</button>':'')+'<button class="btn" data-act="xscopy">'+ic('file')+'Copiar texto</button></div>'+
+   '<div class="hp xs-prev th-'+d.th+'"><div class="hph"><div class="hpt">'+esc(tit)+'</div><div class="hpm">'+(d.date?esc(fmtDate(d.date))+' · ':'')+esc(S.set.sign||'')+'</div></div>'+xsBlocks(d).join('')+'</div>')}
+function xsTexto(d){const t=document.createElement('div');t.innerHTML=xsBlocks(d).join('\n');t.querySelectorAll('.ln').forEach(x=>x.textContent='______________________________');t.querySelectorAll('p,div.xs-h,li,span,tr').forEach(x=>x.insertAdjacentText('afterend','\n'));
+  return ((XS.tipo==='examen'?'EXAMEN: ':'TALLER: ')+d.title+'\n'+(S.set.sign||'')+'\n\n'+t.textContent).replace(/\n{3,}/g,'\n\n').trim()}
+async function xsPDF(){const d=curDeck();const keepB=handBlocks,keepS=saveFile,keepT=toast,keepTitle=d.title;xsCss();
+  const blocks=xsBlocks(d);handBlocks=()=>blocks;const suf=XS.tipo==='examen'?'-examen.pdf':'-taller.pdf';
+  saveFile=(name,data)=>keepS(name.replace(/-hoja\.pdf$/,suf),data);toast=(m,ms)=>keepT(String(m).replace('Hoja para asistentes lista',(XS.tipo==='examen'?'Examen':'Taller')+' listo en PDF'),ms);
+  d.title=(XS.tipo==='examen'?'Examen: ':'Taller: ')+keepTitle;
+  try{await exportHandout()}finally{d.title=keepTitle;handBlocks=keepB;saveFile=keepS;toast=keepT}}
+Object.assign(window.ACT2,{
+  xsopen:()=>{XS.fuente='prep';closeSheet();setTimeout(()=>openSheet(xsSheetHTML()),30)},
+  xsset:t=>{XS[t.dataset.k]=t.dataset.v;openSheet(xsSheetHTML())},
+  xschk:t=>{XS[t.dataset.k]=t.checked;openSheet(xsSheetHTML())},
+  xsotra:()=>{XS.seed=(XS.seed%997)+1+Math.floor(Math.random()*50);openSheet(xsSheetHTML())},
+  xspdf:()=>xsPDF(),
+  xscopy:async()=>{const t=xsTexto(curDeck());try{await navigator.clipboard.writeText(t);toast('Texto copiado')}catch(e){toast('No se pudo copiar',2500)}}});
+/* en «Más opciones» y en la barra de arriba del editor */
+const xsMenu0=menuHTML;
+menuHTML=function(){const b=(a,i,t)=>'<button class="btn" style="justify-content:flex-start;min-height:52px" data-act="'+a+'">'+ic(i)+t+'</button>';let h=xsMenu0();
+  const g='<div class="v26-tg">Para la congregación</div><div style="display:grid;gap:8px">'+b('xsopen','file','Taller y examen de esta presentación (PDF)')+'</div>';
+  return h.includes('<div class="v26-tg">Compartir</div>')?h.replace('<div class="v26-tg">Compartir</div>',g+'<div class="v26-tg">Compartir</div>'):h+g};
 
 /* Palabras de Jesús en rojo: dónde habla el Señor, versículo por versículo.
    Origen: World English Bible (dominio público, marcas <wj>), revisado contra la Reina-Valera.
