@@ -5397,6 +5397,102 @@ document.addEventListener("click",e=>{if(!e.target.closest("#bamp"))return;try{a
   try{boton()}catch(_){}})();
 })();
 
+/* ============ Buscar un versículo rápido ============
+   La lupa de la barra de la Biblia abre una hoja para encontrar un versículo con lo que uno recuerda
+   («el que habita», «todo lo puedo», «Juan 3:16»). Busca mientras se escribe, sin tildes ni mayúsculas,
+   y ordena: primero la frase tal cual, luego las palabras en orden, luego todas las palabras, y por último
+   los que tienen casi todas (por si se recuerda mal una palabra). Al tocar uno, abre la Biblia en ese
+   versículo. La concordancia completa sigue igual (botón «Búsqueda completa»). Va en el Taller y en Kerigma. */
+(function(){
+const st=document.createElement("style");st.id="buscarvers27";
+st.textContent=`
+.bv-sheet{max-width:720px}
+.bv-sheet .bv-in{display:flex;gap:8px;align-items:center;margin:2px 0 6px}
+.bv-sheet .bv-in input{flex:1;min-width:0;font-size:17px}
+.bv-sheet .bv-ayuda{margin:0 0 10px;font-size:13.5px}
+.bv-sheet .bv-ir{display:flex;width:100%;text-align:left;gap:10px;align-items:center;margin:0 0 10px}
+.bv-sheet .bv-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.bv-sheet .bv-r{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 4px;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.bv-sheet .bv-r:active,.bv-sheet .bv-r:hover{background:var(--oro-soft,rgba(184,134,11,.08))}
+.bv-sheet .bv-r b{display:block;color:var(--azul);font-size:14px;margin-bottom:2px}
+.bv-sheet .bv-r span{display:block;font-family:var(--f-text);font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.bv-sheet .bv-r mark{background:var(--oro-soft,#fff2b3);color:inherit;border-radius:3px;padding:0 1px}
+.bv-sheet .bv-tipo{margin:14px 0 4px}
+.bv-sheet .bv-pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+`;
+document.head.appendChild(st);
+
+const PAL_CORTAS=new Set("a al de del el la las lo los en y e o u que se su sus mi mis tu tus un una unos unas con por para como mas pero ni le les me te nos os es".split(" "));
+let LIMPIO=null,LIMPIO_DE=null; /* textos sin signos, se arman una vez por versión */
+const limpia=s=>" "+norm(String(s||"")).replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim()+" ";
+function textos(){if(LIMPIO&&LIMPIO_DE===VERSES.length+"|"+(BVER&&BVER.abbr))return LIMPIO;LIMPIO=VERSES.map(x=>limpia(x.t));LIMPIO_DE=VERSES.length+"|"+(BVER&&BVER.abbr);return LIMPIO}
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+
+function buscar(qRaw){
+  const q=limpia(qRaw).trim();if(q.length<3)return {q,res:[]};
+  const W=q.split(" ");const ult=W.length-1;
+  const sig=W.filter((w,i)=>(!PAL_CORTAS.has(w)&&w.length>2)||(i===ult&&w.length>2));
+  const falta=sig.length>=3?Math.max(2,sig.length-1-Math.floor((sig.length-3)/3)):99; /* cuántas palabras deben estar si se recuerda mal alguna */
+  const T=textos();const out=[];
+  const frase=" "+q; /* la última palabra puede estar a medio escribir */
+  const enOrden=new RegExp(" "+W.map((w,i)=>escRe(w)+(i===ult?"":" ")).join("(?:[a-z0-9]+ )*?"));
+  for(let k=0;k<T.length;k++){const s=T[k];let p=0;
+    const f=s.indexOf(frase);
+    if(f>=0)p=s.charAt(f+frase.length)===" "?100:95;
+    else{let n=0,ns=0;for(let i=0;i<W.length;i++){const w=W[i];const ok=i===ult?s.includes(" "+w):s.includes(" "+w+" ");if(ok){n++;if(sig.includes(w))ns++}}
+      if(n===W.length)p=enOrden.test(s)?70:50;
+      else if(ns>=falta)p=20+ns;}
+    if(p)out.push([p,k])}
+  out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  return {q,W,res:out}}
+
+function marcar(x,W){if(!W||!W.length)return esc(x.t);const ult=W.length-1;
+  const res=W.filter(w=>w.length>1&&!(PAL_CORTAS.has(w)&&W.length>1)).map((w,i,a)=>new RegExp("(?<![a-z0-9])"+escRe(w)+(W.indexOf(w)===ult?"":"(?![a-z0-9])"),"g"));
+  if(!res.length)return esc(x.t);try{return highlight(x.t,x.n,res)}catch(_){return esc(x.t)}}
+
+function hoja(inicial){
+  const sh=document.getElementById("sheet");if(!sh)return;
+  if(!BIBLE||!VERSES.length){try{toast("La Biblia todavía se está cargando. Intente en un momento.")}catch(_){}return}
+  let shown=40,ult={res:[]};
+  sh.innerHTML=`<div class="sheet bv-sheet" role="dialog" aria-modal="true" aria-label="Buscar un versículo"><div class="sheet-h"><h2>Buscar un versículo</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
+    <form class="bv-in" id="bvform" autocomplete="off"><input type="search" id="bvq" enterkeyhint="search" placeholder="Escriba lo que recuerde: «el que habita», «todo lo puedo»…" aria-label="Palabras del versículo" value="${esc(inicial||"")}"></form>
+    <p class="muted bv-ayuda">Sin tildes ni mayúsculas. También puede escribir la cita, como «Salmo 91:1». Busca en la ${esc(BVER.abbr)}.</p>
+    <div id="bvres" aria-live="polite"></div></div>`;
+  sh.hidden=false;
+  const inp=sh.querySelector("#bvq"),box=sh.querySelector("#bvres");
+  const pinta=()=>{const val=inp.value;const r=parseRef(val);
+    let h="";
+    if(r){h+=`<button class="btn primary bv-ir" data-ref="${r.b}.${r.c}.${r.v1||0}">${icon("adelante","")}<span>Ir a <b>${esc(refLabel(r))}</b></span></button>`}
+    const R=ult.res;
+    if(ult.q&&ult.q.length>=3){
+      if(!R.length)h+=`<p class="muted">No encontré versículos con «${esc(val.trim())}». Pruebe con menos palabras o con otra palabra que recuerde.</p>`;
+      else{const nFrase=R.filter(x=>x[0]>=95).length;
+        h+=`<p class="label bv-tipo">${R.length.toLocaleString("es-CO")} versículo${R.length===1?"":"s"}${nFrase&&nFrase<R.length?` · ${nFrase} con la frase exacta`:""}</p>`;
+        h+=`<div class="bv-lista">${R.slice(0,shown).map(([p,k])=>{const x=VERSES[k];return `<button class="bv-r" data-k="${k}"><b>${esc(BIBLE[x.b].name)} ${x.c}:${x.v}</b><span>${marcar(x,ult.W)}</span></button>`}).join("")}</div>`;
+        if(R.length>shown)h+=`<p style="margin:10px 0 0"><button class="btn" data-mas>Mostrar más (${(R.length-shown).toLocaleString("es-CO")})</button></p>`}
+    }else if(!r){h+=`<p class="muted" style="margin:6px 0 0">Escriba al menos 3 letras.</p>`}
+    h+=`<div class="bv-pie"><button class="btn small ghost" data-conc>Búsqueda completa (concordancia)</button></div>`;
+    box.innerHTML=h};
+  let t=null;const correr=()=>{clearTimeout(t);t=setTimeout(()=>{shown=40;ult=buscar(inp.value);pinta();box.scrollTop=0},160)};
+  inp.addEventListener("input",correr);
+  sh.querySelector("#bvform").onsubmit=e=>{e.preventDefault();clearTimeout(t);shown=40;ult=buscar(inp.value);pinta();
+    const r=box.querySelector(".bv-ir")||(ult.res.length===1?box.querySelector(".bv-r"):null);if(r)r.click();else inp.blur()};
+  sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}
+    const g=e.target.closest("[data-ref]");if(g){const [b,c,v]=g.dataset.ref.split(".").map(Number);closeSheet();if(v)bibGoVerse(b,c,v);else{BSTATE={b,c};SEL=[];go("biblia")}return}
+    const k=e.target.closest("[data-k]");if(k){const x=VERSES[+k.dataset.k];try{ls.set("tp_bv_q",inp.value)}catch(_){}closeSheet();bibGoVerse(x.b,x.c,x.v);return}
+    if(e.target.closest("[data-mas]")){shown+=60;pinta();return}
+    if(e.target.closest("[data-conc]")){const q=inp.value.trim();closeSheet();go("concordancia",q?{q}:{});return}};
+  if(inp.value){ult=buscar(inp.value)}pinta();
+  setTimeout(()=>{try{inp.focus();inp.select()}catch(_){}},60)}
+
+/* la lupa de la barra de la Biblia abre la búsqueda rápida (antes llevaba directo a la concordancia) */
+document.addEventListener("click",e=>{const b=e.target.closest("#view .bib-bar [data-go='concordancia']");if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();let q="";try{q=ls.get("tp_bv_q","")||""}catch(_){}hoja(q)},true);
+(function marca(){const f=()=>{const b=document.querySelector("#view .bib-bar [data-go='concordancia']");if(b&&!b._bv){b._bv=1;b.setAttribute("aria-label","Buscar un versículo");b.title="Buscar un versículo"}};
+  try{new MutationObserver(f).observe(document.getElementById("view")||document.body,{childList:true,subtree:true})}catch(_){}f()})();
+window.BV27={buscar,hoja};
+})();
+
 /* ============ Su año 2027: calendario con recordatorios y equilibrio de temas ============
    En el Calendario de predicación:
    - «Su año»: los 12 meses en tarjetitas con cuántas predicaciones hay en cada uno (toque un mes para ir a él).
