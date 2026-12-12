@@ -4773,6 +4773,7 @@ function hl(html,q){const words=nrm(q).replace(/\bart(?:iculo|\.)?\s*(\d+|[ivxl]
     if(!hits.length)return m;hits.sort((a,b)=>a[0]-b[0]);for(const [a,b] of hits){if(a<last)continue;out+=txt.slice(last,a)+"<mark>"+txt.slice(a,b)+"</mark>";last=b}return ">"+out+txt.slice(last)+"<"})}
 /* para citar el Manual dentro de una enseñanza (cierre27.js) */
 window.regReady=()=>regLoad();
+window.regBuscar=async q=>{await regLoad();return search(q).slice(0,40).map(it=>({id:it.id,t:it.t,g:it.G.t,sub:it.G.sub||"",p:it.P.n}))};
 window.regGet=async id=>{await regLoad();const it=byId(id);return it?{id:it.id,t:it.t,sub:it.G.sub||"",g:it.G.t,p:it.P.n,tx:it.tx}:null};
 window.regFind=function(q){if(!IDX){regLoad().catch(()=>{});return []}if(String(q).trim().length<3)return [];
   return search(q).slice(0,6).map(it=>({id:it.id,t:it.t+(it.G.sub&&!it.t.includes(it.G.sub)?" · "+it.G.sub:""),d:it.P.n+" · "+it.G.t}))};
@@ -4811,13 +4812,14 @@ function renderItem(v,id,q){const it=byId(id);if(!it){renderHome(v);return}
   const notes=Object.entries(it.nt||{});
   v.innerHTML=`<nav class="rg-crumb" aria-label="Ubicación"><button data-rgh="">Manual de la IPUC</button>›<button data-rgp="${it.P.id}">${esc(it.P.n)}</button>${it.P.g.length>1?`›<span>${esc(it.G.t)}${it.G.sub?" · "+esc(it.G.sub):""}</span>`:""}</nav>
   <article class="rg-doc"><h1>${esc(it.t)}</h1><p class="sub">${esc(it.P.n)}${it.P.g.length>1?" · "+esc(it.G.t)+(it.G.sub?" · "+esc(it.G.sub):""):""} · página ${it.pg} del manual</p>
-  <div class="rg-bar"><button class="btn rg-fav" id="rgfav" aria-pressed="${isF}">${isF?"★ Guardado":"☆ Guardar"}</button><button class="btn" id="rgcopy">Copiar</button><button class="btn" id="rgshare">Compartir</button>${q?`<button class="btn" id="rgback">‹ Volver a los resultados</button>`:""}</div>
+  <div class="rg-bar"><button class="btn rg-fav" id="rgfav" aria-pressed="${isF}">${isF?"★ Guardado":"☆ Guardar"}</button><button class="btn" id="rgcopy">Copiar</button><button class="btn" id="rgshare">Compartir</button>${window.VF?`<button class="btn" id="rgvf">Abrir en ventana</button>`:""}${q?`<button class="btn" id="rgback">‹ Volver a los resultados</button>`:""}</div>
   ${VIEW.mode?`<div class="rg-bar" style="margin-top:-6px"><button class="btn" data-rgm="${esc(VIEW.mode)}">‹ Volver a ${esc(VIEW.mode==="guia"?"la guía":VIEW.mode==="temas"?"el índice por temas":VIEW.mode==="notas"?"mis notas":"la carpeta de defensa")}</button></div>`:""}${markBar(it)}
   <div class="tx">${blocksHTML(it,q)}</div>${relHTML(it)}
   ${notes.length?`<div class="rg-notes"><b>Notas de reforma</b>${notes.map(([n,t])=>`<p id="rgn${n}">${n}. ${esc(t)}</p>`).join("")}</div>`:""}</article>
   <div class="rg-nav">${prev?`<button data-rg="${prev.id}"><small>‹ Anterior</small><span>${esc(prev.t)}</span></button>`:"<span></span>"}${next?`<button class="nx" data-rg="${next.id}"><small>Siguiente ›</small><span>${esc(next.t)}</span></button>`:"<span></span>"}</div>`;
   const plain=()=>it.t+"\n"+it.P.n+(it.P.g.length>1?" · "+it.G.t+(it.G.sub?" · "+it.G.sub:""):"")+"\n\n"+it.bl.map(b=>clean(b.t)).join("\n")+"\n\n(Manual de la IPUC, "+RG.v.toLowerCase()+", p. "+it.pg+")";
   $("#rgfav").onclick=()=>{let f=fav();f=f.includes(id)?f.filter(x=>x!==id):[id,...f];ls.set("tp_reg_fav",f);renderItem(v,id,q);toast(f.includes(id)?"Guardado en «Guardados»":"Quitado de «Guardados»")};
+  {const w=$("#rgvf");if(w)w.onclick=()=>{try{VF.abrir({t:"manual",id:it.id})}catch(_){}}}
   $("#rgcopy").onclick=async()=>{try{await navigator.clipboard.writeText(plain());toast("Copiado")}catch(_){toast("No se pudo copiar")}};
   $("#rgshare").onclick=async()=>{const t=plain();if(navigator.share){try{await navigator.share({title:it.t,text:t});return}catch(e){if(e&&e.name==="AbortError")return}}try{await navigator.clipboard.writeText(t);toast("Copiado: péguelo donde lo quiera enviar")}catch(_){}};
   const bk=$("#rgback");if(bk)bk.onclick=()=>{renderHome(v)};
@@ -5638,6 +5640,7 @@ st.textContent=`
 :root[data-bibamp] #view .bib.junto .bj-doc{font-size:calc(var(--read-fs,21px) - 3px)}
 :root[data-bibamp] #view .bib-bar{max-width:none}
 @media (max-width:760px){:root[data-bibamp]:has(#view .bib) .content{padding-left:16px!important;padding-right:16px!important}:root[data-bibamp] #view .bib-float{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}}
+@media (max-width:440px){#view .bib-bar{flex-wrap:wrap;row-gap:4px;column-gap:0}#view .bib-bar>.ibtn{width:38px;min-width:38px;margin:0;padding:0}#view .bib-bar>.bib-aa{width:auto;padding:0 6px}#view .bib-bar .bib-sp{flex:0 0 100%;height:0;margin:0}}
 .bib-jt.on svg{fill:none!important;stroke:currentColor}
 .bib-amp.on{background:var(--azul)!important;color:var(--azul-ink)!important;border-color:var(--azul)!important}
 .bib-amp svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -8864,6 +8867,293 @@ window.MM27={allCer,byId,asText};
   if(typeof viewEstudio==="function"&&!viewEstudio._mm){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="manual"]')){const h=`<button class="tool-card" data-go="manual">${icon("manual","ico")}<b>Manual del Ministro</b><span>Bodas, quince años, aniversarios, presentación de niños, Santa Cena, bautismos y servicios fúnebres, listos para oficiar.</span></button>`;const q=v.querySelector('.tool-card[data-go="reglamento"]');if(q)q.insertAdjacentHTML("beforebegin",h);else{const hs=v.querySelector("h1");if(hs&&hs.nextElementSibling)hs.nextElementSibling.insertAdjacentHTML("afterend",'<div class="section-head tgroup"><h2>Iglesia</h2></div><div class="grid2" style="margin-top:12px">'+h+'</div>')}}}catch(_){}return r};viewEstudio._mm=1}
   try{renderNav()}catch(_){}
   if((location.hash||"")==="#manual"&&CURRENT!=="manual")go("manual")})();
+})();
+
+/* ============ Ventanas de estudio (dic 2026) ============
+   Ventanas que flotan encima de lo que está leyendo, sin sacarlo de ahí:
+   pasaje bíblico, diccionario, comentario clásico, Manual de la IPUC y «Mis apuntes».
+   - iPad: ventanas que se mueven con el dedo, se agrandan, se achican a una pestañita o se cierran (hasta 3 abiertas).
+   - iPhone: hoja desde abajo a media pantalla; se desliza arriba para agrandar y abajo para achicar.
+   - Se abren con el botón «Ventanas» de la Biblia o al tocar una cita corta (Ro 6:4) dentro de una hoja,
+     del comentario, del diccionario, del manual o de otra ventana. Se puede apagar en el mismo menú.
+   - Siguen abiertas mientras la app esté abierta, aunque se vaya a otra parte; al volver a abrir la app empiezan limpias.
+   - Solo «Mis apuntes» se guarda (tp_vf_apuntes). Taller y Kerigma. */
+(function(){
+const e_=s=>typeof esc==="function"?esc(s):String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const st=document.createElement("style");st.id="ventanas29";
+st.textContent=`
+.vf{position:fixed;z-index:17;background:var(--surface,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#E2DFD7);border-radius:18px;box-shadow:0 18px 50px rgba(15,30,60,.28),0 2px 8px rgba(15,30,60,.12);display:flex;flex-direction:column;overflow:hidden;font-family:var(--f-ui,system-ui);touch-action:auto}
+.vf[hidden]{display:none}
+.vf-h{position:relative;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;background:var(--sunk,#F3F7FC);border-bottom:1px solid var(--line,#E2DFD7);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.vf-h .vf-ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;flex:none}
+.vf-h b{flex:1;min-width:0;font-size:15px;color:var(--titulo,#1D3557);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vf-h button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:10px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:var(--titulo,#1D3557);font-size:17px;display:grid;place-items:center;flex:none}
+.vf-b{padding:12px 16px;overflow:auto;-webkit-overflow-scrolling:touch;font-size:16px;line-height:1.6;flex:1;min-height:0;overscroll-behavior:contain}
+.vf-b .vf-k{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#69707C);margin:0 0 6px}
+.vf-b p{margin:0 0 10px}
+.vf-v{display:inline}.vf-v sup{color:var(--oro-t,#B8860B);font-weight:700;font-size:.72em;margin:0 3px 0 2px}
+.vf-v.on{background:var(--mark,#FFF1B8);border-radius:4px;box-shadow:0 0 0 2px var(--mark,#FFF1B8)}
+.vf-rf{all:unset;cursor:pointer;color:var(--titulo,#1D3557);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.vf-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.vf-chips button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;background:var(--sunk,#F1F4F8);font-size:13.5px;font-weight:600;color:var(--titulo,#1D3557)}
+.vf-sec{border-left:4px solid #E9A46B;padding:2px 0 2px 12px;margin:0 0 14px}.vf-sec.on{border-left-color:#C2410C;background:rgba(194,65,12,.06);border-radius:0 10px 10px 0}
+.vf-sec h4{margin:0 0 4px;font-size:16px;color:var(--titulo,#1D3557)}
+.vf-q{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit;margin:0 0 10px}
+.vf-li{display:grid;gap:6px}.vf-li button{all:unset;cursor:pointer;display:grid;gap:1px;padding:9px 12px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff)}
+.vf-li button b{color:var(--titulo,#1D3557);font-size:15px}.vf-li button span{font-size:13px;color:var(--muted,#69707C);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.vf-ta{width:100%;box-sizing:border-box;min-height:100%;font:inherit;font-size:16px;line-height:1.55;border:0;outline:0;resize:none;background:transparent;color:inherit}
+.vf-f{display:flex;gap:8px;padding:9px 12px;border-top:1px solid var(--line,#E2DFD7);background:var(--sunk,#FAFBFD);flex-wrap:wrap;flex:none}
+.vf-f button{all:unset;cursor:pointer;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:var(--titulo,#1D3557)}
+.vf-f button.pri{background:var(--titulo,#1D3557);color:var(--surface,#fff);border-color:var(--titulo,#1D3557)}
+.vf-f .sp{flex:1}
+.vf.phone{left:0!important;right:0;width:auto!important;border-radius:22px 22px 0 0;border-bottom:0;transition:height .18s ease}
+.vf.phone .vf-h{padding-top:18px}
+.vf.phone .vf-h:before{content:"";position:absolute;left:50%;top:6px;width:38px;height:5px;border-radius:9px;background:var(--line,#C9D2DE);transform:translateX(-50%)}
+.vf-tray{position:fixed;z-index:19;left:12px;right:12px;width:max-content;margin-inline:auto;display:flex;gap:6px;padding:6px;border-radius:999px;background:var(--surface,#fff);box-shadow:0 8px 28px rgba(15,30,60,.22);border:1px solid var(--line,#E2DFD7);overflow:hidden}
+.vf-tc{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0;flex:1 1 auto;scrollbar-width:none}.vf-tc::-webkit-scrollbar{display:none}
+.vf-tray[hidden]{display:none}
+.vf-tray button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--sunk,#EEF3FA);font-size:13.5px;font-weight:600;color:var(--titulo,#1D3557);white-space:nowrap;flex:none}
+.vf-tray button[data-w]{max-width:220px}.vf.phone~.vf-tray button[data-w],.vf-tray.ph button[data-w]{max-width:170px}.vf-tray button[data-w] em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.vf-tray button i{font-style:normal;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+.vf-tray button.x{background:transparent;color:var(--muted,#69707C)}
+.vf-menu{position:fixed;z-index:21;width:min(320px,calc(100vw - 24px));background:var(--surface,#fff);color:var(--ink,#1B2230);border:1px solid var(--line,#E2DFD7);border-radius:16px;box-shadow:0 18px 50px rgba(15,30,60,.28);padding:8px;display:grid;gap:2px;font-family:var(--f-ui,system-ui)}
+.vf-menu>button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 10px;border-radius:10px;font-size:15px;color:var(--titulo,#1D3557)}
+.vf-menu>button:hover{background:var(--sunk,#F1F4F8)}
+.vf-menu>button i{font-style:normal;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;flex:none}
+.vf-menu .vf-pr{display:flex;gap:6px;padding:6px 4px}.vf-menu .vf-pr{min-width:0}.vf-menu .vf-pr input{flex:1;min-width:0;width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit}
+.vf-menu .vf-pr button{all:unset;cursor:pointer;padding:8px 12px;border-radius:10px;background:var(--titulo,#1D3557);color:var(--surface,#fff);font-weight:700;font-size:14px}
+.vf-menu hr{border:0;border-top:1px solid var(--line,#E2DFD7);margin:4px 0}
+.vf-menu small{font-size:12.5px;color:var(--muted,#69707C);padding:2px 10px 6px}
+.bib-vf svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.bib-vf.on{background:var(--azul)!important;color:var(--azul-ink,#fff)!important;border-color:var(--azul)!important}
+body:has(.pu) .vf,body:has(.pu) .vf-tray,body:has(.pu) .vf-menu{display:none!important}
+@media print{.vf,.vf-tray,.vf-menu{display:none!important}}
+`;
+document.head.appendChild(st);
+
+const TIPOS={pasaje:["B","#3B6FD8"],dicc:["D","#2E9E6B"],coment:["C","#D2643C"],manual:["M","#C9A24A"],apuntes:["A","#7C3AED"]};
+const W=[];let seq=0;
+const phone=()=>innerWidth<700;
+const cfgOn=()=>{try{return apGet("vfcitas")!=="0"}catch(_){return true}};
+const nombre=b=>{try{return BIBLE[b].name}catch(_){return ""}};
+const refTxt=(b,c,v1,v2)=>`${nombre(b)} ${c}${v1?":"+v1+(v2&&v2>v1?"-"+v2:""):""}`;
+const tabsH=()=>{const t=document.querySelector(".tabs");if(!t)return 0;const r=t.getBoundingClientRect();return r.height&&getComputedStyle(t).display!=="none"&&r.top<innerHeight?Math.max(0,innerHeight-r.top):0};
+const copiar=tx=>{try{copyText(tx)}catch(_){try{navigator.clipboard.writeText(tx);toast("Copiado")}catch(__){}}};
+const apuntes=()=>{try{return ls.get("tp_vf_apuntes","")||""}catch(_){return ""}};
+const setApuntes=t=>{try{ls.set("tp_vf_apuntes",t)}catch(_){}};
+
+/* ---------- contenido de cada tipo ---------- */
+const C={};
+C.pasaje=(w,el)=>{const a=w.a;const ch=(BIBLE[a.b]&&BIBLE[a.b].chs[a.c-1])||[];
+  if(!ch.length){el.b.innerHTML=`<p>No encontré ese capítulo en su Biblia.</p>`;return}
+  w.titulo=refTxt(a.b,a.c,a.v1,a.v2);
+  const ver=(typeof BVER!=="undefined"&&BVER&&BVER.abbr)||"";
+  el.b.innerHTML=`<p class="vf-k">${e_(refTxt(a.b,a.c))}${ver?" · "+e_(ver):""}</p><div>${ch.map((t,i)=>{const n=i+1,on=a.v1&&n>=a.v1&&n<=(a.v2||a.v1);return `<span class="vf-v${on?" on":""}" data-v="${n}"><sup>${n}</sup>${e_(t)} </span>`}).join("")}</div>`;
+  const nc=BIBLE[a.b].chs.length;
+  el.f.innerHTML=`${a.c>1?`<button data-a="prev">‹ ${a.c-1}</button>`:""}${a.c<nc?`<button data-a="next">${a.c+1} ›</button>`:""}<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button><button data-a="copiar">Copiar</button><button data-a="apunte">A mis apuntes</button>`;
+  if(a.v1)setTimeout(()=>{const o=el.b.querySelector(".vf-v.on");if(o)el.b.scrollTop=Math.max(0,o.offsetTop-el.b.offsetTop-40)},30)};
+const textoPasaje=a=>{const ch=BIBLE[a.b].chs[a.c-1]||[];const v1=a.v1||1,v2=a.v1?(a.v2||a.v1):ch.length;const ver=(typeof BVER!=="undefined"&&BVER&&BVER.abbr)||"";
+  return ch.slice(v1-1,v2).map((t,i)=>(v2>v1?(v1+i)+" ":"")+t).join(" ")+`\n— ${refTxt(a.b,a.c,a.v1?v1:null,a.v1?v2:null)}${ver?" ("+ver+")":""}`};
+
+C.dicc=(w,el)=>{const D=window.DICC27;if(!D){el.b.innerHTML="<p>El diccionario no está disponible.</p>";return}
+  const x=w.a.id&&D.BY[w.a.id];
+  if(!x){w.titulo="Diccionario bíblico";
+    el.b.innerHTML=`<input class="vf-q" type="search" placeholder="Busque una palabra: Pascua, unción…" value="${e_(w.a.q||"")}" autocomplete="off"><div class="vf-li"></div>`;
+    const q=el.b.querySelector(".vf-q"),li=el.b.querySelector(".vf-li");
+    const pinta=()=>{w.a.q=q.value;const L=D.buscar(q.value).slice(0,60);li.innerHTML=L.map(y=>`<button data-di="${y.id}"><b>${e_(y.t)}</b><span>${e_(y.d)}</span></button>`).join("")||`<p class="muted">No está en el diccionario.</p>`};
+    q.oninput=pinta;pinta();if(!phone())setTimeout(()=>{try{q.focus()}catch(_){}},60);
+    el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button>`;return}
+  w.titulo="Diccionario: "+x.t;
+  el.b.innerHTML=`${w.a.q!=null?`<p><button class="vf-rf" data-a="lista">‹ Volver a la lista</button></p>`:""}<p class="vf-k">${e_(x.t)}</p><p>${e_(x.d)}</p>${x.r.length?`<p class="vf-k">Dónde leerlo</p><div class="vf-chips">${x.r.map(r=>`<button data-vref="${e_(r)}">${e_(r)}</button>`).join("")}</div>`:""}`;
+  el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button><button data-a="copiar">Copiar</button><button data-a="apunte">A mis apuntes</button>`};
+
+C.coment=(w,el)=>{const K=window.COM27,a=w.a;if(!K){el.b.innerHTML="<p>El comentario no está disponible.</p>";return}
+  w.titulo="Comentario: "+refTxt(a.b,a.c);
+  if(!K.listo()){el.b.innerHTML="<p class='muted'>Abriendo el comentario…</p>";K.cargar().then(()=>pintar(w),()=>{el.b.innerHTML="<p>No se pudo abrir el comentario.</p>"});return}
+  const D=K.datos(a.b);if(!D||!D.length){el.b.innerHTML=`<p>${e_(nombre(a.b))} todavía no tiene comentario.</p>`;el.f.innerHTML="";return}
+  const caps=[...new Set(D.map(s=>s.c))];if(!caps.includes(a.c))a.c=caps[0];w.titulo="Comentario: "+refTxt(a.b,a.c);
+  const S=D.filter(s=>s.c===a.c);
+  el.b.innerHTML=S.map(s=>{const on=a.v&&s.v1<=a.v&&s.v2>=a.v;return `<section class="vf-sec${on?" on":""}"><h4>${e_(s.t)}</h4><p><button class="vf-rf" data-vref="${e_(refTxt(a.b,s.c,s.v1,s.v2))}">${e_(refTxt(a.b,s.c,s.v1,s.v2))}</button></p><p>${e_(s.x)}</p></section>`}).join("")+`<p class="vf-k" style="text-transform:none;letter-spacing:0;font-weight:500">Comentario clásico (Matthew Henry, adaptado)</p>`;
+  const i=caps.indexOf(a.c);
+  el.f.innerHTML=`${i>0?`<button data-a="prev">‹ ${caps[i-1]}</button>`:""}${i<caps.length-1?`<button data-a="next">${caps[i+1]} ›</button>`:""}<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button>`;
+  if(a.v)setTimeout(()=>{const o=el.b.querySelector(".vf-sec.on");if(o)el.b.scrollTop=Math.max(0,o.offsetTop-el.b.offsetTop-10)},30)};
+
+C.manual=(w,el)=>{const a=w.a;if(typeof regGet!=="function"){el.b.innerHTML="<p>El manual no está disponible.</p>";return}
+  if(!a.id){w.titulo="Manual de la IPUC";
+    el.b.innerHTML=`<input class="vf-q" type="search" placeholder="Buscar: descargos, fondos, artículo 31…" value="${e_(a.q||"")}" autocomplete="off"><div class="vf-li"><p class="muted">Escriba al menos dos letras.</p></div>`;
+    const q=el.b.querySelector(".vf-q"),li=el.b.querySelector(".vf-li");let tk=0;
+    const pinta=async()=>{a.q=q.value;const my=++tk;if(q.value.trim().length<2){li.innerHTML=`<p class="muted">Escriba al menos dos letras.</p>`;return}
+      let L=[];try{L=await regBuscar(q.value)}catch(_){li.innerHTML=`<p>No se pudo abrir el manual. Abra su archivo con la clave.</p>`;return}if(my!==tk)return;
+      li.innerHTML=L.map(y=>`<button data-rgid="${y.id}"><b>${e_(y.t)}</b><span>${e_(y.p+" · "+y.g+(y.sub?" · "+y.sub:""))}</span></button>`).join("")||`<p class="muted">No encontré artículos con eso.</p>`};
+    q.oninput=pinta;pinta();if(!phone())setTimeout(()=>{try{q.focus()}catch(_){}},60);
+    el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button>`;return}
+  el.b.innerHTML="<p class='muted'>Abriendo…</p>";
+  regGet(a.id).then(it=>{if(!it){el.b.innerHTML="<p>No encontré ese artículo.</p>";return}
+    w.titulo=(it.p.startsWith("Normas")?"Normas · ":"")+it.t;w.texto=`${it.t} · ${it.p} · ${it.g}${it.sub?" ("+it.sub+")":""}\n${it.tx}`;titulo(w);
+    el.b.innerHTML=`${a.q!=null?`<p><button class="vf-rf" data-a="lista">‹ Volver a la lista</button></p>`:""}<p class="vf-k">${e_(it.p)} · ${e_(it.g)}${it.sub?" · "+e_(it.sub):""}</p><p style="font-weight:700;color:var(--titulo,#1D3557)">${e_(it.t)}</p>${String(it.tx||"").split("\n").filter(Boolean).map(t=>`<p>${e_(t.replace(/⟦\d+⟧/g,""))}</p>`).join("")}`},
+   ()=>{el.b.innerHTML="<p>No se pudo abrir el manual. Abra su archivo con la clave.</p>"});
+  el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button><button data-a="copiar">Copiar</button><button data-a="apunte">A mis apuntes</button>`};
+
+C.apuntes=(w,el)=>{w.titulo="Mis apuntes";
+  el.b.innerHTML=`<textarea class="vf-ta" placeholder="Escriba aquí lo que va encontrando mientras estudia. Se guarda solo.">${e_(apuntes())}</textarea>`;
+  const ta=el.b.querySelector("textarea");let tm;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>setApuntes(ta.value),300)};
+  el.f.innerHTML=`<span class="sp"></span><button data-a="copiar">Copiar</button><button data-a="borrar">Borrar todo</button>`};
+
+function pintar(w){const el=w.el;try{C[w.t](w,el)}catch(err){el.b.innerHTML="<p>No se pudo mostrar esto.</p>";try{console.warn(err)}catch(_){}}titulo(w);bandeja()}
+function titulo(w){const b=w.el.root.querySelector(".vf-h b");if(b)b.textContent=w.titulo||"";}
+
+/* ---------- crear, colocar y mover ventanas ---------- */
+function crear(w){const [L,col]=TIPOS[w.t];const r=document.createElement("div");r.className="vf";r.setAttribute("role","dialog");r.setAttribute("aria-label","Ventana de estudio");
+  r.innerHTML=`<div class="vf-h"><span class="vf-ic" style="background:${col}">${L}</span><b></b><button data-a="min" aria-label="Achicar" title="Achicar">–</button><button data-a="size" aria-label="Agrandar" title="Agrandar">⤢</button><button data-a="cerrar" aria-label="Cerrar" title="Cerrar">✕</button></div><div class="vf-b"></div><div class="vf-f"></div>`;
+  document.body.appendChild(r);w.el={root:r,b:r.querySelector(".vf-b"),f:r.querySelector(".vf-f")};
+  r.addEventListener("pointerdown",()=>alFrente(w));
+  r.addEventListener("click",e=>accion(w,e));
+  arrastre(w);colocar(w,true)}
+function colocar(w,nuevo){const r=w.el.root;if(w.min){r.hidden=true;return}r.hidden=false;
+  if(phone()){r.classList.add("phone");const bot=tabsH();const alto=innerHeight-bot;r.style.top="";r.style.left="0";r.style.bottom=bot+"px";
+    r.style.height=Math.round(alto*(w.g?0.9:0.52))+"px";return}
+  r.classList.remove("phone");r.style.bottom="";
+  const VW=innerWidth,VH=innerHeight;
+  if(w.g){const ww=Math.min(VW-48,820),hh=VH-110;Object.assign(r.style,{width:ww+"px",height:hh+"px",left:Math.round((VW-ww)/2)+"px",top:"70px"});return}
+  if(nuevo||w.x==null){const usados=W.filter(x=>x!==w&&!x.min).map(x=>x.slot);let k=0;while(usados.includes(k))k++;w.slot=k;w.w=Math.min(470,Math.round(VW*0.46));w.h=Math.min(440,Math.round(VH*0.52));
+    w.x=VW-w.w-28-34*k;w.y=120+38*k}
+  w.x=Math.max(8,Math.min(w.x,VW-80));w.y=Math.max(8,Math.min(w.y,VH-80));
+  Object.assign(r.style,{width:w.w+"px",height:w.h+"px",left:w.x+"px",top:w.y+"px"})}
+function alFrente(w){W.forEach(x=>{x.el.root.style.zIndex=x===w?"18":"17"})}
+function arrastre(w){const h=w.el.root.querySelector(".vf-h");let s=null;
+  h.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;s={x:e.clientX,y:e.clientY,ox:w.x,oy:w.y,id:e.pointerId,t:Date.now()};try{h.setPointerCapture(e.pointerId)}catch(_){}});
+  h.addEventListener("pointermove",e=>{if(!s||phone()||w.g)return;w.x=s.ox+e.clientX-s.x;w.y=s.oy+e.clientY-s.y;colocar(w)});
+  const fin=e=>{if(!s)return;const dy=e.clientY-s.y;
+    if(phone()&&Math.abs(dy)>50){if(dy<0)w.g=true;else if(w.g)w.g=false;else{achicar(w);s=null;return}colocar(w)}s=null};
+  h.addEventListener("pointerup",fin);h.addEventListener("pointercancel",()=>{s=null})}
+function achicar(w){w.min=true;colocar(w);bandeja()}
+function restaurar(w){if(phone())W.forEach(x=>{if(x!==w&&!x.min){x.min=true;colocar(x)}});
+  else{const ab=W.filter(x=>x!==w&&!x.min);if(ab.length>=3){ab[0].min=true;colocar(ab[0])}}
+  w.min=false;colocar(w);alFrente(w);bandeja()}
+function cerrar(w){const i=W.indexOf(w);if(i<0)return;W.splice(i,1);w.el.root.remove();bandeja()}
+function cerrarTodas(){W.slice().forEach(cerrar);menuCerrar()}
+
+/* abre una ventana; si ya hay una igual, la trae al frente */
+function abrir(o){const t=o.t;if(!TIPOS[t])return;const a=Object.assign({},o);delete a.t;
+  const clave=t+":"+JSON.stringify(a);let w=W.find(x=>x.k===clave);
+  if(!w){if(t==="apuntes")w=W.find(x=>x.t==="apuntes");}
+  if(w){restaurar(w);return w}
+  w={id:++seq,t,a,k:clave,min:false,g:false};W.push(w);crear(w);restaurar(w);pintar(w);return w}
+
+function abrirCita(txt){let r=null;const base=String(txt||"").split(/[,;]/)[0].replace(/^Ex\b/,"Éx").trim();
+  try{r=parseRef(base)||parseRef(base.replace(/[-–]\d+$/,""))||parseRef(base.replace(/:\d.*$/,""))}catch(_){}
+  if(!r){try{toast("No pude abrir esa cita")}catch(_){}return}
+  abrir({t:"pasaje",b:r.b,c:r.c,v1:r.v1||null,v2:r.v1?(r.v2||r.v1):null})}
+
+function accion(w,e){const t=e.target;
+  const rf=t.closest("[data-vref]");if(rf){e.stopPropagation();abrirCita(rf.dataset.vref);return}
+  const di=t.closest("[data-di]");if(di){w.a.id=di.dataset.di;pintar(w);return}
+  const rg=t.closest("[data-rgid]");if(rg){w.a.id=rg.dataset.rgid;pintar(w);return}
+  const b=t.closest("[data-a]");if(!b)return;const a=b.dataset.a,A=w.a;
+  if(a==="min")return achicar(w);
+  if(a==="cerrar")return cerrar(w);
+  if(a==="size"){w.g=!w.g;colocar(w);return}
+  if(a==="lista"){delete A.id;pintar(w);return}
+  if(a==="prev"||a==="next"){const d=a==="prev"?-1:1;
+    if(w.t==="pasaje"){A.c+=d;A.v1=A.v2=null}
+    else if(w.t==="coment"){const D=(window.COM27&&COM27.datos(A.b))||[];const caps=[...new Set(D.map(s=>s.c))];const i=caps.indexOf(A.c);if(caps[i+d])A.c=caps[i+d];A.v=null}
+    w.k=w.t+":"+JSON.stringify(A);pintar(w);w.el.b.scrollTop=0;return}
+  if(a==="grande"){grande(w);return}
+  if(a==="copiar"||a==="apunte"){const tx=textoDe(w);if(!tx)return;
+    if(a==="copiar")copiar(tx);else{const cur=apuntes();setApuntes((cur?cur.replace(/\s+$/,"")+"\n\n":"")+tx);const ap=W.find(x=>x.t==="apuntes");if(ap)pintar(ap);try{toast("Añadido a «Mis apuntes»")}catch(_){}}
+    return}
+  if(a==="borrar"){if(confirm("¿Borrar todos sus apuntes?")){setApuntes("");pintar(w)}return}}
+function textoDe(w){const A=w.a;
+  if(w.t==="pasaje")return textoPasaje(A);
+  if(w.t==="dicc"){const x=window.DICC27&&DICC27.BY[A.id];return x?`${x.t}: ${x.d}${x.r.length?" ("+x.r.join("; ")+")":""}`:""}
+  if(w.t==="manual")return w.texto||"";
+  if(w.t==="apuntes")return apuntes();return ""}
+function grande(w){const A=w.a;achicar(w);
+  try{if(w.t==="pasaje")gb0(A.b,A.c,A.v1?[A.v1,A.v2||A.v1]:null);
+    else if(w.t==="dicc")go("diccionario",A.id?{id:A.id}:{});
+    else if(w.t==="coment")go("comentario",{b:A.b,c:A.c,v:A.v||null});
+    else if(w.t==="manual")go("reglamento",A.id?{open:A.id}:{})}catch(_){}}
+
+/* ---------- bandeja de pestañitas ---------- */
+let tray=null;
+function bandeja(){if(!tray){tray=document.createElement("div");tray.className="vf-tray";tray.setAttribute("aria-label","Ventanas achicadas");document.body.appendChild(tray);
+    tray.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.w){const w=W.find(x=>x.id==b.dataset.w);if(w)restaurar(w)}else if(b.dataset.x==="todas")cerrarTodas();else if(b.dataset.x==="mas")menuAbrir(b)})}
+  const mins=W.filter(w=>w.min);const ver=mins.length>0||W.length>=2;tray.hidden=!ver;if(!ver)return;
+  tray.innerHTML=`<div class="vf-tc">`+mins.map(w=>{const [L,col]=TIPOS[w.t];return `<button data-w="${w.id}"><i style="background:${col}">${L}</i><em>${e_(corto(w))}</em></button>`}).join("")+`</div><button class="x" data-x="mas" aria-label="Abrir otra ventana">＋</button><button class="x" data-x="todas">Cerrar todas</button>`;
+  posTray()}
+const corto=w=>{const t=w.titulo||"";return phone()?t.replace(/^(Diccionario|Comentario|Normas) ?[:·] ?/,""):t};
+function posTray(){if(!tray||tray.hidden)return;let bot=tabsH()+12;
+  if(phone()){const ab=W.find(w=>!w.min);if(ab){const r=ab.el.root.getBoundingClientRect();bot=innerHeight-r.top+10}}
+  tray.style.bottom=bot+"px";let sw=0;if(!phone()){const side=document.querySelector(".side");sw=side&&getComputedStyle(side).display!=="none"?Math.max(0,side.getBoundingClientRect().right):0}tray.style.left=(sw+12)+"px";tray.style.maxWidth=(innerWidth-sw-24)+"px";tray.classList.toggle("ph",phone())}
+addEventListener("resize",()=>{W.forEach(w=>colocar(w));posTray()});
+
+/* ---------- menú «Ventanas» ---------- */
+let menu=null;
+function menuCerrar(){if(menu){menu.remove();menu=null;const b=document.getElementById("bvf");if(b)b.classList.remove("on")}}
+function menuAbrir(anchor){if(menu){menuCerrar();return}
+  const cur=(typeof BSTATE!=="undefined"&&BSTATE&&BSTATE.b!=null)?BSTATE:{b:42,c:3};
+  const comOk=window.COM27&&COM27.libros().includes(+cur.b);
+  const it=(k,ic,t,extra)=>{const [L,col]=TIPOS[ic];return `<button data-m="${k}"${extra||""}><i style="background:${col}">${L}</i>${t}</button>`};
+  menu=document.createElement("div");menu.className="vf-menu";menu.setAttribute("role","menu");
+  menu.innerHTML=`<small>Se abren encima, sin sacarlo de donde está.</small>
+   <div class="vf-pr"><input id="vfref" placeholder="Pasaje: Ro 6:4, Juan 3…" autocomplete="off" enterkeyhint="go"><button data-m="pasaje">Abrir</button></div>
+   ${window.DICC27?it("dicc","dicc","Diccionario bíblico"):""}
+   ${window.COM27?it("coment","coment",comOk?`Comentario de ${e_(refTxt(cur.b,cur.c))}`:"Comentario clásico"):""}
+   ${typeof regGet==="function"?it("manual","manual","Manual de la IPUC"):""}
+   ${it("apuntes","apuntes","Mis apuntes")}
+   <hr><button data-m="citas">${cfgOn()?"✓":"○"}&nbsp; Abrir las citas en ventana</button>
+   ${W.length?`<button data-m="todas">✕&nbsp; Cerrar todas las ventanas</button>`:""}`;
+  document.body.appendChild(menu);const r=anchor.getBoundingClientRect();
+  const mw=menu.offsetWidth,mh=menu.offsetHeight;let x=Math.min(r.right-mw,innerWidth-mw-12);x=Math.max(12,x);let y=r.bottom+8;if(y+mh>innerHeight-10)y=Math.max(10,r.top-mh-8);
+  Object.assign(menu.style,{left:x+"px",top:y+"px"});if(anchor.id==="bvf")anchor.classList.add("on");
+  const inp=menu.querySelector("#vfref");inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();menu.querySelector('[data-m="pasaje"]').click()}};
+  menu.addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const m=b.dataset.m;
+    if(m==="pasaje"){const v=inp.value.trim();if(!v){inp.focus();return}menuCerrar();abrirCita(v);return}
+    menuCerrar();
+    if(m==="dicc")abrir({t:"dicc",q:""});
+    else if(m==="coment"){const b2=comOk?+cur.b:(COM27.libros()[0]);abrir({t:"coment",b:b2,c:comOk?+cur.c:1,v:(typeof SEL!=="undefined"&&SEL&&SEL[0])||null})}
+    else if(m==="manual")abrir({t:"manual",q:""});
+    else if(m==="apuntes")abrir({t:"apuntes"});
+    else if(m==="citas"){try{apSet("vfcitas",cfgOn()?"0":"1")}catch(_){}try{toast(cfgOn()?"Las citas se abrirán en ventana":"Las citas lo llevarán a la Biblia, como antes")}catch(_){}}
+    else if(m==="todas")cerrarTodas()});
+  setTimeout(()=>document.addEventListener("pointerdown",fuera,true),0)}
+function fuera(e){if(!menu){document.removeEventListener("pointerdown",fuera,true);return}if(menu.contains(e.target)||e.target.closest("#bvf,.vf-tray [data-x=mas]"))return;document.removeEventListener("pointerdown",fuera,true);menuCerrar()}
+
+/* botón «Ventanas» en la barra de la Biblia */
+function boton(){const bar=document.querySelector("#view .bib-bar");if(!bar||bar.querySelector("#bvf"))return;
+  const h=`<button class="ibtn bib-vf" id="bvf" type="button" aria-haspopup="menu" aria-label="Ventanas de estudio" title="Ventanas de estudio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="12" rx="2.5"/><path d="M8.5 7.5V6a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 20.5 6v7a2.5 2.5 0 0 1-2.5 2.5h-2.5"/></svg></button>`;
+  const ref=bar.querySelector("#bamp");if(ref)ref.insertAdjacentHTML("beforebegin",h);else bar.insertAdjacentHTML("beforeend",h)}
+document.addEventListener("click",e=>{const b=e.target.closest("#bvf");if(!b)return;e.preventDefault();menuAbrir(b)});
+
+/* ---------- las citas cortas se abren en ventana ---------- */
+let toque={el:null,t:0};
+document.addEventListener("click",e=>{toque={el:e.target,t:Date.now()}},true);
+const RE=/\b\d{1,3}\s*[:.]\s*\d{1,3}\b/;
+function citaVentana(){if(!cfgOn()||Date.now()-toque.t>700||!toque.el||!toque.el.closest)return false;const el=toque.el;
+  if(el.closest(".pu,.topbar,.top,#bpick,.bib-bar,.bib-float,.bk,.vf-menu,.tabs,.side,[data-novf]"))return false;
+  const btn=el.closest("button,a,[role=button],[data-dr],[data-cr],[data-ref]");if(!btn)return false;
+  if(btn.closest(".vf"))return true;
+  if(typeof CURRENT!=="undefined"&&CURRENT==="biblia"&&btn.closest("#view .chapter"))return false;
+  const tx=(btn.textContent||"").replace(/\s+/g," ").trim();
+  return !!(btn.dataset.dr||btn.dataset.cr||(btn.dataset.ref&&btn.closest('#sheet'))||btn.classList.contains("rg-ln")||(tx.length<=34&&RE.test(tx)&&!/volver|leer|abrir/i.test(tx)))}
+let gb0=null;
+(function setup(){if(typeof goBible!=="function"||typeof viewBiblia!=="function"){setTimeout(setup,80);return}
+  if(goBible._vf)return;gb0=goBible;
+  goBible=function(b,c,range){if(citaVentana()){toque.t=0;const enHoja=toque.el&&toque.el.closest&&toque.el.closest("#sheet");if(enHoja)try{closeSheet()}catch(_){}
+      abrir({t:"pasaje",b,c,v1:range?range[0]:null,v2:range?range[1]:null});return}
+    return gb0.apply(this,arguments)};goBible._vf=1;
+  const vb0=viewBiblia;viewBiblia=function(){const r=vb0.apply(this,arguments);try{boton()}catch(_){}return r};
+  new MutationObserver(()=>{if(document.querySelector("#view .bib-bar")&&!document.getElementById("bvf"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+  try{boton()}catch(_){}})();
+
+/* «Abrir en ventana» en el diccionario y en el comentario */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-vfopen]");if(!b)return;e.stopPropagation();try{abrir(JSON.parse(b.dataset.vfopen))}catch(_){}},true);
+new MutationObserver(()=>{const v=document.getElementById("view");if(!v)return;
+  v.querySelectorAll(".di-it.open .di-acts:not([data-vf])").forEach(a=>{a.dataset.vf="1";const id=a.closest(".di-it").dataset.di;a.insertAdjacentHTML("beforeend",`<button class="btn small" data-vfopen='${e_(JSON.stringify({t:"dicc",id}))}'>Abrir en ventana</button>`)});
+  v.querySelectorAll(".cmc-s .cmc-a:not([data-vf])").forEach(a=>{a.dataset.vf="1";const r=a.closest(".cmc-s").querySelector("[data-cr]");if(!r)return;const [b,c,v1]=r.dataset.cr.split(".").map(Number);a.insertAdjacentHTML("beforeend",`<button class="btn small" data-vfopen='${e_(JSON.stringify({t:"coment",b,c,v:v1}))}'>Abrir en ventana</button>`)})
+}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+
+window.VF={abrir,abrirCita,cerrarTodas,lista:()=>W.map(w=>({t:w.t,titulo:w.titulo,min:w.min,g:w.g})),menu:menuAbrir};
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
