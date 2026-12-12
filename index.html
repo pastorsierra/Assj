@@ -5842,7 +5842,7 @@ claves:[["talento","Talento"],["talentos","Talento"],["mina","Mina"],["minas","M
 
 /* ============ Estudio 28: cinco herramientas sin internet ni IA ============
    1. Referencias cruzadas: al tocar «Referencias cruzadas» en la Biblia se abre la lista sin IA
-      (datos de OpenBible.info, CC-BY, en xref.js, que se carga solo al usarla). La IA queda como opción.
+      (la misma xref.json del estudio del versículo, OpenBible.info, CC-BY). La IA queda como opción.
    2. Armonía de los Evangelios (vista «armonia»).
    3. Doctrina apostólica (vista «doctrina»).
    4. Profecías cumplidas en Cristo (vista «profecias»).
@@ -5957,11 +5957,10 @@ function pintaVolver(){document.querySelectorAll(".xr-volver").forEach(x=>x.remo
 (function vigila(){if(typeof _go!=="function"){setTimeout(vigila,80);return}const g0=_go;_go=function(id){if(id!=="biblia"){VOLVER=null;document.querySelectorAll(".xr-volver").forEach(x=>x.remove())}return g0.apply(this,arguments)}})();
 
 /* ================= 1. Referencias cruzadas ================= */
-let _xc=null;const XP={};
-function cargaX(){if(window.XREF_DATA)return Promise.resolve();if(_xc)return _xc;
-  _xc=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="xref.js";sc.async=true;sc.onload=()=>res();sc.onerror=()=>{_xc=null;sc.remove();rej(new Error("xref"))};document.head.appendChild(sc)});return _xc}
-function xDe(b,c,v){if(!window.XREF_DATA)return[];if(!XP[b]){const m={};String(window.XREF_DATA[b]||"").split("\n").forEach(l=>{const i=l.indexOf("=");if(i>0)m[l.slice(0,i)]=l.slice(i+1).split(",")});XP[b]=m}
-  return (XP[b][c+":"+v]||[]).map(r=>{const m=r.match(/^(\d+)\.(\d+)\.(\d+)(?:-(\d+)(?:\.(\d+))?)?$/);if(!m)return null;const b2=+m[1],c1=+m[2],v1=+m[3];
+/* Usa la misma lista que ya tenía la app (xref.json, OpenBible.info, CC-BY), la del estudio del versículo: una sola copia. */
+function cargaX(){return typeof stXref==="function"?stXref():Promise.reject(new Error("xref"))}
+function xDe(b,c,v){const X=(typeof ST!=="undefined"&&ST.xref)||null;if(!X)return[];
+  return String(X[b+"."+c+"."+v]||"").split(";").filter(Boolean).map(r=>{const m=r.match(/^(\d+)\.(\d+)\.(\d+)(?:-(\d+)(?:\.(\d+))?)?$/);if(!m)return null;const b2=+m[1],c1=+m[2],v1=+m[3];
     let c2=c1,v2=v1;if(m[5]){c2=+m[4];v2=+m[5]}else if(m[4])v2=+m[4];return {b:b2,c1,v1,c2,v2}}).filter(Boolean)}
 function hojaX(b,c,vs){const sh=document.getElementById("sheet");if(!sh||!BIBLE)return;
   const tit=`${BIBLE[b].name} ${c}:${vs.length>1?vs[0]+"-"+vs[vs.length-1]:vs[0]}`;
