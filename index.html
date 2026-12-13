@@ -2102,7 +2102,7 @@ let SEROPEN=null;
 function viewSeries(v,opts={}){
   v.innerHTML=`<p class="label" style="margin:0 0 4px">Mis enseñanzas</p><h1>Series para predicar</h1><p class="lede">Mensajes que se predican en orden, una semana tras otra. Ábralos uno por uno o agende la serie completa en el calendario.</p><p class="muted">Cargando…</p>`;
   loadLib().catch(()=>{}).then(()=>{
-  const all=serAll();if(opts.open)SEROPEN=opts.open;
+  const all=serAll();SEROPEN=opts.open||null;
   const card=s=>{const open=SEROPEN===s.id;const bk=serBooks(s);const done=s.refs.filter(r=>predAll()[r]).length;
     return `<article class="sercard${open?" open":""}" data-ser="${esc(s.id)}">
       <button class="serhead" data-sertoggle="${esc(s.id)}" aria-expanded="${open}"><span><b>${esc(s.n)}</b><small>${s.refs.length} mensajes${bk.length?" · "+esc(bk.slice(0,3).join(", ")):""}${done?` · ${done} predicados`:""}${s.lib?"":" · creada por usted"}</small></span><i>${open?"−":"+"}</i></button>
@@ -2118,7 +2118,7 @@ function viewSeries(v,opts={}){
   <div class="serwrap">${libS.map(card).join("")||'<p class="muted">No hay series en el archivo.</p>'}</div>`;
   $("#sernew").onclick=()=>serEdit(null);
   v.onclick=e=>{const t=e.target.closest("button");if(!t)return;const S=id=>serAll().find(x=>x.id===id);
-    if(t.dataset.sertoggle){SEROPEN=SEROPEN===t.dataset.sertoggle?null:t.dataset.sertoggle;viewSeries(v);return}
+    if(t.dataset.sertoggle){const y=window.scrollY;SEROPEN=SEROPEN===t.dataset.sertoggle?null:t.dataset.sertoggle;viewSeries(v,SEROPEN?{open:SEROPEN}:{});try{navRecord(SEROPEN?{open:SEROPEN}:{},y)}catch(_){}window.scrollTo(0,y);return}
     if(t.dataset.serref){const inf=calRefInfo(t.dataset.serref);inf&&inf.open();return}
     if(t.dataset.seragenda){serAgenda(S(t.dataset.seragenda));return}
     if(t.dataset.serpdf){const s=S(t.dataset.serpdf);sharePDFSerie(s.n,s.refs.map(r=>{if(r[0]==="L"){const it=LIB.items[+r.slice(1)];return it?{md:autoFix(libToMd(it),true),t:it.t,r:it.r}:null}const sm=SERMONS.find(x=>"S"+x.id===r);return sm&&sm.ensenanza?{md:sm.ensenanza,t:sm.titulo,r:sm.texto}:null}).filter(Boolean));return}
@@ -2148,7 +2148,7 @@ function serEdit(s){const sh=$("#sheet");const ed=s?{id:s.id||"",n:s.n||"",refs:
     if(t.dataset.dn){const k=+t.dataset.dn;[ed.refs[k+1],ed.refs[k]]=[ed.refs[k],ed.refs[k+1]];render();return}
     if(t.hasAttribute("data-save")){if(!ed.n.trim()){$("#sern").focus();toast("Póngale un nombre a la serie");return}if(!ed.refs.length){toast("Añada al menos un mensaje");return}
       const l=serUser();if(ed.id){const i=l.findIndex(x=>x.id===ed.id);if(i>=0)l[i]={id:ed.id,n:ed.n.trim(),refs:ed.refs}}else{ed.id="s"+Date.now().toString(36);l.push({id:ed.id,n:ed.n.trim(),refs:ed.refs})}
-      serSaveUser(l);closeSheet();SEROPEN=ed.id;toast("Serie guardada");if(CURRENT==="series")viewSeries($("#view"));else go("series")}};
+      serSaveUser(l);closeSheet();SEROPEN=ed.id;toast("Serie guardada");if(CURRENT==="series")viewSeries($("#view"),{open:ed.id});else go("series",{open:ed.id})}};
   })}
 /* agendar todos los mensajes de una serie en el calendario */
 function serAgenda(s){if(!s)return;const sh=$("#sheet");const st={f:puNextSunday(),cada:7,lugar:""};
@@ -2691,7 +2691,7 @@ function quDesc(p){if(p.t==="Place")return "Lugar"+(p.ar&&p.ar!==">"?" · "+quTr
     const ep=QU_EPO[m[2].trim().replace(/^the time of /,"")]||QU_EPO[m[2].trim()];s=(rol||s)+(ep?(d.includes("before Israel")?" · "+ep:" · época de "+ep):"")}
   if(p.tr&&p.tr!==">")s+=" · "+quTr(p.tr);return s.replace(/\bde el\b/g,"del")}
 let QU={q:"",tipo:""};
-function viewQuien(v,opts={}){if(opts.id){QU.id=opts.id}
+function viewQuien(v,opts={}){QU.id=opts.id||null;
   v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Personajes y lugares</h1>${typeof pylSeg==="function"?pylSeg("quien"):""}<p class="lede">Más de 4.000 personas y lugares de la Biblia, con su familia, sus versículos y su nombre en hebreo o griego. Sin internet.</p><div id="quw"><p class="muted">Cargando…</p></div>`;
   bePer().then(P=>{if(CURRENT!=="quien")return;if(QU.id&&P.p[QU.id])return quDetail(v,P,QU.id);quList(v,P)}).catch(()=>{$("#quw").innerHTML=`<p>${esc(BE_SIN)}</p>`})}
 function quList(v,P){const w=$("#quw");if(!P._l){P._l=Object.entries(P.p).map(([u,p])=>({u,p,nn:norm(p.n+" "+p.en),n:(p.d||[]).length}))}
@@ -2701,7 +2701,7 @@ function quList(v,P){const w=$("#quw");if(!P._l){P._l=Object.entries(P.p).map(([
     else L.sort((a,b)=>(a.nn.startsWith(q)?0:1)-(b.nn.startsWith(q)?0:1)||a.p.n.localeCompare(b.p.n,"es"));
     $("#qur").innerHTML=(q?"":`<p class="label">Algunos personajes y lugares</p>`)+(L.length?L.slice(0,80).map(x=>`<button class="hrow" data-u="${esc(x.u)}">${icon(x.p.t==="Place"?"geografia":"personajes","")}<span class="hrow-t"><b>${esc(x.p.n)}</b><small>${esc(quDesc(x.p))}</small></span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true">${ICO.adelante}</svg></button>`).join(""):`<p class="muted">No se encontró «${esc(QU.q)}».</p>`)};
   draw();let tm;$("#quq").oninput=e=>{QU.q=e.target.value;clearTimeout(tm);tm=setTimeout(draw,150)};$("#quf").onsubmit=e=>{e.preventDefault();draw()};$("#qut").onchange=e=>{QU.tipo=e.target.value;draw()};
-  $("#qur").onclick=e=>{const r=e.target.closest("[data-u]");if(r){QU.id=r.dataset.u;quDetail(v,P,QU.id)}}}
+  $("#qur").onclick=e=>{const r=e.target.closest("[data-u]");if(r){const y=window.scrollY;QU.id=r.dataset.u;quDetail(v,P,QU.id);try{navRecord({id:QU.id},y)}catch(_){}}}}
 function quDetail(v,P,u){const p=P.p[u];const w=$("#quw");const link=ids=>(ids||[]).filter(x=>P.p[x]).map(x=>`<button class="chip" data-u="${esc(x)}">${esc(P.p[x].n)}</button>`).join("");
   const fam=[["Padre",p.pa],["Madre",p.ma],["Hermanos",p.hn],["Esposo o esposa",p.co],["Hijos",p.hi],["Fundado por",p.fu],["Habitantes",p.hab]].filter(x=>x[1]&&x[1].some(y=>P.p[y]));
   w.innerHTML=`<button class="btn ghost small" id="quback">${icon("atras","")}Todos los personajes y lugares</button>
@@ -2714,7 +2714,7 @@ function quDetail(v,P,u){const p=P.p[u];const w=$("#quw");const link=ids=>(ids||
   Promise.all((p.d||[]).map(k=>beLex(k).catch(()=>null))).then(Ls=>{const el=$("#quorig");if(!el)return;el.innerHTML=Ls.map((L,i)=>L?`<button class="chip" data-k="${esc(p.d[i])}"><span ${p.d[i][0]==="H"?'dir="rtl" lang="he"':'lang="grc"'}>${esc(beCleanHeb(L[0]))}</span> · ${esc(String(L[1]).replace(/\./g,""))} · ${esc(beStrongNum(p.d[i]))}</button>`:"").join("")});
   beConc().then(C=>{const el=$("#quvs");if(!el)return;const rs=[...new Set((p.d||[]).flatMap(k=>(C[k]||"").split(" ").filter(Boolean)))].sort((a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]});
     let n=30;const draw=()=>{el.innerHTML=`<div class="section-head"><h2>Dónde aparece</h2><span class="muted" style="font-size:13px">${rs.length} ${rs.length===1?"versículo":"versículos"}</span></div><div class="xlist">${rs.slice(0,n).map(s=>`<button class="xrow" data-ref="${s}"><b>${esc(beRefLbl(s))}</b><span>${esc(stCut(beVerseTxt(s),170))}</span></button>`).join("")}</div>${rs.length>n?`<button class="btn small ghost" id="qumore">Ver más (${rs.length-n})</button>`:""}`;const mb=$("#qumore");if(mb)mb.onclick=()=>{n+=60;draw()}};draw()}).catch(()=>{const el=$("#quvs");if(el)el.innerHTML=""});
-  w.onclick=e=>{if(e.target.closest("#quback")){QU.id=null;quList(v,P);return}const c=e.target.closest("[data-u]");if(c){QU.id=c.dataset.u;quDetail(v,P,QU.id);return}
+  w.onclick=e=>{if(e.target.closest("#quback")){QU.id=null;quList(v,P);try{navRecord({},0)}catch(_){}return}const c=e.target.closest("[data-u]");if(c){const y=window.scrollY;QU.id=c.dataset.u;quDetail(v,P,QU.id);try{navRecord({id:QU.id},y)}catch(_){}return}
     const k=e.target.closest("[data-k]");if(k){beWord(k.dataset.k);return}
     const r=e.target.closest("[data-ref]");if(r){const [b,c2,vv]=r.dataset.ref.split(".").map(Number);goBible(b,c2,[vv,vv]);return}
     const a=e.target.closest("[data-a]");if(!a)return;const ak=a.dataset.a;
@@ -2899,10 +2899,10 @@ function viewCuadernos(v){const L=cuAll();if(CU.i>=L.length)CU.i=-1;
 
 /* ---------- 9. Biblioteca de consulta: léxico, introducciones y sus libros en PDF ---------- */
 let LB={tab:"lex",q:""};
-function viewLibros(v,opts={}){if(opts.tab)LB.tab=opts.tab;
+function viewLibros(v,opts={}){LB.tab=opts.tab||"lex";LB.b=opts.b!=null?+opts.b:null;
   v.innerHTML=`<p class="label" style="margin:0 0 4px">Estudio</p><h1>Biblioteca de consulta</h1><p class="lede">Obras de consulta que viajan dentro de la app y los libros en PDF que usted añada. Todo se lee sin internet.</p>
    <div class="seg2" role="tablist">${[["lex","Léxico hebreo y griego"],["intro","Introducciones"],["pdf","Mis libros"],["guardar","Sin internet"]].map(([k,n])=>`<button data-tab="${k}" ${LB.tab===k?'aria-current="page"':""}>${n}</button>`).join("")}</div><div id="lbw" style="margin-top:14px"></div>`;
-  v.querySelector(".seg2").onclick=e=>{const t=e.target.closest("[data-tab]");if(t){LB.tab=t.dataset.tab;go("libros")}};
+  v.querySelector(".seg2").onclick=e=>{const t=e.target.closest("[data-tab]");if(t){LB.tab=t.dataset.tab;go("libros",{tab:t.dataset.tab})}};
   ({lex:lbLex,intro:lbIntro,pdf:lbPdf,guardar:lbGuardar}[LB.tab]||lbLex)($("#lbw"))}
 function lbLex(w){w.innerHTML=`<form class="row" id="lbf" autocomplete="off"><input type="search" id="lbq" value="${esc(LB.q)}" placeholder="Busque en español, en inglés, transliterado o por número: gracia, agape, H7225, G26…" style="flex:1;min-width:220px" aria-label="Buscar en el léxico"></form><div id="lbr" class="qu-list"><p class="muted">Cargando el léxico…</p></div><p class="muted" style="font-size:12px">Léxico breve de STEPBible.org (CC BY), con glosas en español hechas para esta app.</p>`;
   Promise.all([beLexAll("H"),beLexAll("G")]).then(([H,G])=>{const all=[...Object.entries(H),...Object.entries(G)];
@@ -2914,8 +2914,8 @@ function lbLex(w){w.innerHTML=`<form class="row" id="lbf" autocomplete="off"><in
     draw();let tm;$("#lbq").oninput=e=>{LB.q=e.target.value;clearTimeout(tm);tm=setTimeout(draw,200)};$("#lbf").onsubmit=e=>{e.preventDefault();draw()};
     $("#lbr").onclick=e=>{const r=e.target.closest("[data-k]");if(r)beWord(r.dataset.k)}}).catch(()=>{$("#lbr").innerHTML=`<p>${esc(BE_SIN)}</p>`})}
 function lbIntro(w){beIntros().then(I=>{w.innerHTML=`<p class="muted">Introducción breve a cada libro: autor, época, propósito, bosquejo y cómo se revela Cristo en él.</p><div class="bkgrid lb-bk">${BIBLE.map((x,i)=>`<button class="bk" data-b="${i}">${esc(x.name)}</button>`).join("")}</div><div id="lbi"></div>`;
-    w.onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;const i=+b.dataset.b;w.querySelectorAll(".bk").forEach(x=>x.classList.toggle("on",x===b));$("#lbi").innerHTML=`<article class="card lb-intro"><h2>${esc(bName(i))}</h2>${beIntroHTML(I[i],i)}<div class="row be-acts"><button class="btn" data-go2="${i}">Leer ${esc(bName(i))}</button><button class="btn" data-cu="${i}">Guardar en cuaderno</button></div></article>`;$("#lbi").scrollIntoView({behavior:"smooth",block:"start"});
-      $("#lbi").onclick=ev=>{const g=ev.target.closest("[data-go2]");if(g){ev.stopPropagation();BSTATE={b:i,c:1};go("biblia");return}const cu=ev.target.closest("[data-cu]");if(cu){ev.stopPropagation();const it=I[i];cuAddPick({tipo:"nota",t:"Introducción a "+bName(i),n:`${it.t}\nAutor: ${it.a}\nÉpoca: ${it.f}\n${it.p}`})}}}}).catch(()=>{w.innerHTML=`<p>${esc(BE_SIN)}</p>`})}
+    w.onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;const i=+b.dataset.b;if(!LB.silent){try{navRecord({tab:"intro",b:i},window.scrollY)}catch(_){}}w.querySelectorAll(".bk").forEach(x=>x.classList.toggle("on",x===b));$("#lbi").innerHTML=`<article class="card lb-intro"><h2>${esc(bName(i))}</h2>${beIntroHTML(I[i],i)}<div class="row be-acts"><button class="btn" data-go2="${i}">Leer ${esc(bName(i))}</button><button class="btn" data-cu="${i}">Guardar en cuaderno</button></div></article>`;$("#lbi").scrollIntoView({behavior:"smooth",block:"start"});
+      $("#lbi").onclick=ev=>{const g=ev.target.closest("[data-go2]");if(g){ev.stopPropagation();BSTATE={b:i,c:1};go("biblia");return}const cu=ev.target.closest("[data-cu]");if(cu){ev.stopPropagation();const it=I[i];cuAddPick({tipo:"nota",t:"Introducción a "+bName(i),n:`${it.t}\nAutor: ${it.a}\nÉpoca: ${it.f}\n${it.p}`})}}};if(LB.b!=null){const bb=w.querySelector(`[data-b="${LB.b}"]`);if(bb){LB.silent=1;try{bb.click()}finally{LB.silent=0}setTimeout(()=>{const x=document.getElementById("lbi");if(x)x.scrollIntoView({block:"start"})},60)}}}).catch(()=>{w.innerHTML=`<p>${esc(BE_SIN)}</p>`})}
 /* --- Mis libros (PDF guardados en este equipo) --- */
 const PDB={db:null};
 function pdbOpen(){if(PDB.db)return Promise.resolve(PDB.db);return new Promise((res,rej)=>{const r=indexedDB.open("tp-libros",1);r.onupgradeneeded=()=>{r.result.createObjectStore("pdf",{keyPath:"id"})};r.onsuccess=()=>{PDB.db=r.result;res(PDB.db)};r.onerror=()=>rej(r.error)})}
@@ -4825,17 +4825,22 @@ function renderItem(v,id,q){const it=byId(id);if(!it){renderHome(v);return}
   {const w=$("#rgvf");if(w)w.onclick=()=>{try{VF.abrir({t:"manual",id:it.id})}catch(_){}}}
   $("#rgcopy").onclick=async()=>{try{await navigator.clipboard.writeText(plain());toast("Copiado")}catch(_){toast("No se pudo copiar")}};
   $("#rgshare").onclick=async()=>{const t=plain();if(navigator.share){try{await navigator.share({title:it.t,text:t});return}catch(e){if(e&&e.name==="AbortError")return}}try{await navigator.clipboard.writeText(t);toast("Copiado: péguelo donde lo quiera enviar")}catch(_){}};
-  const bk=$("#rgback");if(bk)bk.onclick=()=>{renderHome(v)};
+  const bk=$("#rgback");if(bk)bk.onclick=()=>{renderHome(v);rgNav()};
   wireMark(v,it);
   window.scrollTo({top:0})}
+/* «atrás» paso a paso dentro del manual (dic 2026): cada parte, artículo, guía o caso queda en el historial */
+let RGY=0;document.addEventListener("click",()=>{if(typeof CURRENT!=="undefined"&&CURRENT==="reglamento")RGY=window.scrollY},true);
+function rgNav(open){try{if(typeof navRecord!=="function")return;const st={p:VIEW.part||"",q:VIEW.q||"",m:VIEW.mode||"",t:VIEW.t==null?"":VIEW.t,f:VIEW.f||"",c:VIEW.c||"",o:open||""};navRecord({rv:JSON.stringify(st)},RGY)}catch(_){}}
 window.viewReglamento=function(v,opts={}){
   v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Manual de la IPUC</h1><p class="lede">Abriendo el manual…</p>`;
   regLoad().then(()=>{if(CURRENT!=="reglamento")return;
-    v.onclick=e=>{const a=e.target.closest("[data-rg]");if(a){renderItem(v,a.dataset.rg,VIEW.q.trim().length>1?VIEW.q:"");return}
-      const p=e.target.closest("[data-rgp]");if(p){VIEW.mode="";VIEW.part=p.dataset.rgp;if(!p.closest(".rg-chips"))VIEW.q="";renderHome(v);window.scrollTo({top:0});return}
-      if(e.target.closest("[data-rgh]")){VIEW={part:"",q:""};renderHome(v);return}
+    v.onclick=e=>{const a=e.target.closest("[data-rg]");if(a){renderItem(v,a.dataset.rg,VIEW.q.trim().length>1?VIEW.q:"");rgNav(a.dataset.rg);return}
+      const p=e.target.closest("[data-rgp]");if(p){VIEW.mode="";VIEW.part=p.dataset.rgp;if(!p.closest(".rg-chips"))VIEW.q="";renderHome(v);window.scrollTo({top:0});rgNav();return}
+      if(e.target.closest("[data-rgh]")){VIEW={part:"",q:""};renderHome(v);rgNav();return}
       const n=e.target.closest("[data-rgn]");if(n){const el=$("#rgn"+n.dataset.rgn);if(el){document.querySelectorAll(".rg-notes p").forEach(x=>x.classList.remove("on"));el.classList.add("on");el.scrollIntoView({behavior:"smooth",block:"center"})}}};
-    if(opts.open){VIEW.mode="";renderItem(v,opts.open,"")}else{VIEW={part:"",q:""};renderHome(v)}})
+    if(opts.rv){let st={};try{st=JSON.parse(opts.rv)}catch(_){}VIEW={part:st.p||"",q:st.q||"",mode:st.m||"",t:st.t===""||st.t==null?null:+st.t,f:st.f||"",c:st.c||""};
+      if(st.o)renderItem(v,st.o,VIEW.q.trim().length>1?VIEW.q:"");else if(VIEW.mode)renderMode(v);else renderHome(v)}
+    else if(opts.open){VIEW.mode="";renderItem(v,opts.open,"")}else{VIEW={part:"",q:""};renderHome(v)}})
   .catch(()=>{v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Manual de la IPUC</h1><div class="card">No se pudo abrir el manual. Revise que haya abierto su archivo de enseñanzas con la clave y vuelva a intentar.</div>`})};
 const closeSh=()=>{if(typeof closeSheet==="function")closeSheet();else{const sh=document.getElementById("sheet");if(sh){sh.hidden=true;sh.innerHTML=""}}};
 /* ================= Estudio y defensa (dic 2026) =================
@@ -5069,11 +5074,11 @@ function wireMark(v,it){const art=v.querySelector(".rg-doc");const o=marks()[it.
   const ta=v.querySelector("#rgnote");let tm;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>setMark(it.id,x=>{x.n=ta.value}),350)};
   v.querySelector("#rgtc").onclick=()=>toCaso(it.id)}
 document.addEventListener("click",e=>{if(CURRENT!=="reglamento")return;const v=document.getElementById("view");
-  const m=e.target.closest("[data-rgm]");if(m){e.preventDefault();e.stopPropagation();if(VIEW.mode!==m.dataset.rgm){VIEW.t=null;VIEW.f=""}VIEW.mode=m.dataset.rgm;renderMode(v);return}
-  const t=e.target.closest("[data-rgt]");if(t){VIEW.mode="temas";VIEW.t=+t.dataset.rgt;renderMode(v);return}
+  const m=e.target.closest("[data-rgm]");if(m){e.preventDefault();e.stopPropagation();if(VIEW.mode!==m.dataset.rgm){VIEW.t=null;VIEW.f=""}VIEW.mode=m.dataset.rgm;renderMode(v);rgNav();return}
+  const t=e.target.closest("[data-rgt]");if(t){VIEW.mode="temas";VIEW.t=+t.dataset.rgt;renderMode(v);rgNav();return}
   const f=e.target.closest("[data-rgf]");if(f){VIEW.f=f.dataset.rgf;viewNotas(v);return}
-  const nw=e.target.closest("[data-rgnew]");if(nw){const c=nuevoCaso(nw.dataset.rgnew);VIEW.mode="caso:"+c.id;renderMode(v);return}
-  const cs=e.target.closest("[data-rgcase]");if(cs){VIEW.mode="caso:"+cs.dataset.rgcase;renderMode(v);return}
+  const nw=e.target.closest("[data-rgnew]");if(nw){const c=nuevoCaso(nw.dataset.rgnew);VIEW.mode="caso:"+c.id;renderMode(v);rgNav();return}
+  const cs=e.target.closest("[data-rgcase]");if(cs){VIEW.mode="caso:"+cs.dataset.rgcase;renderMode(v);rgNav();return}
   if(!VIEW.mode||!VIEW.mode.startsWith("caso:"))return;const c=getCaso(VIEW.mode.slice(5));if(!c)return;
   const re=()=>{saveCaso(c);viewCaso(v,c.id)};
   if(e.target.closest("[data-rgcadd]")){c.cargos.push({t:"",arts:[],resp:"",pr:""});re();return}
@@ -7828,9 +7833,9 @@ function vista(v){
    <p class="di-nota">Escrito para el Taller conforme a la doctrina de la IPUC. Las citas abren en su Biblia; las medidas en metros, litros y kilos son aproximadas.</p></div>`;
   const q=v.querySelector("#diq");q.oninput=()=>{S.q=q.value;S.letra="";pintar(v)};pintar(v);
   v.onclick=async e=>{const t=e.target;
-    const c=t.closest("[data-dcat]");if(c){S.cat=c.dataset.dcat;S.letra="";v.querySelectorAll("[data-dcat]").forEach(b=>b.classList.toggle("on",b===c));pintar(v);return}
-    const l=t.closest("[data-dl]");if(l&&!l.disabled){S.letra=S.letra===l.dataset.dl?"":l.dataset.dl;pintar(v);return}
-    const h=t.closest("[data-dt]");if(h){const id=h.dataset.dt;S.open=S.open===id?"":id;const art=h.parentElement;
+    const c=t.closest("[data-dcat]");if(c){const y=window.scrollY;S.cat=c.dataset.dcat;S.letra="";S.open="";try{navRecord({st:JSON.stringify(S)},y)}catch(_){}v.querySelectorAll("[data-dcat]").forEach(b=>b.classList.toggle("on",b===c));pintar(v);return}
+    const l=t.closest("[data-dl]");if(l&&!l.disabled){const y=window.scrollY;S.letra=S.letra===l.dataset.dl?"":l.dataset.dl;S.open="";pintar(v);try{navRecord({st:JSON.stringify(S)},y)}catch(_){}return}
+    const h=t.closest("[data-dt]");if(h){const id=h.dataset.dt;S.open=S.open===id?"":id;try{if(S.open)navRecord({st:JSON.stringify(S)},window.scrollY);else navSet({st:JSON.stringify(S)})}catch(_){}const art=h.parentElement;
       v.querySelectorAll(".di-it.open").forEach(a=>{if(a!==art){a.classList.remove("open");a.querySelector(".di-body")?.remove();a.firstElementChild.setAttribute("aria-expanded","false")}});
       if(S.open){art.classList.add("open");art.insertAdjacentHTML("beforeend",cuerpo(BY[id]));h.setAttribute("aria-expanded","true")}else{art.classList.remove("open");art.querySelector(".di-body")?.remove();h.setAttribute("aria-expanded","false")}return}
     acciones(t)}}
@@ -7875,8 +7880,8 @@ function enGuia(v,r){const grid=v.querySelector(".gu-grid");if(!grid||grid.query
     if(g){const k=g.items.findIndex(i=>i[0]==="familias");g.items.splice(k>=0?k+1:g.items.length,0,["diccionario","Diccionario bíblico"])}else NAV.push({grupo:"Estudiar",items:[["diccionario","Diccionario bíblico"]]})}
   const g0=_go;_go=function(id,opts){if(id!=="diccionario")return g0.apply(this,arguments);
     CURRENT="diccionario";try{history.replaceState(history.state,"","#diccionario")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
-    if(opts&&opts.id&&BY[opts.id]){S.q="";S.cat="";S.letra="";S.open=opts.id}
-    vista(v);if(opts&&opts.id){const a=v.querySelector(`[data-di="${opts.id}"]`);if(a)setTimeout(()=>a.scrollIntoView({block:"center"}),30)}};_go._dic=1;
+    if(opts&&opts.id&&BY[opts.id]){S.q="";S.cat="";S.letra="";S.open=opts.id}else if(opts&&opts.st){try{Object.assign(S,JSON.parse(opts.st))}catch(_){}}else{S.q="";S.cat="";S.letra="";S.open=""}
+    vista(v);const oid=opts&&(opts.id||(opts.st&&S.open));if(oid){const a=v.querySelector(`[data-di="${oid}"]`);if(a)setTimeout(()=>a.scrollIntoView({block:"center"}),30)}};_go._dic=1;
   if(typeof tabOf==="function"&&!tabOf._dic){const t0=tabOf;tabOf=function(id){return id==="diccionario"?"estudio":t0.apply(this,arguments)};tabOf._dic=1}
   if(typeof viewEstudio==="function"&&!viewEstudio._dic){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="diccionario"]')){const q=v.querySelector('.tool-card[data-go="familias"]')||v.querySelector('.tool-card[data-go="quien"]');const h=`<button class="tool-card" data-go="diccionario">${icon("diccionario","ico")}<b>Diccionario bíblico</b><span>${DICC.length} palabras explicadas: doctrina, costumbres, fiestas, el templo, pesos y monedas. Sin internet.</span></button>`;if(q)q.insertAdjacentHTML("afterend",h)}}catch(_){}return r};viewEstudio._dic=1}
   try{renderNav()}catch(_){}
@@ -8826,7 +8831,7 @@ function home(v){const q=S.q.trim();let body="";
   <div id="mmbody">${body}</div></div>`;
   const inp=v.querySelector("#mmq");let tm;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{S.q=inp.value;const pos=inp.selectionStart;home(v);const i2=v.querySelector("#mmq");i2.focus();try{i2.setSelectionRange(pos,pos)}catch(_){}},220)});
   const x=v.querySelector("#mmx");if(x)x.onclick=()=>{S.q="";home(v);v.querySelector("#mmq").focus()};
-  v.onclick=e=>{const b=e.target.closest("[data-mm]");if(b){S.open=b.dataset.mm;try{history.replaceState(history.state,"","#manual")}catch(_){}cer(v,byId(b.dataset.mm));window.scrollTo({top:0})}}}
+  v.onclick=e=>{const b=e.target.closest("[data-mm]");if(b){const y=window.scrollY;S.open=b.dataset.mm;try{history.replaceState(history.state,"","#manual")}catch(_){}cer(v,byId(b.dataset.mm));window.scrollTo({top:0});try{navRecord({id:b.dataset.mm},y)}catch(_){}}}}
 
 function blk(b,c,hi){const [k,a,x]=b;
   if(k==="h"){hi.n++;return `<h2 id="mmh${hi.n}"><small>${hi.n}</small>${fill(a,c)}</h2>`}
@@ -8858,7 +8863,7 @@ function cer(v,c){if(!c){S.open=null;return home(v)}
   <article class="mm-doc">${doc}</article>
   <p class="mm-fin">Manual del Ministro · Pastor Antonio Sierra J.</p></div>`;
   v.onclick=async e=>{const t=e.target;
-    if(t.closest("[data-mmback]")){S.open=null;home(v);window.scrollTo({top:0});return}
+    if(t.closest("[data-mmback]")){S.open=null;home(v);window.scrollTo({top:0});try{navRecord({},0)}catch(_){}return}
     const g=t.closest("[data-mmgo]");if(g){const h=v.querySelector("#mmh"+g.dataset.mmgo);if(h)h.scrollIntoView({behavior:"smooth",block:"start"});return}
     const b=t.closest("[data-mmt]");if(!b)return;const a=b.dataset.mmt;
     if(a==="big"){ls.set("tp_mm_big",!big());const y=window.scrollY;cer(v,c);window.scrollTo({top:y})}
@@ -8868,7 +8873,7 @@ function cer(v,c){if(!c){S.open=null;return home(v)}
   v.querySelectorAll("[data-mmk]").forEach(inp=>inp.addEventListener("input",()=>{setNom(c.id,inp.dataset.mmk,inp.value);const art=v.querySelector(".mm-doc");const h2={n:0};art.innerHTML=(c.bl||[]).map(b=>blk(b,c,h2)).join("");v.querySelectorAll(".mm-nota li").forEach((li,i)=>li.innerHTML=fill(c.nota[i],c))}))}
 function toast(m){try{if(typeof window.toast==="function"&&window.toast!==toast)return window.toast(m)}catch(_){}const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1D3557;color:#fff;padding:10px 16px;border-radius:999px;z-index:9999;font-weight:600";document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 
-function vista(v,opts){if(opts&&opts.id&&byId(opts.id))S.open=opts.id;const c=S.open&&byId(S.open);if(c)cer(v,c);else home(v)}
+function vista(v,opts){S.open=opts&&opts.id&&byId(opts.id)?opts.id:null;const c=S.open&&byId(S.open);if(c)cer(v,c);else home(v)}
 window.MM27={allCer,byId,asText};
 (function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
   if(_go._mm)return;
@@ -9879,7 +9884,7 @@ function calEdit(e,day){const sh=$("#sheet");const ed=e?{...e}:{id:"c"+Date.now(
   };render()})}
 /* ============ atrás y adelante ============ */
 let NAVH=[],NAVI=-1,NAVSKIP=false,NAVPOP=0;
-function navSnap(opts){const o={};["open","q","item","keepSel","vn"].forEach(k=>{if(opts&&opts[k]!=null)o[k]=opts[k]});
+function navSnap(opts){const o={};/* dic 2026: se guardan todos los datos simples del paso (tema, lección, artículo…), no solo algunos, para que «atrás» regrese al mismo lugar */if(opts)Object.keys(opts).forEach(k=>{const x=opts[k];if(x!=null&&k!=="prepFocus"&&k!=="flash"&&(typeof x==="string"||typeof x==="number"||typeof x==="boolean"))o[k]=x});
   return {id:CURRENT,opts:o,ls:{c:LSTATE.c,q:LSTATE.q,f:LSTATE.f,item:LSTATE.item},bs:{...BSTATE},sel:[...SEL],y:0}}
 function navSig(e){return JSON.stringify([e.id,e.opts,e.ls,e.bs,e.sel])}
 function navButtons(){const b=$("#nvb"),f=$("#nvf");if(b)b.disabled=NAVI<=0;if(f)f.disabled=NAVI>=NAVH.length-1}
@@ -9891,6 +9896,8 @@ function navRecord(opts,y0){
   try{NAVI===0?history.replaceState({tp:0},"","#"+CURRENT):history.pushState({tp:NAVI},"","#"+CURRENT)}catch{}
   navButtons();
 }
+/* cambia el paso actual sin crear uno nuevo (ej.: abrir una palabra dentro de una letra) */
+function navSet(opts){if(NAVSKIP||NAVI<0||!NAVH[NAVI])return;NAVH[NAVI].opts=navSnap(opts).opts}
 function navApply(e){
   if($("#pulpit")&&!$("#pulpit").hidden)closePulpit();
   NAVSKIP=true;
