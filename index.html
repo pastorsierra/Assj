@@ -5640,6 +5640,13 @@ st.textContent=`
 :root[data-bibamp] #view .bib.junto .bj-doc{font-size:calc(var(--read-fs,21px) - 3px)}
 :root[data-bibamp] #view .bib-bar{max-width:none}
 @media (max-width:760px){:root[data-bibamp]:has(#view .bib) .content{padding-left:16px!important;padding-right:16px!important}:root[data-bibamp] #view .bib-float{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}}
+:root[data-bibamp]:has(#view .bib) #actionbar.actionbar{left:0!important;bottom:0!important}
+body:has(#view .bib) #actionbar.actionbar{gap:8px}
+@media (min-width:700px){body:has(#view .bib) #actionbar.actionbar{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:8px}}
+@media (max-width:699px){body:has(#view .bib) #actionbar.actionbar:not([hidden]){display:grid!important;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:max-content;justify-content:start;align-items:center;overflow-x:auto}
+ body:has(#view .bib) #actionbar.actionbar .ref{grid-row:1/3}
+ body:has(#view .bib) #actionbar.actionbar.mas{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}}
+body:has(#view .bib):has(#actionbar:not([hidden])) #view .bib .chapter{padding-bottom:calc(var(--ab-h,0px) + 24px)}
 @media (max-width:440px){#view .bib-bar{flex-wrap:wrap;row-gap:4px;column-gap:0}#view .bib-bar>.ibtn{width:38px;min-width:38px;margin:0;padding:0}#view .bib-bar>.bib-aa{width:auto;padding:0 6px}#view .bib-bar .bib-sp{flex:0 0 100%;height:0;margin:0}}
 .bib-jt.on svg{fill:none!important;stroke:currentColor}
 .bib-amp.on{background:var(--azul)!important;color:var(--azul-ink)!important;border-color:var(--azul)!important}
@@ -5647,6 +5654,9 @@ st.textContent=`
 `;
 document.head.appendChild(st);
 const on=()=>{try{return apGet("bibamp")==="1"}catch(_){return false}};
+(function abMide(){const ab=document.getElementById("actionbar");if(!ab){setTimeout(abMide,300);return}
+  const upd=()=>{const h=ab.hidden?0:ab.getBoundingClientRect().height;document.documentElement.style.setProperty("--ab-h",Math.round(h)+"px");ab.classList.toggle("mas",ab.scrollLeft+ab.clientWidth<ab.scrollWidth-6)};
+  try{new ResizeObserver(upd).observe(ab)}catch(_){}new MutationObserver(upd).observe(ab,{attributes:true,childList:true,subtree:true});ab.addEventListener("scroll",upd,{passive:true});addEventListener("resize",upd);upd()})();
 function aplicar(){const r=document.documentElement;if(on())r.setAttribute("data-bibamp","1");else r.removeAttribute("data-bibamp");
   const b=document.getElementById("bamp");if(b){const o=on();b.classList.toggle("on",o);b.setAttribute("aria-pressed",String(o));b.title=o?"Volver al tamaño normal":"Ampliar la Biblia";b.setAttribute("aria-label",b.title);b.querySelector("path").setAttribute("d",o?OFF:ON)}}
 function boton(){const bar=document.querySelector("#view .bib-bar");if(!bar||bar.querySelector("#bamp"))return;const ref=bar.querySelector("#bjunto");
@@ -7979,7 +7989,7 @@ function enGuia(v,r){if(!listo()){if(tiene(r.b))cargar().then(()=>enGuia(v,r),()
   if(!viewGuia._cm){const vg=viewGuia;viewGuia=function(v){const r=vg.apply(this,arguments);try{const R=typeof GU!=="undefined"?GU:null;if(R)setTimeout(()=>enGuia(v,R),380)}catch(e){console.warn(e)}return r};viewGuia._cm=1}
   new MutationObserver(()=>{const ab=document.querySelector('#actionbar [data-a="cmpv"]');if(!ab||ab.parentElement.querySelector('[data-a="com27"]'))return;
     let b=null;try{b=BSTATE.b}catch(_){}if(b==null||!tiene(b))return;
-    ab.insertAdjacentHTML("beforebegin",`<button class="btn small" data-a="com27">Comentario</button>`);
+    ab.insertAdjacentHTML("beforebegin",`<button class="btn small" data-a="com27">Comentario clásico</button>`);
     ab.parentElement.querySelector('[data-a="com27"]').addEventListener("click",e=>{e.stopPropagation();try{if(typeof SEL!=="undefined"&&SEL.length)hoja(BSTATE.b,BSTATE.c,SEL[0])}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
 })();
 window.COM27={datos,libros,del,hoja,cargar,listo};
