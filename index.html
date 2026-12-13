@@ -2276,6 +2276,9 @@ html[data-noai] #lprep,html[data-noai] [data-e="hoja"],html[data-noai] .askbox{d
 .sbar small{font-size:10.5px;color:var(--muted)}
 .srow{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}.srow:last-child{border-bottom:0}
 @media (max-width:560px){.top .mbrand{display:block!important;font-size:0!important;line-height:0}.top .mbrand::before{font-size:16px;margin-right:0;width:30px;height:30px;vertical-align:middle}}
+/* dic 2026: citas y enlaces pequeños, más fáciles de tocar con el dedo (sin mover el texto) */
+.cmc-r{padding-block:7px!important}
+.e28-ref button,#view .linkbtn{padding-top:6px!important;padding-bottom:6px!important;margin-top:-6px;margin-bottom:-6px}
 `;document.head.appendChild(s)})();
 
 /* ============ Herramientas de estudio sin IA y sin internet (oct 2026) ============
@@ -4832,7 +4835,7 @@ window.viewReglamento=function(v,opts={}){
       const p=e.target.closest("[data-rgp]");if(p){VIEW.mode="";VIEW.part=p.dataset.rgp;if(!p.closest(".rg-chips"))VIEW.q="";renderHome(v);window.scrollTo({top:0});return}
       if(e.target.closest("[data-rgh]")){VIEW={part:"",q:""};renderHome(v);return}
       const n=e.target.closest("[data-rgn]");if(n){const el=$("#rgn"+n.dataset.rgn);if(el){document.querySelectorAll(".rg-notes p").forEach(x=>x.classList.remove("on"));el.classList.add("on");el.scrollIntoView({behavior:"smooth",block:"center"})}}};
-    if(opts.open)renderItem(v,opts.open,"");else{VIEW={part:"",q:""};renderHome(v)}})
+    if(opts.open){VIEW.mode="";renderItem(v,opts.open,"")}else{VIEW={part:"",q:""};renderHome(v)}})
   .catch(()=>{v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Manual de la IPUC</h1><div class="card">No se pudo abrir el manual. Revise que haya abierto su archivo de enseñanzas con la clave y vuelva a intentar.</div>`})};
 const closeSh=()=>{if(typeof closeSheet==="function")closeSheet();else{const sh=document.getElementById("sheet");if(sh){sh.hidden=true;sh.innerHTML=""}}};
 /* ================= Estudio y defensa (dic 2026) =================
@@ -4853,10 +4856,10 @@ const st2=document.createElement("style");st2.textContent=`
 .rg-c.imp,.rg-c.fav,.rg-c.rev{border-left:8px solid var(--mk)}
 .rg-it.imp,.rg-it.fav,.rg-it.rev{box-shadow:inset 5px 0 0 var(--mk)}
 .rg-doc.imp,.rg-doc.fav,.rg-doc.rev{border-left:6px solid var(--mk)}
-.rg-doc .tx [data-bi].mk{background:#FFF1B8;box-shadow:-6px 0 0 #FFF1B8,6px 0 0 #FFF1B8;border-radius:4px}
+.rg-doc .tx [data-bi].mk{background:rgba(245,197,66,.32);box-shadow:-6px 0 0 rgba(245,197,66,.32),6px 0 0 rgba(245,197,66,.32);border-radius:4px}
 .rg-doc.pmode .tx [data-bi]{cursor:pointer;outline:1px dashed rgba(29,53,87,.25);outline-offset:3px;border-radius:4px}
 .rg-ln{border:0;background:none;padding:0;font:inherit;color:var(--azul,#1D3557);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
-.rg-note{font-size:14px;color:var(--ink,#1B2230);background:#FFF8DC;border-radius:8px;padding:6px 9px;margin-top:6px;display:block;white-space:pre-wrap}
+.rg-note{font-size:14px;color:var(--ink,#1B2230);background:rgba(245,197,66,.18);border-radius:8px;padding:6px 9px;margin-top:6px;display:block;white-space:pre-wrap}
 .rg-step{border:1px solid var(--line,#E2DFD7);border-radius:16px;background:var(--surface,#fff);padding:14px 16px;margin:0 0 12px}
 .rg-step h3{margin:0 0 6px;font-size:17px;color:var(--azul,#1D3557)}
 .rg-step p{margin:0 0 8px;font-size:15.5px;line-height:1.55}
@@ -4864,7 +4867,7 @@ const st2=document.createElement("style");st2.textContent=`
 .rg-step label.ck{display:flex;gap:10px;align-items:flex-start;font-size:15px;background:var(--sunk,#F6F4EF);padding:9px 11px;border-radius:10px;cursor:pointer}
 .rg-step label.ck input{width:20px;height:20px;flex:none;margin-top:1px}
 .rg-rel{margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--sunk,#F6F4EF)}.rg-rel b{display:block;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#69707C);margin-bottom:8px}.rg-rel .arts{display:flex;flex-wrap:wrap;gap:6px}
-.rg-warn{background:#FFF3D6;border:1px solid #E5C56B;border-radius:12px;padding:10px 12px;font-size:14.5px;margin:0 0 14px}
+.rg-warn{background:rgba(229,197,107,.18);border:1px solid rgba(201,162,74,.6);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:0 0 14px}
 .rg-case{display:grid;gap:12px}
 .rg-case .fld{display:grid;gap:4px}.rg-case .fld>span{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#69707C)}
 .rg-case input,.rg-case textarea,.rg-case select{width:100%;font:inherit;font-size:15.5px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit}
@@ -8902,7 +8905,7 @@ st.textContent=`
 .vf-b .vf-k{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#69707C);margin:0 0 6px}
 .vf-b p{margin:0 0 10px}
 .vf-v{display:inline}.vf-v sup{color:var(--oro-t,#B8860B);font-weight:700;font-size:.72em;margin:0 3px 0 2px}
-.vf-v.on{background:var(--mark,#FFF1B8);border-radius:4px;box-shadow:0 0 0 2px var(--mark,#FFF1B8)}
+.vf-v.on{background:rgba(245,197,66,.32);border-radius:4px;box-shadow:0 0 0 2px rgba(245,197,66,.32)}
 .vf-rf{all:unset;cursor:pointer;color:var(--titulo,#1D3557);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .vf-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .vf-chips button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;background:var(--sunk,#F1F4F8);font-size:13.5px;font-weight:600;color:var(--titulo,#1D3557)}
@@ -9153,7 +9156,7 @@ let gb0=null;
       abrir({t:"pasaje",b,c,v1:range?range[0]:null,v2:range?range[1]:null});return}
     return gb0.apply(this,arguments)};goBible._vf=1;
   const vb0=viewBiblia;viewBiblia=function(){const r=vb0.apply(this,arguments);try{boton()}catch(_){}return r};
-  new MutationObserver(()=>{if(document.querySelector("#view .bib-bar")&&!document.getElementById("bvf"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+  new MutationObserver(()=>{if(menu&&!document.querySelector("#view .bib-bar #bvf.on"))menuCerrar();if(document.querySelector("#view .bib-bar")&&!document.getElementById("bvf"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
   try{boton()}catch(_){}})();
 
 /* «Abrir en ventana» en el diccionario y en el comentario */
