@@ -9383,6 +9383,102 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-e="esave"]
 window.WED={mdToEd,edToMd};
 })();
 
+/* ============ Pegar desde Claude (dic 2026) ============
+   En Mis enseñanzas, junto a «Nueva enseñanza», el botón «Pegar desde Claude»:
+   el pastor copia en la app de Claude la enseñanza que le preparó y la pega aquí.
+   Acepta: markdown (lo normal al copiar una respuesta de Claude), el mismo texto dentro de un
+   bloque ```, texto sin formato (se le da forma básica) y el archivo/JSON «taller-del-predicador».
+   Muestra una vista previa, deja escoger la carpeta y la guarda con Store.saveSermon.
+   No toca nada más. Taller y Kerigma. */
+(function(){
+const st=document.createElement("style");st.id="pegar29";
+st.textContent=`
+#pegbtn{padding:12px 16px}
+.peg-ta{width:100%;box-sizing:border-box;min-height:150px;font:15px/1.5 var(--f-ui,system-ui);padding:12px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:inherit;resize:vertical}
+.peg-prev{max-height:42vh;overflow:auto;border:1px solid var(--line,#E2DFD7);border-radius:14px;padding:14px 16px;margin:10px 0;background:var(--paper,var(--surface,#fff))}
+.peg-meta{display:grid;gap:8px;margin:10px 0}
+.peg-meta label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted,#69707C)}
+.peg-meta input,.peg-meta select{font:inherit;font-size:16px;font-weight:400;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff);color:var(--ink,inherit)}
+.peg-aviso{font-size:14px;padding:9px 12px;border-radius:10px;background:rgba(229,197,107,.2);border:1px solid rgba(201,162,74,.55);margin:8px 0}
+.peg-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+`;
+document.head.appendChild(st);
+
+/* ---------- convertir lo pegado ---------- */
+function analizar(raw){let t=String(raw||"").replace(/\r/g,"").replace(/\u00a0/g," ").trim();if(!t)return null;
+  const f=t.match(/```[a-zA-Z]*\s*\n([\s\S]*?)\n```/);if(f&&f[1].trim().length>40)t=f[1].trim();
+  if(/^[\[{]/.test(t)){try{const d=JSON.parse(t);if(d&&d.app==="taller-del-predicador"&&Array.isArray(d.sermones))return {json:d};}catch(_){}}
+  const L=t.split("\n");
+  const conFormato=L.some(l=>/^\s*(#{1,6}\s|>\s?|[-*]\s|\d+[.)]\s)|\*\*.+\*\*/.test(l));
+  if(!conFormato){/* texto sin formato: cada línea es un párrafo; la primera es el título */
+    const out=[];let primera=true;
+    for(let l of L){l=l.trim();if(!l)continue;
+      if(primera){out.push("# "+l);primera=false;continue}
+      if(/^[•·▪◦]\s*/.test(l)){out.push("- "+l.replace(/^[•·▪◦]\s*/,""));continue}
+      if(/^(I{1,3}|IV|VI{0,3}|IX|X{1,2})[.)]\s+\S/.test(l)&&l.length<90){out.push("## "+l);continue}
+      if(/^(Introducci[oó]n|Conclusi[oó]n|Textos de apoyo)\b/i.test(l)&&l.length<40){out.push("## "+l.replace(/:$/,""));continue}
+      out.push(l)}
+    t=out.reduce((s,l,i)=>s+(i===0?"":(l.startsWith("- ")&&out[i-1].startsWith("- ")?"\n":"\n\n"))+l,"")}
+  const lines=t.split("\n");
+  let titulo="";const h=lines.find(l=>/^#\s+\S/.test(l));
+  if(h)titulo=h.replace(/^#\s+/,"").replace(/\*\*/g,"").trim();
+  else{const p=lines.find(l=>l.trim());titulo=(p||"").replace(/^[#>*\-\s]+|\*\*/g,"").trim().slice(0,120);t="# "+titulo+"\n\n"+lines.slice(lines.indexOf(p)+1).join("\n").trim()}
+  // texto clave: la primera cita «> Referencia — texto»
+  let texto="";const q=lines.find(l=>/^>\s*\S/.test(l));
+  if(q){const m=q.replace(/^>\s*/,"").replace(/^\((RVR1960|NTV|NVI|DHH|TLA)\)\s*/,"").match(/^([1-3]?\s?[A-Za-zÁÉÍÓÚáéíóúÑñ.]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ.]+)?\s\d+(?::[\d,\-–\s]+)?)\s*[—–-]/);if(m)texto=m[1].trim()}
+  // una línea «Texto: …» o «Texto base: …» también sirve
+  if(!texto){const tl=lines.find(l=>/^\**\s*Texto( base| clave)?\s*:/i.test(l));if(tl)texto=tl.replace(/^\**\s*Texto( base| clave)?\s*:\**\s*/i,"").replace(/\*\*/g,"").trim().slice(0,60)}
+  const secciones=lines.filter(l=>/^##\s/.test(l)).length;
+  const palabras=t.replace(/[#*>=\-]/g," ").split(/\s+/).filter(Boolean).length;
+  return {md:t.trim()+"\n",titulo,texto,secciones,palabras}}
+
+/* ---------- la hoja ---------- */
+function abrir(){const sh=document.getElementById("sheet");if(!sh)return;
+  const catSel=(typeof LSTATE!=="undefined"&&LSTATE.c!=null&&LSTATE.c!=="sin"&&CATS[LSTATE.c])?CATS[LSTATE.c][0]:"";
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Pegar desde Claude"><div class="sheet-h"><h2>Pegar desde Claude</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
+   <p class="muted" style="margin:0 0 10px;font-size:14px">En la app de Claude, copie la enseñanza que le preparé (o el bloque listo para copiar que le dejo al final) y péguela aquí. Entra con su formato: títulos, citas, resaltados y frases de impacto.</p>
+   <div class="peg-acc" style="margin:0 0 10px"><button class="btn primary" id="pegclip">Pegar lo que copié</button></div>
+   <textarea class="peg-ta" id="pegta" placeholder="…o mantenga presionado aquí y toque «Pegar»"></textarea>
+   <div id="pegres"></div></div>`;
+  sh.hidden=false;
+  const ta=sh.querySelector("#pegta"),res=sh.querySelector("#pegres");let A=null;
+  const pinta=()=>{A=analizar(ta.value);if(!A){res.innerHTML="";return}
+    if(A.json){const n=A.json.sermones.length;res.innerHTML=`<div class="peg-aviso">Es un archivo de enseñanzas del Taller con <b>${n}</b> enseñanza${n===1?"":"s"}.</div><div class="peg-acc"><button class="btn primary" id="pegok">Añadir a Mis enseñanzas</button></div>`;return}
+    const ya=(Store.localAll()||[]).find(s=>(s.titulo||"").trim().toLowerCase()===A.titulo.toLowerCase());
+    res.innerHTML=`<div class="peg-meta">
+       <label>Título<input id="pegt" value="${esc(A.titulo)}"></label>
+       <label>Texto clave<input id="pegx" value="${esc(A.texto)}" placeholder="Ej. Juan 3:16"></label>
+       <label>Carpeta<select id="pegc">${catOptions(catSel)}</select></label></div>
+     ${ya?`<div class="peg-aviso">Ya tiene una enseñanza llamada «${esc(ya.titulo)}». Si la guarda, quedarán las dos.</div>`:""}
+     <p class="muted" style="font-size:13.5px;margin:6px 0 0">${A.secciones} ${A.secciones===1?"sección":"secciones"} · unas ${A.palabras} palabras · Vista previa:</p>
+     <div class="peg-prev md paper">${md(A.md)}</div>
+     <div class="peg-acc"><button class="btn primary" id="pegok">Guardar en Mis enseñanzas</button><button class="btn" id="pegarm">Guardar y abrir para editar</button></div>`};
+  let tm;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(pinta,250)};
+  sh.querySelector("#pegclip").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t||!t.trim()){toast("No hay nada copiado todavía");return}ta.value=t;pinta();ta.scrollTop=0}catch(_){toast("Mantenga presionado el cuadro y toque «Pegar»",3200);ta.focus()}};
+  sh.onclick=async e=>{
+    if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}
+    const ok=e.target.closest("#pegok,#pegarm");if(!ok||!A)return;
+    if(A.json){const cur=Store.localAll();const byId=new Map(cur.map(s=>[s.id,s]));let nu=0,up=0;
+      for(const s of A.json.sermones){if(!s||!s.id)continue;const o=byId.get(s.id);if(!o){byId.set(s.id,s);nu++}else if((s.actualizado||"")>(o.actualizado||"")){byId.set(s.id,Object.assign({},o,s));up++}}
+      if(!nu&&!up){toast("Ya tenía esas enseñanzas");return}
+      Store.localSave([...byId.values()]);closeSheet();toast(`${nu?nu+" nueva"+(nu===1?"":"s"):""}${nu&&up?" y ":""}${up?up+" actualizada"+(up===1?"":"s"):""}. Ya están en Mis enseñanzas.`,4000);setTimeout(()=>location.reload(),1400);return}
+    const titulo=(sh.querySelector("#pegt").value||A.titulo).trim()||"Enseñanza de Claude";
+    let mdTxt=A.md;if(titulo!==A.titulo)mdTxt=mdTxt.replace(/^#\s+.*$/m,"# "+titulo);
+    ok.disabled=true;
+    try{const id=await Store.saveSermon({titulo,texto:sh.querySelector("#pegx").value.trim(),categoria:sh.querySelector("#pegc").value,culto:"dominical",estado:"listo",fecha:"",notas:"",enserie:false,serie:"",ensenanza:mdTxt});
+      closeSheet();toast("Guardada en Mis enseñanzas");
+      if(ok.id==="pegarm"){go("sermones",{open:id});setTimeout(()=>{const b=document.querySelector('[data-e="edit"]');if(b)b.click()},500)}else go("sermones",{open:id})}
+    catch(err){ok.disabled=false;toast("No se pudo guardar. Intente otra vez.")}};
+  setTimeout(()=>{try{ta.focus({preventScroll:true})}catch(_){}},80)}
+
+/* botón junto a «Nueva enseñanza» */
+function boton(){const nb=document.getElementById("newbtn");if(!nb||document.getElementById("pegbtn"))return;
+  nb.insertAdjacentHTML("afterend",`<button class="btn" id="pegbtn" type="button">Pegar desde Claude</button>`)}
+document.addEventListener("click",e=>{if(e.target.closest("#pegbtn")){e.preventDefault();abrir()}});
+new MutationObserver(()=>{if(document.getElementById("newbtn")&&!document.getElementById("pegbtn"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+window.PEGAR={analizar,abrir};
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
