@@ -9805,6 +9805,175 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#pp
   if((location.hash||"")==="#copias"&&CURRENT!=="copias")go("copias")})();
 })();
 
+/* ============ Interfaz 2027 (Taller 2027 · Etapa 2) ============
+   1. Menú que se recoge (iPad): «Recoger menú» lo deja en una franja de íconos con su nombre debajo y gana espacio.
+      Se recuerda (clave nueva tp_rail). Al armar una enseñanza se recoge solo mientras escribe.
+   2. «Mis favoritas» arriba del menú (clave nueva tp_favs) y grupos plegables (clave nueva tp_navfold).
+      «Editar» pone una estrella en cada herramienta para escoger las favoritas.
+   3. Mis enseñanzas: «Siga preparando», filtros en botones (el selector de siempre queda por dentro) y tarjetas
+      con el color de su estado.
+   4. Estudio: el aviso de la IA baja a la parte de la IA. Herramientas en tarjetas de dos o tres columnas.
+   5. Ajustes en pestañas: Apariencia · Copias · Seguridad · Biblias · IA (nada se quita, solo se ordena).
+   6. Botones de abajo de «Armar» que ya no se cortan.
+   No cambia datos ni nombres de almacenamiento. Va en el Taller y en Kerigma. */
+(function(){
+const css=document.createElement("style");css.id="interfaz30";
+css.textContent=`
+/* ---- 1. franja de íconos ---- */
+#railbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 12px;border-radius:10px;font-size:12.5px;font-weight:650;color:var(--muted);border:1px dashed var(--line)}
+#railbtn:hover{color:var(--azul);border-color:var(--azul)}
+#railbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:740px){
+ :root[data-ui="moderno"][data-rail] .app{grid-template-columns:88px minmax(0,1fr)!important}
+ :root[data-ui="moderno"][data-rail] .actionbar{left:88px!important}
+ :root[data-rail] .side{padding-left:max(6px,env(safe-area-inset-left,0px))!important;padding-right:6px!important;align-items:stretch}
+ :root[data-rail] .side .brand b,:root[data-rail] .side .brand span{display:none!important}
+ :root[data-rail] .side .brand{padding:2px 0 12px!important;display:flex;justify-content:center}
+ :root[data-rail] .side .navgroup:not(.primary):not(.fav){display:none!important}
+ :root[data-rail] .side .nav{flex-direction:column!important;justify-content:center;text-align:center;gap:4px!important;padding:8px 2px!important;font-size:10.5px!important;line-height:1.15;font-weight:600!important;overflow-wrap:anywhere}
+ :root[data-rail] .side .navgroup.fav h6{margin:12px 0 4px!important;text-align:center;font-size:9px!important;justify-content:center}
+ :root[data-rail] .side .navgroup.fav h6 .fe,:root[data-rail] .side .navgroup.fav .fhint{display:none}
+ :root[data-rail] .side .sidefoot{flex-direction:column;align-items:center}
+ :root[data-rail] .side .savebadge.side{display:none!important}
+ :root[data-rail] #railbtn{justify-content:center;padding:8px 4px;font-size:10px;flex-direction:column;gap:2px}
+}
+@media (max-width:739px){#railbtn{display:none}}
+/* ---- 2. favoritas y grupos plegables ---- */
+.side .navgroup h6{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.side .navgroup h6 .cnt{font-size:10.5px;letter-spacing:0;opacity:.85;display:flex;gap:4px;align-items:center}
+.side .navgroup h6 .cnt i{font-style:normal;display:inline-block;transition:transform .2s}
+.side .navgroup:not(.folded) h6 .cnt i{transform:rotate(90deg)}
+.side .navgroup.folded .nav{display:none!important}
+.side .navgroup.fav h6{cursor:default;color:var(--oro,#A97A12)!important;opacity:1!important}
+.side .navgroup.fav h6 .fe{all:unset;cursor:pointer;font-size:11px;letter-spacing:.04em;text-transform:none;color:var(--azul);font-weight:650;padding:2px 6px;border-radius:6px}
+.side .fhint{margin:2px 12px 6px;font-size:12px;color:var(--muted);line-height:1.35}
+.side .nav .star{margin-left:auto;flex:none;font-size:17px;line-height:1;color:#C9CED8;padding:0 2px}
+.side .nav .star.on{color:#E0A526}
+:root.fav-edit .side .navgroup.folded .nav{display:flex!important}
+/* ---- 3. Mis enseñanzas ---- */
+#sigue{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:18px 20px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#14305A,#1F4E78);box-shadow:0 6px 18px rgba(20,48,90,.18)}
+#sigue .tx{flex:1 1 260px;min-width:0}
+#sigue .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#E2BE6A}
+#sigue h2{margin:4px 0 2px;color:#fff;font:600 25px/1.15 var(--f-title,Georgia,serif);overflow-wrap:anywhere}
+#sigue p{margin:0;color:rgba(255,255,255,.85);font-size:14px}
+#sigue .btn{background:#F2C94C;border-color:#F2C94C;color:#3a2a00;font-weight:700}
+#sigue .otras{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#sigue .otras button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff}
+#fchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+#fchips button{all:unset;cursor:pointer;box-sizing:border-box;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:650;color:var(--ink)}
+#fchips button[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:var(--azul-ink,#fff)}
+.fsel-hid{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+@media (min-width:740px){#view .sermon-list{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px!important}}
+#view .sermon-list .sitem{position:relative;border-left:6px solid #C9A24B!important;border-radius:16px!important}
+#view .sermon-list .sitem:has(.pill.idea){border-left-color:#6B5BD6!important}
+#view .sermon-list .sitem:has(.pill.prep){border-left-color:#E8920C!important}
+#view .sermon-list .sitem:has(.pill.listo){border-left-color:#2D6CA3!important}
+#view .sermon-list .sitem:has(.pill.predicado){border-left-color:#2FA36F!important}
+#view .sermon-list .sitem b{font-family:var(--f-title,Georgia,serif)!important;font-size:19px!important;line-height:1.2;color:var(--titulo,var(--azul))}
+/* ---- 4. Estudio ---- */
+@media (min-width:1100px){#view .grid2:has(> .tool-card){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+#view .noai-note.i30{margin-top:10px}
+/* ---- 5. Ajustes en pestañas ---- */
+#ajtabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:6px;border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
+#ajtabs::-webkit-scrollbar{display:none}
+#ajtabs button{all:unset;cursor:pointer;flex:none;padding:9px 15px;border-radius:11px;font-size:14.5px;font-weight:650;color:var(--muted)}
+#ajtabs button[aria-selected="true"]{background:var(--azul);color:var(--azul-ink,#fff)}
+.ajt[hidden]{display:none!important}
+/* ---- 6. barra de Armar ---- */
+.arm-actions{flex-wrap:wrap!important;overflow:visible!important}
+.arm-actions .btn{flex:1 1 auto;justify-content:center;white-space:normal}
+`;document.head.appendChild(css);
+
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const root=document.documentElement;
+const ICR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>';
+const ICL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg>';
+const FAV0=["concordancia","guia","comentario","manual"];
+const favs=()=>{const a=ls.get("tp_favs",null);return Array.isArray(a)?a:FAV0.slice()};
+const folds=()=>{const o=ls.get("tp_navfold",null);return o&&typeof o==="object"?o:null};
+function nombreDe(id){for(const g of NAV)for(const [i,n] of g.items)if(i===id)return n;return null}
+function railOn(){return !!ls.get("tp_rail",false)}
+function aplicaRail(){const temp=typeof CURRENT!=="undefined"&&CURRENT==="armar";if(railOn()||temp)root.setAttribute("data-rail","");else root.removeAttribute("data-rail")}
+
+/* ---------- 1 y 2: menú ---------- */
+function decorarMenu(){const sn=document.getElementById("sidenav");if(!sn||typeof NAV==="undefined")return;
+  aplicaRail();
+  if(!sn.querySelector("#railbtn")){const r=railOn();sn.insertAdjacentHTML("afterbegin",`<button id="railbtn" type="button" aria-label="${r?"Abrir menú":"Recoger menú"}">${r?ICL:ICR}<span>${r?"Abrir":"Recoger menú"}</span></button>`)}
+  // favoritas
+  const F=favs().filter(id=>nombreDe(id));const edit=root.classList.contains("fav-edit");
+  const prim=sn.querySelector(".navgroup.primary");
+  if(prim&&!sn.querySelector(".navgroup.fav")){const cur=(typeof NAVALIAS!=="undefined"&&NAVALIAS[CURRENT])||CURRENT;
+    prim.insertAdjacentHTML("afterend",`<div class="navgroup fav"><h6><span>★ Mis favoritas</span><button class="fe" type="button" data-fe>${edit?"Listo":"Editar"}</button></h6>${F.map(id=>`<button class="nav" data-go="${H(id)}" ${id===cur?'aria-current="page"':""}>${icon(id,"")}${H(nombreDe(id))}</button>`).join("")}${!F.length||edit?`<p class="fhint">${edit?"Toque la estrella de cada herramienta para ponerla o quitarla de aquí.":"Toque «Editar» para escoger sus herramientas favoritas."}</p>`:""}</div>`)}
+  // grupos plegables
+  const fo=folds();
+  sn.querySelectorAll(".navgroup:not(.primary):not(.fav)").forEach(g=>{const h=g.querySelector("h6");if(!h||h.dataset.i30)return;h.dataset.i30=1;
+    const name=h.textContent.trim();const n=g.querySelectorAll(".nav").length;
+    h.innerHTML=`<span>${H(name)}</span><span class="cnt">${n}<i>▸</i></span>`;h.dataset.g=name;h.setAttribute("role","button");
+    const tieneActual=!!g.querySelector('.nav[aria-current="page"]');
+    const plegado=fo?!!fo[name]:true;
+    if(plegado&&!tieneActual)g.classList.add("folded")});
+  // estrellas en modo editar
+  if(edit)sn.querySelectorAll(".navgroup:not(.primary):not(.fav) .nav[data-go]").forEach(b=>{if(b.querySelector(".star"))return;const id=b.dataset.go;b.insertAdjacentHTML("beforeend",`<span class="star${F.includes(id)?" on":""}" data-star="${H(id)}" role="button" aria-label="Favorita">${F.includes(id)?"★":"☆"}</span>`)})}
+document.addEventListener("click",e=>{
+  const rb=e.target.closest&&e.target.closest("#railbtn");if(rb){e.preventDefault();ls.set("tp_rail",!railOn());try{renderNav()}catch(_){}return}
+  const fe=e.target.closest&&e.target.closest("[data-fe]");if(fe){e.preventDefault();e.stopPropagation();root.classList.toggle("fav-edit");try{renderNav()}catch(_){}return}
+  const st=e.target.closest&&e.target.closest("[data-star]");if(st){e.preventDefault();e.stopPropagation();const id=st.dataset.star;const F=favs();const i=F.indexOf(id);if(i>=0)F.splice(i,1);else F.push(id);ls.set("tp_favs",F);try{renderNav()}catch(_){}return}
+  const h=e.target.closest&&e.target.closest("#sidenav .navgroup:not(.fav) h6[data-g]");if(h){const g=h.closest(".navgroup");g.classList.toggle("folded");const o=folds()||{};
+    document.querySelectorAll("#sidenav .navgroup:not(.primary):not(.fav) h6[data-g]").forEach(x=>{o[x.dataset.g]=x.closest(".navgroup").classList.contains("folded")});ls.set("tp_navfold",o)}
+},true);
+
+/* ---------- 3: Mis enseñanzas ---------- */
+function decorarLista(){if(typeof CURRENT==="undefined"||!["sermones","biblioteca"].includes(CURRENT))return;
+  const sel=document.getElementById("fest");if(!sel)return;
+  if(!document.getElementById("fchips")&&typeof MOSTRAR!=="undefined"){sel.classList.add("fsel-hid");
+    const row=sel.closest(".row");const d=document.createElement("div");d.id="fchips";d.setAttribute("role","group");d.setAttribute("aria-label","Mostrar");
+    d.innerHTML=Object.entries(MOSTRAR).map(([k,l])=>`<button type="button" data-fc="${H(k)}" aria-pressed="${sel.value===k}">${H(l)}</button>`).join("");
+    (row||sel).insertAdjacentElement("beforebegin",d);
+    d.onclick=e=>{const b=e.target.closest("[data-fc]");if(!b)return;sel.value=b.dataset.fc;sel.dispatchEvent(new Event("change"));d.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}}
+  else{const d=document.getElementById("fchips");if(d)d.querySelectorAll("button").forEach(x=>{const on=String(x.dataset.fc===sel.value);if(x.getAttribute("aria-pressed")!==on)x.setAttribute("aria-pressed",on)})}
+  const cats=document.getElementById("lcats");
+  if(cats&&!document.getElementById("sigue")&&typeof SERMONS!=="undefined"){
+    const P=SERMONS.filter(s=>!s.estado||s.estado==="idea"||s.estado==="prep").sort((a,b)=>(b.actualizado||"").localeCompare(a.actualizado||""));
+    if(P.length){const s=P[0];const fec=s.fecha&&typeof fmtDate==="function"?"para el "+fmtDate(s.fecha):"";
+      (document.getElementById("vnbanner")||cats).insertAdjacentHTML("beforebegin",`<section id="sigue" aria-label="Siga preparando"><div class="tx"><p class="k">Siga preparando</p><h2>${H(s.titulo||"Sin título")}</h2><p>${H([s.texto,fec,(typeof ESTADOS!=="undefined"&&ESTADOS[s.estado||"idea"])||""].filter(Boolean).join(" · "))}</p>${P.length>1?`<div class="otras">${P.slice(1,4).map(o=>`<button type="button" data-sigue="${H(o.id)}">${H(o.titulo||"Sin título")}</button>`).join("")}${P.length>4?`<button type="button" data-fc2="prep">+${P.length-4} más</button>`:""}</div>`:""}</div><button class="btn" type="button" data-sigue="${H(s.id)}">Continuar ›</button></section>`)}}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-sigue]");if(b){e.preventDefault();go("sermones",{open:b.dataset.sigue});return}
+  const m=e.target.closest&&e.target.closest("[data-fc2]");if(m){const c=document.querySelector('#fchips [data-fc="prep"]');if(c){c.click();c.scrollIntoView({block:"center",behavior:"smooth"})}}});
+
+/* ---------- 4: Estudio ---------- */
+function decorarEstudio(){if(typeof CURRENT==="undefined"||CURRENT!=="estudio")return;const v=document.getElementById("view");if(!v)return;
+  const n=v.querySelector(".noai-note:not(.i30)");if(!n)return;
+  const h=[...v.querySelectorAll(".section-head h2")].find(x=>/Con internet/i.test(x.textContent));
+  if(h){n.classList.add("i30");h.closest(".section-head").insertAdjacentElement("afterend",n)}}
+
+/* ---------- 5: Ajustes en pestañas ---------- */
+const TABS30=[["ap","Apariencia",/apariencia|letra/i],["co","Copias",/copia|sincroniz/i],["se","Seguridad",/seguridad|código|bloqueo/i],["bi","Biblias",/texto bíblico|biblia|sin conexión/i],["ia","IA",/inteligencia|IA\b/i]];
+let AJT="ap";
+function decorarAjustes(){if(typeof CURRENT==="undefined"||CURRENT!=="ajustes")return;const v=document.getElementById("view");if(!v||v.querySelector("#ajtabs"))return;
+  const heads=[...v.children].filter(x=>x.classList&&x.classList.contains("section-head"));if(heads.length<3)return;
+  const grupos={};const orden=[];
+  heads.forEach((h,i)=>{const t=h.textContent.trim();let k=(TABS30.find(([,,rx])=>rx.test(t))||["mas"])[0];
+    const w=document.createElement("div");w.className="ajt";w.dataset.t=k;h.insertAdjacentElement("beforebegin",w);
+    let x=h;const stop=heads[i+1];const mover=[];while(x&&x!==stop){mover.push(x);x=x.nextElementSibling}
+    mover.forEach(m=>w.appendChild(m));if(!grupos[k]){grupos[k]=1;orden.push(k)}});
+  const nom=k=>(TABS30.find(t=>t[0]===k)||[k,"Más"])[1];
+  const tabs=orden.sort((a,b)=>TABS30.findIndex(t=>t[0]===a)-TABS30.findIndex(t=>t[0]===b)||(a==="mas"?1:-1));
+  if(!tabs.includes(AJT))AJT=tabs[0];
+  const bar=document.createElement("div");bar.id="ajtabs";bar.setAttribute("role","tablist");
+  bar.innerHTML=tabs.map(k=>`<button type="button" role="tab" data-ajt="${k}" aria-selected="${k===AJT}">${nom(k)}</button>`).join("");
+  const first=v.querySelector(".ajt");first.insertAdjacentElement("beforebegin",bar);
+  const pinta=()=>{v.querySelectorAll(".ajt").forEach(w=>w.hidden=w.dataset.t!==AJT);bar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.ajt===AJT))};
+  bar.onclick=e=>{const b=e.target.closest("[data-ajt]");if(!b)return;AJT=b.dataset.ajt;pinta();window.scrollTo({top:0,behavior:"smooth"})};pinta()}
+/* si algo pide ir a un elemento de otra pestaña (p. ej. «Ver y restaurar» desde Mis copias), se abre esa pestaña */
+const siv=Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView=function(){try{const w=this.closest&&this.closest(".ajt[hidden]");if(w){AJT=w.dataset.t;const v=document.getElementById("view");v.querySelectorAll(".ajt").forEach(x=>x.hidden=x.dataset.t!==AJT);v.querySelectorAll("#ajtabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.ajt===AJT))}}catch(_){}return siv.apply(this,arguments)};
+
+/* ---------- enganches ---------- */
+(function setup(){if(typeof renderNav!=="function"||typeof NAV==="undefined"||typeof ls==="undefined"){setTimeout(setup,60);return}
+  if(renderNav._i30)return;const rn=renderNav;renderNav=function(){const r=rn.apply(this,arguments);try{decorarMenu()}catch(_){}return r};renderNav._i30=1;
+  try{renderNav()}catch(_){}
+  let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{decorarLista();decorarEstudio();decorarAjustes()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true})})();
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
