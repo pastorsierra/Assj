@@ -1466,8 +1466,8 @@ function viewAjustes(v){
   <div class="card" style="display:grid;gap:12px">
     <p class="muted" style="margin:0">Hoy tiene <b>${nd}</b> ${nd===1?"enseñanza guardada":"enseñanzas guardadas"} en este equipo, sin contar las de su archivo. Descargue una copia de vez en cuando y guárdela en Archivos o iCloud. Con ese archivo puede recuperar todo en otro equipo o si se borran los datos.</p>
     <div class="row" style="gap:8px"><button class="btn primary" id="bkout">Descargar copia</button><button class="btn" id="bkin">Restaurar desde una copia</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
-    <div class="row" style="gap:8px;margin-top:4px"><button class="btn primary" id="imcl">Importar enseñanzas de Claude</button><input type="file" id="imfile" accept=".json,application/json" hidden></div>
-    <p class="muted" style="margin:0;font-size:13px">Prepare la enseñanza en la versión de Claude, toque allí «Pasar a la app del iPad» y luego elija aquí ese archivo (queda en Archivos → Descargas). Se agregan sin borrar nada de lo que ya tiene.</p>
+    <div class="row" style="gap:8px;margin-top:4px"><button class="btn primary" id="imcl">Importar enseñanzas de Claude</button><input type="file" id="imfile" accept="${(window.PEGAR&&PEGAR.ACEPTA)||".json,application/json"}" hidden></div>
+    <p class="muted" style="margin:0;font-size:13px">Elija aquí el archivo de Word (.docx) que le preparó Claude, o el archivo .json de «Pasar a la app del iPad». Se agregan sin borrar nada de lo que ya tiene.</p>
   </div>
 
   ${lockSection()}
@@ -1525,6 +1525,7 @@ function viewAjustes(v){
   $("#bkout").onclick=backupData;
   $("#imcl").onclick=()=>$("#imfile").click();
   $("#imfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+    if(!/\.json$/i.test(f.name||"")&&f.type!=="application/json"&&window.PEGAR){PEGAR.abrir(f);return}
     try{
       const d=JSON.parse(await f.text());
       if(d.app!=="taller-del-predicador"||!Array.isArray(d.sermones))throw new Error("formato");
@@ -9524,12 +9525,85 @@ function analizar(raw){let t=String(raw||"").replace(/\r/g,"").replace(/\u00a0/g
   const palabras=t.replace(/[#*>=\-]/g," ").split(/\s+/).filter(Boolean).length;
   return {md:t.trim()+"\n",titulo,texto,secciones,palabras}}
 
+
+/* ---------- leer un archivo de Word (.docx) sin internet ---------- */
+async function unzipUno(buf,nombre){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error("zip");const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const td=new TextDecoder();
+  for(let k=0;k<n;k++){if(dv.getUint32(o,true)!==0x02014b50)break;
+    const met=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+    const nm=td.decode(u.subarray(o+46,o+46+nl));
+    if(nm===nombre){const ini=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);const datos=u.subarray(ini,ini+cs);
+      if(met===0)return td.decode(datos);
+      if(typeof DecompressionStream==="undefined")throw new Error("viejo");
+      const st=new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return await new Response(st).text()}
+    o+=46+nl+xl+cl}
+  throw new Error("nodoc")}
+const SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+async function docxAMd(buf){const xml=await unzipUno(buf,"word/document.xml");
+  const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const d=new DOMParser().parseFromString(xml,"application/xml");
+  const hijo=(el,n)=>{if(!el)return null;for(const c of el.children)if(c.localName===n)return c;return null};
+  const val=el=>el?(el.getAttributeNS(W,"val")||el.getAttribute("w:val")):null;
+  const on=el=>!!el&&!/^(0|false|none)$/.test(val(el)||"");
+  const parrafos=[];
+  const recorre=el=>{for(const c of el.children){if(c.localName==="p")parrafos.push(c);else if(["tbl","tr","tc","sdt","sdtContent","customXml"].includes(c.localName))recorre(c)}};
+  recorre(d.getElementsByTagNameNS(W,"body")[0]||d.documentElement);
+  const P=parrafos.map(p=>{const pp=hijo(p,"pPr");const est=val(hijo(pp,"pStyle"))||"";
+    const R=[];const runs=p.getElementsByTagNameNS(W,"r");
+    for(const r of runs){const rp=hijo(r,"rPr");let t="";
+      for(const c of r.children){if(c.localName==="t")t+=c.textContent;else if(c.localName==="tab")t+=" ";else if(c.localName==="br"||c.localName==="cr")t+=" "}
+      if(!t)continue;const sh=hijo(rp,"shd"),hl=hijo(rp,"highlight");const fill=sh&&(sh.getAttributeNS(W,"fill")||sh.getAttribute("w:fill"));
+      R.push({t,b:on(hijo(rp,"b")),i:on(hijo(rp,"i")),sup:val(hijo(rp,"vertAlign"))==="superscript",sz:+(val(hijo(rp,"sz"))||0),col:(val(hijo(rp,"color"))||"").toUpperCase(),
+        hi:(hl&&val(hl)!=="none")||(fill&&!/^(auto|FFFFFF)$/i.test(fill))})}
+    const txt=R.map(r=>r.t).join("");
+    return {est,lista:!!hijo(pp,"numPr")||/List/i.test(est),borde:!!hijo(pp,"pBdr")||!!hijo(pp,"shd"),centro:val(hijo(pp,"jc"))==="center",R,txt:txt.replace(/\s+/g," ").trim()}}).filter(p=>p.txt);
+  if(!P.length)return "";
+  const todo=(p,f)=>p.R.filter(r=>r.t.trim()).every(f);
+  const tam=p=>Math.max(0,...p.R.map(r=>r.sz));
+  const base=(()=>{const c={};P.forEach(p=>p.R.forEach(r=>{if(r.sz)c[r.sz]=(c[r.sz]||0)+r.t.length}));let m=22,mx=0;for(const k in c)if(c[k]>mx){mx=c[k];m=+k}return m})();
+  const linea=(p,cita)=>{let out="",prev=null;const pz=Math.max(...p.R.map(r=>r.sz||base));
+    const marca=r=>{const num=/^\s*\d{1,3}\s*$/.test(r.t);if(cita&&num&&(r.sup||(r.sz&&r.sz<pz-1)))return {t:r.t.trim().split("").map(c=>SUP[c]||c).join(""),sup:1};
+      return {t:r.t,b:!cita&&r.b,i:!cita&&r.i&&!r.b,h:!cita&&r.hi}};
+    const seg=[];p.R.forEach(r=>{const m=marca(r);const l=seg[seg.length-1];if(l&&!l.sup&&!m.sup&&l.b===m.b&&l.i===m.i&&l.h===m.h)l.t+=m.t;else seg.push(m)});
+    for(const g of seg){if(g.sup){out+=g.t;continue}let t=g.t;const lead=t.match(/^\s*/)[0],tail=t.match(/\s*$/)[0];t=t.trim();if(!t){out+=g.t;continue}
+      if(g.i)t="*"+t+"*";if(g.b)t="**"+t+"**";if(g.h)t="=="+t+"==";out+=lead+t+tail}
+    return out.replace(/\s+/g," ").trim()};
+  const L=[];let titulo=false,ref=null,sub=false;
+  for(let k=0;k<P.length;k++){const p=P[k];const t=p.txt;
+    if(/^(Pastor Antonio Sierra J\.?|@pastor Antonio s\.?j)$/i.test(t))continue;
+    const h1=/^(Title|Titulo|Título|Heading1|Ttulo1)$/i.test(p.est),h2=/^(Heading2|Ttulo2)$/i.test(p.est),h3=/^(Heading[3-6]|Ttulo[3-6])$/i.test(p.est);
+    const negrita=todo(p,r=>r.b),cursiva=todo(p,r=>r.i);
+    if(!titulo&&(h1||(negrita&&(p.centro||tam(p)>=32)&&t.length<140))){L.push("# "+t.replace(/\*/g,""));titulo=true;continue}
+    if(titulo&&!sub&&L.length===1&&p.centro&&cursiva&&!negrita){L.push("*"+t+"*");sub=true;continue}
+    if(h1||h2||(negrita&&!cursiva&&!p.lista&&!p.borde&&tam(p)>=27&&t.length<110)){L.push("","## "+t.replace(/\*/g,""));continue}
+    if(h3){L.push("","### "+t);continue}
+    // referencia en negrita encima de una cita con borde
+    const sig=P[k+1];if(negrita&&!cursiva&&!p.borde&&sig&&sig.borde&&t.length<40&&/\d/.test(t)){ref=t;continue}
+    if(p.borde){let c=linea(p,true);const ver=c.match(/^\((RVR1960|RVR|NTV|NVI|DHH|TLA|LBLA|RVC|BLP|PDT|NBLA)\)\s*/);let v=ver?ver[1]:"";c=c.replace(/^\([^)]{2,8}\)\s*/,"").replace(/^[⁰¹²³⁴⁵⁶⁷⁸⁹]+\s*/,"");
+      if(ref&&(!v||/^RVR/.test(v))){L.push("","> "+ref+" — "+c)}else if(ref&&v){L.push("> ("+v+") "+c)}else L.push("","> "+(v?"("+v+") ":"")+c);
+      if(!(sig&&sig.borde))ref=null;continue}
+    ref=null;
+    if(negrita&&cursiva){L.push("","**"+t.replace(/\*/g,"")+"**");continue}
+    if(p.lista){const prev=L[L.length-1]||"";if(!prev.startsWith("- "))L.push("");L.push("- "+linea(p,false));continue}
+    L.push("",linea(p,false))}
+  return L.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n"}
+async function leerArchivo(f){const n=(f.name||"").toLowerCase();
+  if(/\.pdf$/.test(n)||f.type==="application/pdf")throw new Error("pdf");
+  if(/\.docx$/.test(n)||/wordprocessingml/.test(f.type))return await docxAMd(await f.arrayBuffer());
+  if(/\.doc$/.test(n))throw new Error("doc");
+  return await f.text()}
+function avisoArchivo(err){const m=String(err&&err.message||err);
+  if(m==="pdf")return "Los PDF no traen los títulos ni las citas separadas. Pídale a Claude la enseñanza en Word (.docx), o cópiela y use «Pegar lo que copié».";
+  if(m==="doc")return "Ese es un Word antiguo (.doc). Ábralo en Word o Pages y expórtelo como .docx, o pídale a Claude la versión .docx.";
+  if(m==="viejo")return "Este iPad necesita actualizar iPadOS para abrir archivos de Word. Mientras tanto, copie el texto y use «Pegar lo que copié».";
+  return "No pude leer ese archivo. Pruebe copiando el texto y usando «Pegar lo que copié»."}
 /* ---------- la hoja ---------- */
-function abrir(){const sh=document.getElementById("sheet");if(!sh)return;
+function abrir(archivo){const sh=document.getElementById("sheet");if(!sh)return;
   const catSel=(typeof LSTATE!=="undefined"&&LSTATE.c!=null&&LSTATE.c!=="sin"&&CATS[LSTATE.c])?CATS[LSTATE.c][0]:"";
   sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Pegar desde Claude"><div class="sheet-h"><h2>Pegar desde Claude</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
-   <p class="muted" style="margin:0 0 10px;font-size:14px">En la app de Claude, copie la enseñanza que le preparé (o el bloque listo para copiar que le dejo al final) y péguela aquí. Entra con su formato: títulos, citas, resaltados y frases de impacto.</p>
-   <div class="peg-acc" style="margin:0 0 10px"><button class="btn primary" id="pegclip">Pegar lo que copié</button></div>
+   <p class="muted" style="margin:0 0 10px;font-size:14px">En la app de Claude, copie la enseñanza que le preparé y péguela aquí, o abra el archivo de Word (.docx) que le entregué. Entra con su formato: títulos, citas, resaltados y frases de impacto.</p>
+   <div class="peg-acc" style="margin:0 0 10px"><button class="btn primary" id="pegclip">Pegar lo que copié</button><button class="btn" id="pegfile">Abrir archivo de Word</button><input type="file" id="pegin" accept="${ACEPTA}" hidden></div>
    <textarea class="peg-ta" id="pegta" placeholder="…o mantenga presionado aquí y toque «Pegar»"></textarea>
    <div id="pegres"></div></div>`;
   sh.hidden=false;
@@ -9546,6 +9620,12 @@ function abrir(){const sh=document.getElementById("sheet");if(!sh)return;
      <div class="peg-prev md paper">${md(A.md)}</div>
      <div class="peg-acc"><button class="btn primary" id="pegok">Guardar en Mis enseñanzas</button><button class="btn" id="pegarm">Guardar y abrir para editar</button></div>`};
   let tm;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(pinta,250)};
+  const cargar=async f=>{if(!f)return;res.innerHTML=`<p class="muted">Leyendo «${esc(f.name||"archivo")}»…</p>`;
+    try{const t=await leerArchivo(f);if(!t||!t.trim())throw new Error("vacio");ta.value=t;pinta();ta.scrollTop=0;if(!A)res.innerHTML=`<div class="peg-aviso">${esc(avisoArchivo("x"))}</div>`}
+    catch(err){res.innerHTML=`<div class="peg-aviso">${esc(avisoArchivo(err))}</div>`}};
+  sh.querySelector("#pegfile").onclick=()=>sh.querySelector("#pegin").click();
+  sh.querySelector("#pegin").onchange=e=>{const f=e.target.files[0];e.target.value="";cargar(f)};
+  if(archivo)setTimeout(()=>cargar(archivo),60);
   sh.querySelector("#pegclip").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t||!t.trim()){toast("No hay nada copiado todavía");return}ta.value=t;pinta();ta.scrollTop=0}catch(_){toast("Mantenga presionado el cuadro y toque «Pegar»",3200);ta.focus()}};
   sh.onclick=async e=>{
     if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}
@@ -9561,14 +9641,15 @@ function abrir(){const sh=document.getElementById("sheet");if(!sh)return;
       closeSheet();toast("Guardada en Mis enseñanzas");
       if(ok.id==="pegarm"){go("sermones",{open:id});setTimeout(()=>{const b=document.querySelector('[data-e="edit"]');if(b)b.click()},500)}else go("sermones",{open:id})}
     catch(err){ok.disabled=false;toast("No se pudo guardar. Intente otra vez.")}};
-  setTimeout(()=>{try{ta.focus({preventScroll:true})}catch(_){}},80)}
+  if(!archivo)setTimeout(()=>{try{ta.focus({preventScroll:true})}catch(_){}},80)}
 
 /* botón junto a «Nueva enseñanza» */
 function boton(){const nb=document.getElementById("newbtn");if(!nb||document.getElementById("pegbtn"))return;
   nb.insertAdjacentHTML("afterend",`<button class="btn" id="pegbtn" type="button">Pegar desde Claude</button>`)}
 document.addEventListener("click",e=>{if(e.target.closest("#pegbtn")){e.preventDefault();abrir()}});
 new MutationObserver(()=>{if(document.getElementById("newbtn")&&!document.getElementById("pegbtn"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
-window.PEGAR={analizar,abrir};
+const ACEPTA=".docx,.md,.txt,.json,.pdf,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/json,application/pdf";
+window.PEGAR={analizar,abrir,docxAMd,leerArchivo,ACEPTA};
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
