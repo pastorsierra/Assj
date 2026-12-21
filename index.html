@@ -8887,7 +8887,8 @@ html.dark .mm-ens .fr,[data-theme=dark] .mm-ens .fr{color:#E39A9A;border-color:#
 :root[data-theme=dark] .mm-lec{background:#16273B;border-color:#5E8FC4}:root[data-theme=dark] .mm-lec q{color:#C9DAEC}:root[data-theme=dark] .mm-voto{background:#2A2414;border-color:#5E4C22}:root[data-theme=dark] .mm-dec{color:#E9EEF6}
 @media (max-width:600px){.mm-hero h1{font-size:25px}.mm-head h1{font-size:23px}.mm-doc{font-size:17px}.mm-big .mm-doc{font-size:21px}}
 @media print{.mm-tools,.mm-crumb,.mm-campos-box{display:none!important}}
-`;document.head.appendChild(st);
+
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mm-dec{color:#E9EEF6}:root:not([data-theme=light]) .mm-ens .fr{color:#E39A9A;border-color:#E39A9A}:root:not([data-theme=light]) .mm-ens .fr{color:#E39A9A;border-color:#E39A9A}:root:not([data-theme=light]) .mm-ens details{border-color:rgba(201,162,75,.25)}:root:not([data-theme=light]) .mm-ens summary,:root:not([data-theme=light]) .mm-ens>h2,:root:not([data-theme=light]) .mm-prep li b{color:#E2BE6A}:root:not([data-theme=light]) .mm-ens{background:rgba(201,162,75,.08);border-color:rgba(201,162,75,.35)}:root:not([data-theme=light]) .mm-ens{background:rgba(201,162,75,.08);border-color:rgba(201,162,75,.35)}:root:not([data-theme=light]) .mm-lec q{color:#C9DAEC}:root:not([data-theme=light]) .mm-lec{background:#16273B;border-color:#5E8FC4}:root:not([data-theme=light]) .mm-voto{background:#2A2414;border-color:#5E4C22}}`;document.head.appendChild(st);
 
 const P=()=>window.MM_PARTES||[];
 const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
@@ -10128,7 +10129,8 @@ css.textContent=`
 .ts-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
 .ts-rev li{margin:6px 0;line-height:1.45}.ts-rev .ok{color:#178A5B}.ts-rev .no{color:#A23B32}
 #tsgo{background:linear-gradient(135deg,#14305A,#1F4E78);color:#fff;border-color:#14305A}
-`;document.head.appendChild(css);
+
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ts-cond{background:rgba(160,110,255,.25);color:#D8C2FF}:root:not([data-theme=light]) .ts-per{background:rgba(60,200,140,.22);color:#9FF0C8}:root:not([data-theme=light]) .ts-rep{background:linear-gradient(transparent 55%,rgba(255,227,138,.35) 55%)}}`;document.head.appendChild(css);
 
 /* ---------- datos ---------- */
 let TS={id:null,t:null,sec:0,tm:0};
@@ -10734,7 +10736,7 @@ function generar(lista,meta,R){const G=new Map();const words=[];const key=(x,y)=
     return words.length&&!cruces?-1:cruces};
   const pon=(it,x,y,dx,dy)=>{const w=it.a;for(let i=0;i<w.length;i++){const k=key(x+dx*i,y+dy*i);const c=G.get(k)||{l:w[i],h:0,v:0};if(dx)c.h=1;else c.v=1;G.set(k,c)}
     minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+dx*(w.length-1));maxY=Math.max(maxY,y+dy*(w.length-1));words.push({...it,x,y,dx,dy})};
-  const orden=lista.slice().sort((a,b)=>b.a.length-a.a.length+(R()-.5)*3);
+  const orden=lista.map((it,i)=>[it.a.length+(R()-.5)*3,i,it]).sort((x,y)=>y[0]-x[0]||x[1]-y[1]).map(x=>x[2]);
   for(const it of orden){if(words.length>=meta)break;if(words.some(w=>w.a===it.a))continue;
     if(!words.length){pon(it,0,0,1,0);continue}
     let best=null;for(const [k,c] of G){const [cx,cy]=k.split(",").map(Number);for(let i=0;i<it.a.length;i++){if(it.a[i]!==c.l)continue;
@@ -10783,7 +10785,8 @@ css.textContent=`
 .cx-win{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,20,40,.55);padding:16px}
 .cx-win .bx{max-width:560px;width:100%;max-height:86vh;overflow:auto;border-radius:24px;background:var(--surface);padding:22px;text-align:center}
 .cx-win .st{font-size:44px;letter-spacing:6px;color:#F59E0B}.cx-win ul{text-align:left;padding-left:18px;margin:12px 0}.cx-win li{margin:6px 0;line-height:1.4}
-`;document.head.appendChild(css);
+
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cx-c:not(.v){background:#E8EEF7}}`;document.head.appendChild(css);
 
 /* ---------- pantallas ---------- */
 function portada(v){const P=prog();const tot=MUNDOS.reduce((s,m)=>s+m.niv,0);const hechos=Object.keys(P).length;const est=Object.values(P).reduce((s,x)=>s+(x.e||0),0);const pa=partida();
@@ -10859,6 +10862,46 @@ window.CRUCI30={MUNDOS,nivel,fuente,generar};
   if(typeof tabOf==="function"&&!tabOf._cx30){const t0=tabOf;tabOf=function(id){return id==="cruci"?"cruci":t0.apply(this,arguments)};tabOf._cx30=1}
   try{renderNav()}catch(_){}
   if((location.hash||"")==="#cruci"&&CURRENT!=="cruci")go("cruci")})();
+})();
+
+/* ============ Novedades 2027 (Taller 2027 · Etapa 6) ============
+   Aviso en Inicio hasta que se vean (clave nueva tp_nov27); la hoja se abre desde ese aviso y desde Ajustes. Cada novedad trae «Ir» para llegar directo. Taller y Kerigma. */
+(function(){
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const NOV=[
+ ["🛡️","Proteja su trabajo","Papelera de 30 días, versiones anteriores de cada enseñanza y «Mis copias» con un semáforo.","copias"],
+ ["🧭","Nueva forma de moverse","Menú que se recoge, «Mis favoritas», grupos plegables y Ajustes en pestañas.",null],
+ ["✍️","Taller del sermón","Prepare una enseñanza paso a paso, sin IA: el pasaje, descubrir, la verdad, el bosquejo, llenar los puntos y pulir. Ábralo desde cualquier enseñanza.","sermones"],
+ ["📂","Importe varias enseñanzas","Escoja varios Word o PDF a la vez y se guardan todos en Mis enseñanzas.","ajustes"],
+ ["🪟","Más ventanas de estudio","Concordancia, Biblia por temas y Personajes en ventanas flotantes, encima de lo que escribe.",null],
+ ["📋","Programa del culto","Arme el orden del servicio y compártalo por WhatsApp como texto o imagen.","culto"],
+ ["🧩","Crucigrama bíblico","100 niveles en 8 mundos, con su cita en cada pista. En «Aprender jugando».","cruci"],
+ ["🍞","La Cena del Señor","En el Manual del Ministro: himnos, enseñanza completa y la ceremonia paso a paso.","manual"]];
+const css=document.createElement("style");css.id="novedades30";
+css.textContent=`
+.nv-sh .nv-hero{border-radius:18px;padding:18px;margin:0 0 12px;color:#fff;background:linear-gradient(135deg,#14305A,#1F4E78 60%,#2D6CA3)}
+.nv-sh .nv-hero p{margin:0;color:#E2BE6A;font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase}.nv-sh .nv-hero h2{margin:4px 0 0;color:#fff;font:600 26px var(--f-title,Georgia,serif)}
+.nv-it{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--line)}.nv-it:first-of-type{border-top:0}
+.nv-it .e{font-size:26px;line-height:1;flex:none;width:34px;text-align:center}.nv-it .x{flex:1;min-width:0}.nv-it b{display:block;font-size:16px}.nv-it span{color:var(--muted);font-size:14px;line-height:1.4}
+#nvhome{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,#14305A,#1F4E78);color:#fff}
+#nvhome b{flex:1 1 200px}#nvhome .btn{background:#F2C94C;border-color:#F2C94C;color:#3a2a00}
+`;document.head.appendChild(css);
+function abrir(){const sh=document.getElementById("sheet");if(!sh)return;
+  sh.innerHTML=`<div class="sheet nv-sh" role="dialog" aria-modal="true" aria-label="Novedades 2027"><div class="sheet-h"><h2>Novedades</h2><button class="ibtn" data-x aria-label="Cerrar">${typeof icon==="function"?icon("cerrar",""):"✕"}</button></div>
+   <div class="nv-hero"><p>Taller 2027</p><h2>Lo nuevo para este año</h2></div>
+   ${NOV.map(([e,t,d,go_],i)=>`<div class="nv-it"><span class="e">${e}</span><div class="x"><b>${H(t)}</b><span>${H(d)}</span></div>${go_?`<button class="btn small" data-nv="${i}">Ir</button>`:""}</div>`).join("")}
+   <div style="margin-top:12px"><button class="btn primary" data-x style="width:100%;justify-content:center">Entendido</button></div></div>`;
+  sh.hidden=false;ls.set("tp_nov27",1);const h=document.getElementById("nvhome");if(h)h.remove();
+  sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}const b=e.target.closest("[data-nv]");if(b){const id=NOV[+b.dataset.nv][3];closeSheet();go(id)}}}
+window.NOVEDADES30={abrir};
+function inicio(){if(typeof CURRENT==="undefined"||CURRENT!=="inicio")return;const v=document.getElementById("view");if(!v||v.querySelector("#nvhome")||ls.get("tp_nov27",0))return;const hello=v.querySelector(".hello");if(!hello)return;
+  hello.insertAdjacentHTML("afterend",`<section id="nvhome"><b>✨ Su Taller se actualizó para 2027</b><button class="btn small" type="button" data-nvopen>Ver las novedades</button></section>`)}
+function ajustes(){if(typeof CURRENT==="undefined"||CURRENT!=="ajustes")return;const v=document.getElementById("view");if(!v||v.querySelector("#nvaj"))return;const t=v.querySelector("#ajtabs")||v.querySelector("h1");if(!t)return;
+  t.insertAdjacentHTML("afterend",`<p style="margin:0 0 12px"><button class="btn small" id="nvaj" type="button" data-nvopen>✨ Novedades 2027</button></p>`)}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-nvopen]")){e.preventDefault();abrir()}});
+(function setup(){if(typeof go!=="function"||typeof ls==="undefined"){setTimeout(setup,80);return}
+  let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{inicio();ajustes()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+})();
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
