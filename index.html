@@ -1466,8 +1466,8 @@ function viewAjustes(v){
   <div class="card" style="display:grid;gap:12px">
     <p class="muted" style="margin:0">Hoy tiene <b>${nd}</b> ${nd===1?"enseñanza guardada":"enseñanzas guardadas"} en este equipo, sin contar las de su archivo. Descargue una copia de vez en cuando y guárdela en Archivos o iCloud. Con ese archivo puede recuperar todo en otro equipo o si se borran los datos.</p>
     <div class="row" style="gap:8px"><button class="btn primary" id="bkout">Descargar copia</button><button class="btn" id="bkin">Restaurar desde una copia</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
-    <div class="row" style="gap:8px;margin-top:4px"><button class="btn primary" id="imcl">Importar enseñanzas de Claude</button><input type="file" id="imfile" accept="${(window.PEGAR&&PEGAR.ACEPTA)||".json,application/json"}" hidden></div>
-    <p class="muted" style="margin:0;font-size:13px">Elija aquí el archivo de Word (.docx) que le preparó Claude, o el archivo .json de «Pasar a la app del iPad». Se agregan sin borrar nada de lo que ya tiene.</p>
+    <div class="row" style="gap:8px;margin-top:4px"><button class="btn primary" id="imcl">Importar enseñanzas de Claude</button><input type="file" id="imfile" accept="${(window.PEGAR&&PEGAR.ACEPTA)||".json,application/json"}" multiple hidden></div>
+    <p class="muted" style="margin:0;font-size:13px">Elija aquí los archivos de Word (.docx) o PDF que le preparó Claude (puede escoger varios a la vez), o el archivo .json de «Pasar a la app del iPad». Se agregan sin borrar nada de lo que ya tiene.</p>
   </div>
 
   ${lockSection()}
@@ -1524,8 +1524,8 @@ function viewAjustes(v){
   lockWire(v);
   $("#bkout").onclick=backupData;
   $("#imcl").onclick=()=>$("#imfile").click();
-  $("#imfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-    if(!/\.json$/i.test(f.name||"")&&f.type!=="application/json"&&window.PEGAR){PEGAR.abrir(f);return}
+  $("#imfile").onchange=async e=>{const fs=[...e.target.files];const f=fs[0];e.target.value="";if(!f)return;
+    if((fs.length>1||!/\.json$/i.test(f.name||"")&&f.type!=="application/json")&&window.PEGAR){PEGAR.abrir(fs.length>1?fs:f);return}
     try{
       const d=JSON.parse(await f.text());
       if(d.app!=="taller-del-predicador"||!Array.isArray(d.sermones))throw new Error("formato");
@@ -9042,7 +9042,7 @@ body:has(.pu) .vf,body:has(.pu) .vf-tray,body:has(.pu) .vf-menu{display:none!imp
 `;
 document.head.appendChild(st);
 
-const TIPOS={pasaje:["B","#3B6FD8"],dicc:["D","#2E9E6B"],coment:["C","#D2643C"],manual:["M","#C9A24A"],apuntes:["A","#7C3AED"]};
+const TIPOS={pasaje:["B","#3B6FD8"],dicc:["D","#2E9E6B"],coment:["C","#D2643C"],manual:["M","#C9A24A"],apuntes:["A","#7C3AED"],conc:["Q","#2A5BD0"],temas:["T","#0E8A8A"],pers:["P","#B45309"]};
 const W=[];let seq=0;
 const phone=()=>innerWidth<700;
 const cfgOn=()=>{try{return apGet("vfcitas")!=="0"}catch(_){return true}};
@@ -9110,6 +9110,41 @@ C.apuntes=(w,el)=>{w.titulo="Mis apuntes";
   const ta=el.b.querySelector("textarea");let tm;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>setApuntes(ta.value),300)};
   el.f.innerHTML=`<span class="sp"></span><button data-a="copiar">Copiar</button><button data-a="borrar">Borrar todo</button>`};
 
+
+/* ---------- dic 2026 (Taller 2027): concordancia, Biblia por temas y personajes en ventana ---------- */
+let NZV=null;const nzq=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function nzBiblia(){if(NZV)return NZV;NZV=[];try{BIBLE.forEach((B,b)=>(B.chs||[]).forEach((ch,c)=>ch.forEach((t,v)=>NZV.push([b,c+1,v+1,nzq(t)]))))}catch(_){}return NZV}
+C.conc=(w,el)=>{const a=w.a;w.titulo=a.q?"Concordancia: "+a.q:"Concordancia";
+  el.b.innerHTML=`<input class="vf-q" type="search" placeholder="Busque una palabra o frase: gracia, «oración de fe»…" value="${e_(a.q||"")}" autocomplete="off"><div class="vf-li"></div>`;
+  const q=el.b.querySelector(".vf-q"),li=el.b.querySelector(".vf-li");let tm=0;
+  const pinta=()=>{a.q=q.value;w.titulo=a.q?"Concordancia: "+a.q:"Concordancia";titulo(w);const t=nzq(q.value.trim());if(t.length<3){li.innerHTML=`<p class="muted">Escriba al menos tres letras.</p>`;return}
+    const ws=t.split(/\s+/);const R=[];let n=0;for(const x of nzBiblia()){if(ws.every(p=>x[3].includes(p))){n++;if(R.length<120)R.push(x)}}
+    li.innerHTML=`<p class="vf-k">${n} ${n===1?"versículo":"versículos"}${n>120?" · se muestran los primeros 120":""}</p>`+R.map(([b,c,v])=>`<button data-vref="${e_(refTxt(b,c,v))}"><b>${e_(refTxt(b,c,v))}</b><span>${e_(String((BIBLE[b].chs[c-1]||[])[v-1]||"").slice(0,170))}</span></button>`).join("")};
+  q.oninput=()=>{clearTimeout(tm);tm=setTimeout(pinta,220)};pinta();if(!phone())setTimeout(()=>{try{q.focus()}catch(_){}},60);
+  el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button>`};
+C.temas=(w,el)=>{const T=window.TEMAS28||[];const a=w.a;const all=[];T.forEach((g,gi)=>g.t.forEach((x,ti)=>all.push({k:gi+"."+ti,g:g.g,t:x[0],o:x[1]||"",c:String(x[2]||"").split("|").filter(Boolean)})));
+  const x=a.id&&all.find(y=>y.k===a.id);
+  if(!x){w.titulo="Biblia por temas";el.b.innerHTML=`<input class="vf-q" type="search" placeholder="Busque un tema: fe, bautismo, diezmo…" value="${e_(a.q||"")}" autocomplete="off"><div class="vf-li"></div>`;
+    const q=el.b.querySelector(".vf-q"),li=el.b.querySelector(".vf-li");
+    const pinta=()=>{a.q=q.value;const t=nzq(q.value.trim());const L=all.filter(y=>!t||nzq(y.t+" "+y.o+" "+y.g).includes(t)).slice(0,80);li.innerHTML=L.map(y=>`<button data-ti="${y.k}"><b>${e_(y.t)}</b><span>${e_(y.g)} · ${y.c.length} citas</span></button>`).join("")||`<p class="muted">No encontré ese tema.</p>`};
+    q.oninput=pinta;pinta();if(!phone())setTimeout(()=>{try{q.focus()}catch(_){}},60);
+    el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button>`;return}
+  w.titulo="Tema: "+x.t;w.texto=`${x.t}: ${x.c.join("; ")}`;
+  el.b.innerHTML=`${a.q!=null?`<p><button class="vf-rf" data-a="lista">‹ Volver a los temas</button></p>`:""}<p class="vf-k">${e_(x.g)}</p><p style="font-weight:700;color:var(--titulo,#1D3557)">${e_(x.t)}</p>`+x.c.map(r=>{let tx="";try{const rr=parseRef(r);if(rr){const ch=BIBLE[rr.b].chs[rr.c-1]||[];tx=ch.slice((rr.v1||1)-1,rr.v2||rr.v1||1).join(" ")}}catch(_){}return `<p><button class="vf-rf" data-vref="${e_(r)}">${e_(r)}</button> ${e_(tx.slice(0,220))}${tx.length>220?"…":""}</p>`}).join("");
+  el.f.innerHTML=`<span class="sp"></span><button data-a="copiar">Copiar</button><button data-a="apunte">A mis apuntes</button>`};
+C.pers=(w,el)=>{const a=w.a;if(typeof bePer!=="function"){el.b.innerHTML="<p>Los personajes no están disponibles.</p>";return}
+  el.b.innerHTML="<p class='muted'>Abriendo…</p>";
+  bePer().then(P=>{const desc=p=>{try{return quDesc(p)}catch(_){return ""}};
+    if(!a.id){w.titulo="Personajes y lugares";titulo(w);el.b.innerHTML=`<input class="vf-q" type="search" placeholder="Busque: Elías, Rut, Betel…" value="${e_(a.q||"")}" autocomplete="off"><div class="vf-li"></div>`;
+      const q=el.b.querySelector(".vf-q"),li=el.b.querySelector(".vf-li");
+      const pinta=()=>{a.q=q.value;const t=nzq(q.value.trim());if(t.length<2){li.innerHTML=`<p class="muted">Escriba al menos dos letras.</p>`;return}const A=[],B=[];for(const u in P.p){const p=P.p[u];if(!p||!p.n)continue;const n=nzq(p.n);if(n.startsWith(t))A.push([u,p]);else if(n.includes(t))B.push([u,p]);if(A.length>60)break}
+        li.innerHTML=A.concat(B).slice(0,60).map(([u,p])=>`<button data-pu="${e_(u)}"><b>${e_(p.n)}</b><span>${e_(desc(p))}</span></button>`).join("")||`<p class="muted">No encontré a nadie con ese nombre.</p>`};
+      q.oninput=pinta;pinta();if(!phone())setTimeout(()=>{try{q.focus()}catch(_){}},60);
+      el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Abrir en grande</button>`;return}
+    const p=P.p[a.id];if(!p){el.b.innerHTML="<p>No lo encontré.</p>";return}
+    w.titulo=p.n;titulo(w);const d=String(p.de||p.d||"");w.texto=`${p.n}: ${desc(p)}${d?". "+d:""}`;
+    el.b.innerHTML=`${a.q!=null?`<p><button class="vf-rf" data-a="lista">‹ Volver a la lista</button></p>`:""}<p style="font-weight:700;color:var(--titulo,#1D3557);font-size:17px">${e_(p.n)}</p><p class="vf-k">${e_(desc(p))}</p>${d&&d!==desc(p)?`<p>${e_(d.slice(0,700))}</p>`:""}`;
+    el.f.innerHTML=`<span class="sp"></span><button class="pri" data-a="grande">Ficha completa</button><button data-a="apunte">A mis apuntes</button>`}).catch(()=>{el.b.innerHTML="<p>Para ver los personajes, abra una vez «Personajes y lugares» con internet.</p>"})};
 function pintar(w){const el=w.el;try{C[w.t](w,el)}catch(err){el.b.innerHTML="<p>No se pudo mostrar esto.</p>";try{console.warn(err)}catch(_){}}titulo(w);bandeja()}
 function titulo(w){const b=w.el.root.querySelector(".vf-h b");if(b)b.textContent=w.titulo||"";}
 
@@ -9160,6 +9195,8 @@ function accion(w,e){const t=e.target;
   const rf=t.closest("[data-vref]");if(rf){e.stopPropagation();abrirCita(rf.dataset.vref);return}
   const di=t.closest("[data-di]");if(di){w.a.id=di.dataset.di;pintar(w);return}
   const rg=t.closest("[data-rgid]");if(rg){w.a.id=rg.dataset.rgid;pintar(w);return}
+  const ti=t.closest("[data-ti]");if(ti){w.a.id=ti.dataset.ti;pintar(w);return}
+  const pu=t.closest("[data-pu]");if(pu){w.a.id=pu.dataset.pu;pintar(w);return}
   const b=t.closest("[data-a]");if(!b)return;const a=b.dataset.a,A=w.a;
   if(a==="min")return achicar(w);
   if(a==="cerrar")return cerrar(w);
@@ -9177,13 +9214,16 @@ function accion(w,e){const t=e.target;
 function textoDe(w){const A=w.a;
   if(w.t==="pasaje")return textoPasaje(A);
   if(w.t==="dicc"){const x=window.DICC27&&DICC27.BY[A.id];return x?`${x.t}: ${x.d}${x.r.length?" ("+x.r.join("; ")+")":""}`:""}
-  if(w.t==="manual")return w.texto||"";
+  if(w.t==="manual"||w.t==="temas"||w.t==="pers")return w.texto||"";
   if(w.t==="apuntes")return apuntes();return ""}
 function grande(w){const A=w.a;achicar(w);
   try{if(w.t==="pasaje")gb0(A.b,A.c,A.v1?[A.v1,A.v2||A.v1]:null);
     else if(w.t==="dicc")go("diccionario",A.id?{id:A.id}:{});
     else if(w.t==="coment")go("comentario",{b:A.b,c:A.c,v:A.v||null});
-    else if(w.t==="manual")go("reglamento",A.id?{open:A.id}:{})}catch(_){}}
+    else if(w.t==="manual")go("reglamento",A.id?{open:A.id}:{});
+    else if(w.t==="conc"){try{if(typeof CONC!=="undefined"&&A.q)CONC.q=A.q}catch(_){}go("concordancia")}
+    else if(w.t==="temas")go("bibtemas");
+    else if(w.t==="pers")go("quien",A.id?{id:A.id}:{})}catch(_){}}
 
 /* ---------- bandeja de pestañitas ---------- */
 let tray=null;
@@ -9211,6 +9251,9 @@ function menuAbrir(anchor){if(menu){menuCerrar();return}
    ${window.DICC27?it("dicc","dicc","Diccionario bíblico"):""}
    ${window.COM27?it("coment","coment",comOk?`Comentario de ${e_(refTxt(cur.b,cur.c))}`:"Comentario clásico"):""}
    ${typeof regGet==="function"?it("manual","manual","Manual de la IPUC"):""}
+   ${it("conc","conc","Concordancia")}
+   ${window.TEMAS28?it("temas","temas","Biblia por temas"):""}
+   ${typeof bePer==="function"?it("pers","pers","Personajes y lugares"):""}
    ${it("apuntes","apuntes","Mis apuntes")}
    <hr><button data-m="citas">${cfgOn()?"✓":"○"}&nbsp; Abrir las citas en ventana</button>
    ${W.length?`<button data-m="todas">✕&nbsp; Cerrar todas las ventanas</button>`:""}`;
@@ -9225,6 +9268,9 @@ function menuAbrir(anchor){if(menu){menuCerrar();return}
     else if(m==="coment"){const b2=comOk?+cur.b:(COM27.libros()[0]);abrir({t:"coment",b:b2,c:comOk?+cur.c:1,v:(typeof SEL!=="undefined"&&SEL&&SEL[0])||null})}
     else if(m==="manual")abrir({t:"manual",q:""});
     else if(m==="apuntes")abrir({t:"apuntes"});
+    else if(m==="conc")abrir({t:"conc",q:""});
+    else if(m==="temas")abrir({t:"temas",q:""});
+    else if(m==="pers")abrir({t:"pers",q:""});
     else if(m==="citas"){try{apSet("vfcitas",cfgOn()?"0":"1")}catch(_){}try{toast(cfgOn()?"Las citas se abrirán en ventana":"Las citas lo llevarán a la Biblia, como antes")}catch(_){}}
     else if(m==="todas")cerrarTodas()});
   setTimeout(()=>document.addEventListener("pointerdown",fuera,true),0)}
@@ -9588,12 +9634,33 @@ async function docxAMd(buf){const xml=await unzipUno(buf,"word/document.xml");
     if(p.lista){const prev=L[L.length-1]||"";if(!prev.startsWith("- "))L.push("");L.push("- "+linea(p,false));continue}
     L.push("",linea(p,false))}
   return L.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n"}
+async function pdfAMd(buf){if(typeof pdfjsLoad!=="function")throw new Error("pdfsin");let lib;try{lib=await pdfjsLoad()}catch(_){throw new Error("pdfsin")}
+  const doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();let cur=null;
+    for(const it of tc.items){if(!it.str&&!it.hasEOL)continue;const y=Math.round(it.transform[5]),h=Math.round(Math.abs(it.transform[3])||it.height||10);
+      if(!cur||Math.abs(cur.y-y)>Math.max(2,h*.4)){if(cur&&cur.t.trim())lines.push(cur);cur={y,h,t:"",pg:p,b:/bold|black|semibold/i.test(it.fontName||"")}}
+      cur.t+=it.str;if(it.str.trim())cur.h=Math.max(cur.h,h)}
+    if(cur&&cur.t.trim())lines.push(cur)}
+  if(!lines.length)return "";
+  const hs=lines.map(l=>l.h).sort((a,b)=>a-b);const base=hs[Math.floor(hs.length/2)]||10;
+  const out=[];let titulo=false,last=null;
+  for(const l of lines){const t=l.t.replace(/\s+/g," ").trim();if(!t)continue;
+    if(/^(Pastor Antonio Sierra J\.?|\d{1,3})$/.test(t)){last=null;continue}
+    const big=l.h>=base*1.25;
+    if(!titulo&&l.h>=base*1.1&&t.length<140){out.push("# "+t);titulo=true;last=null;continue}
+    if(big&&t.length<110){out.push("","## "+t);last=null;continue}
+    const gap=last&&last.pg===l.pg?last.y-l.y:999;const junto=gap>0&&gap<base*1.75;
+    if(/^[•·▪◦‣\-–]\s*/.test(t)){out.push((last&&last.k==="li"?"":"\n")+"- "+t.replace(/^[•·▪◦‣\-–]\s*/,""));last={k:"li",y:l.y,pg:l.pg};continue}
+    if(last&&junto){out[out.length-1]+=" "+t;last.y=l.y;continue}
+    out.push("",t);last={k:"p",y:l.y,pg:l.pg}}
+  return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n"}
 async function leerArchivo(f){const n=(f.name||"").toLowerCase();
-  if(/\.pdf$/.test(n)||f.type==="application/pdf")throw new Error("pdf");
+  if(/\.pdf$/.test(n)||f.type==="application/pdf")return await pdfAMd(await f.arrayBuffer());
   if(/\.docx$/.test(n)||/wordprocessingml/.test(f.type))return await docxAMd(await f.arrayBuffer());
   if(/\.doc$/.test(n))throw new Error("doc");
   return await f.text()}
 function avisoArchivo(err){const m=String(err&&err.message||err);
+  if(m==="pdfsin")return "Para leer un PDF, abra una vez «Biblioteca de consulta» con internet (se guarda el lector). O pídale a Claude la enseñanza en Word.";
   if(m==="pdf")return "Los PDF no traen los títulos ni las citas separadas. Pídale a Claude la enseñanza en Word (.docx), o cópiela y use «Pegar lo que copié».";
   if(m==="doc")return "Ese es un Word antiguo (.doc). Ábralo en Word o Pages y expórtelo como .docx, o pídale a Claude la versión .docx.";
   if(m==="viejo")return "Este iPad necesita actualizar iPadOS para abrir archivos de Word. Mientras tanto, copie el texto y use «Pegar lo que copié».";
@@ -9602,8 +9669,8 @@ function avisoArchivo(err){const m=String(err&&err.message||err);
 function abrir(archivo){const sh=document.getElementById("sheet");if(!sh)return;
   const catSel=(typeof LSTATE!=="undefined"&&LSTATE.c!=null&&LSTATE.c!=="sin"&&CATS[LSTATE.c])?CATS[LSTATE.c][0]:"";
   sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Pegar desde Claude"><div class="sheet-h"><h2>Pegar desde Claude</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
-   <p class="muted" style="margin:0 0 10px;font-size:14px">En la app de Claude, copie la enseñanza que le preparé y péguela aquí, o abra el archivo de Word (.docx) que le entregué. Entra con su formato: títulos, citas, resaltados y frases de impacto.</p>
-   <div class="peg-acc" style="margin:0 0 10px"><button class="btn primary" id="pegclip">Pegar lo que copié</button><button class="btn" id="pegfile">Abrir archivo de Word</button><input type="file" id="pegin" accept="${ACEPTA}" hidden></div>
+   <p class="muted" style="margin:0 0 10px;font-size:14px">En la app de Claude, copie la enseñanza que le preparé y péguela aquí, o abra el archivo de Word (.docx) o PDF que le entregué. Puede escoger varios a la vez. Entra con su formato: títulos, citas, resaltados y frases de impacto.</p>
+   <div class="peg-acc" style="margin:0 0 10px"><button class="btn primary" id="pegclip">Pegar lo que copié</button><button class="btn" id="pegfile">Abrir archivos (Word o PDF)</button><input type="file" id="pegin" accept="${ACEPTA}" multiple hidden></div>
    <textarea class="peg-ta" id="pegta" placeholder="…o mantenga presionado aquí y toque «Pegar»"></textarea>
    <div id="pegres"></div></div>`;
   sh.hidden=false;
@@ -9624,8 +9691,20 @@ function abrir(archivo){const sh=document.getElementById("sheet");if(!sh)return;
     try{const t=await leerArchivo(f);if(!t||!t.trim())throw new Error("vacio");ta.value=t;pinta();ta.scrollTop=0;if(!A)res.innerHTML=`<div class="peg-aviso">${esc(avisoArchivo("x"))}</div>`}
     catch(err){res.innerHTML=`<div class="peg-aviso">${esc(avisoArchivo(err))}</div>`}};
   sh.querySelector("#pegfile").onclick=()=>sh.querySelector("#pegin").click();
-  sh.querySelector("#pegin").onchange=e=>{const f=e.target.files[0];e.target.value="";cargar(f)};
-  if(archivo)setTimeout(()=>cargar(archivo),60);
+  const lote=async files=>{const L=[...files];res.innerHTML=`<p class="muted">Leyendo ${L.length} archivos…</p>`;const ok=[],mal=[];
+    for(const f of L){try{const t=await leerArchivo(f);const x=t&&analizar(t);if(!x||x.json||!x.md){if(x&&x.json){ok.push({json:x.json,name:f.name})}else mal.push([f.name,"no se pudo leer"]);continue}ok.push({...x,name:f.name})}catch(err){mal.push([f.name,avisoArchivo(err)])}}
+    const ya=new Set((Store.localAll()||[]).map(s=>(s.titulo||"").trim().toLowerCase()));
+    res.innerHTML=`<div class="peg-aviso">Leí ${ok.length} de ${L.length} ${L.length===1?"archivo":"archivos"}.${mal.length?" No pude leer: "+mal.map(m=>esc(m[0])).join(", ")+".":""}</div>
+      ${ok.length?`<div class="peg-meta"><label>Carpeta para todas<select id="pegc">${catOptions(catSel)}</select></label></div>
+      <div style="display:grid;gap:6px;margin:8px 0">${ok.map((x,i)=>x.json?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-li="${i}" checked> <span><b>${esc(x.name)}</b><small class="muted"> · archivo del Taller con ${x.json.sermones.length} enseñanzas</small></span></label>`:`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-li="${i}" checked> <span><b>${esc(x.titulo)}</b><small class="muted"> · ${esc(x.texto||"sin texto clave")} · ${x.secciones} secciones · ${x.palabras} palabras${ya.has(x.titulo.toLowerCase())?" · ya tiene una con este título":""}</small></span></label>`).join("")}</div>
+      <div class="peg-acc"><button class="btn primary" id="peglote">Guardar las marcadas en Mis enseñanzas</button></div>`:""}`;
+    const b=res.querySelector("#peglote");if(!b)return;b.onclick=async()=>{b.disabled=true;let n=0;const cat=res.querySelector("#pegc").value;
+      for(const [i,x] of ok.entries()){const cb=res.querySelector(`[data-li="${i}"]`);if(!cb||!cb.checked)continue;
+        if(x.json){const cur=Store.localAll();const byId=new Map(cur.map(s=>[s.id,s]));for(const s of x.json.sermones){if(s&&s.id&&!byId.has(s.id)){byId.set(s.id,s);n++}}Store.localSave([...byId.values()]);continue}
+        await Store.saveSermon({titulo:x.titulo||"Enseñanza importada",texto:x.texto||"",categoria:cat,culto:"dominical",estado:"listo",fecha:"",notas:"",enserie:false,serie:"",ensenanza:x.md});n++;await new Promise(r=>setTimeout(r,5))}
+      closeSheet();toast(`${n} ${n===1?"enseñanza guardada":"enseñanzas guardadas"} en Mis enseñanzas`,4000);go("sermones")}};
+  sh.querySelector("#pegin").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length>1)lote(fs);else cargar(fs[0])};
+  if(archivo){if(Array.isArray(archivo)&&archivo.length>1)setTimeout(()=>lote(archivo),60);else setTimeout(()=>cargar(Array.isArray(archivo)?archivo[0]:archivo),60)}
   sh.querySelector("#pegclip").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t||!t.trim()){toast("No hay nada copiado todavía");return}ta.value=t;pinta();ta.scrollTop=0}catch(_){toast("Mantenga presionado el cuadro y toque «Pegar»",3200);ta.focus()}};
   sh.onclick=async e=>{
     if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}
@@ -9649,7 +9728,7 @@ function boton(){const nb=document.getElementById("newbtn");if(!nb||document.get
 document.addEventListener("click",e=>{if(e.target.closest("#pegbtn")){e.preventDefault();abrir()}});
 new MutationObserver(()=>{if(document.getElementById("newbtn")&&!document.getElementById("pegbtn"))boton()}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
 const ACEPTA=".docx,.md,.txt,.json,.pdf,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/json,application/pdf";
-window.PEGAR={analizar,abrir,docxAMd,leerArchivo,ACEPTA};
+window.PEGAR={analizar,abrir,docxAMd,pdfAMd,leerArchivo,ACEPTA};
 })();
 
 /* ============ Proteger su trabajo (Taller 2027 · Etapa 1) ============
@@ -10285,6 +10364,131 @@ window.TALLER30={partes,junta,ingredientes,propuesta};
     if(!BIBLE){v.innerHTML='<p class="muted">Cargando la Biblia…</p>';setTimeout(()=>{if(CURRENT==="tsermon")vista(v,opts)},600);return}vista(v,opts||{})};_go._ts30=1;
   if(typeof tabOf==="function"&&!tabOf._ts30){const t0=tabOf;tabOf=function(id){return id==="tsermon"?"sermones":t0.apply(this,arguments)};tabOf._ts30=1}
   new MutationObserver(()=>boton()).observe(document.getElementById("view")||document.body,{childList:true,subtree:true})})();
+})();
+
+/* ============ Programa del culto (Taller 2027 · Etapa 4) ============
+   Armar el orden del servicio (himnos, lecturas, oración, ofrenda, anuncios, predicación…) con quién dirige cada parte,
+   y compartirlo por WhatsApp como texto o como imagen (dibujada aquí mismo, sin internet).
+   Modelos: culto dominical, oración, jóvenes, la Cena del Señor (himnos → enseñanza → ceremonia), especial.
+   La predicación se enlaza con la enseñanza agendada ese día en el Calendario.
+   Guarda en la clave NUEVA tp_cultos (y el nombre de la iglesia en tp_culto_igl). Vista: go("culto"). Va en el Taller y en Kerigma. */
+(function(){
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const TIPOS={himno:"Himno o alabanza",lectura:"Lectura bíblica",oracion:"Oración",ofrenda:"Diezmos y ofrendas",anuncios:"Anuncios",especial:"Número especial",predicacion:"Predicación",ensena:"Enseñanza",ceremonia:"Ceremonia",despedida:"Despedida",otro:"Otro"};
+const MODELOS={
+  dom:["Culto dominical",[["oracion","Oración de apertura"],["himno",""],["himno",""],["lectura",""],["especial",""],["ofrenda",""],["anuncios",""],["predicacion",""],["oracion","Ministración y oración"],["despedida","Bendición"]]],
+  ora:["Culto de oración",[["himno",""],["lectura",""],["oracion","Oración por las peticiones"],["himno",""],["predicacion","Palabra breve"],["oracion","Oración unida"],["despedida",""]]],
+  jov:["Culto de jóvenes",[["oracion","Oración de apertura"],["himno",""],["himno",""],["especial",""],["lectura",""],["predicacion",""],["oracion",""],["anuncios",""],["despedida",""]]],
+  cena:["La Cena del Señor",[["himno","Himnos sobre la cruz y la sangre de Cristo"],["himno",""],["ensena","Enseñanza sobre la Cena del Señor"],["lectura","1 Corintios 11:23-26"],["oracion","Examen y confesión"],["ceremonia","El pan"],["ceremonia","La copa"],["himno","Himno de acción de gracias (Mateo 26:30)"],["despedida","Bendición (Hebreos 13:20-21)"]]],
+  esp:["Culto especial",[["oracion","Oración de apertura"],["himno",""],["especial",""],["lectura",""],["predicacion",""],["oracion",""],["despedida",""]]]};
+const css=document.createElement("style");css.id="culto30";
+css.textContent=`
+.cu-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.cu-it{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:4px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);border-left:6px solid #C9A24B;background:var(--surface)}
+.cu-it b{font:600 19px/1.2 var(--f-title,Georgia,serif);color:var(--titulo,var(--azul))}.cu-it span{font-size:13.5px;color:var(--muted)}
+.cu-mod{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin:8px 0 18px}
+.cu-mod button{all:unset;cursor:pointer;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--surface);font-weight:650}
+.cu-mod button small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+.cu-ed{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}@media (min-width:1000px){.cu-ed{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.cu-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:0 0 8px}
+.cu-row .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--azul);color:#fff;font-weight:700;font-size:13px}
+.cu-row select,.cu-row input,.cu-hd input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+.cu-row .f{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cu-row .f input[data-f=t]{grid-column:1 / -1;order:3}
+.cu-row .ac{grid-column:2;display:flex;flex-direction:row;justify-content:flex-end;gap:6px}.cu-row .ac button{all:unset;cursor:pointer;width:30px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);font-size:13px}
+.cu-hd{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin:0 0 12px}.cu-hd label{font-size:13px;font-weight:700;display:grid;gap:4px}
+.cu-prev{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#fff;color:#14223A;position:sticky;top:80px}
+.cu-prev .t{background:linear-gradient(135deg,#14305A,#1F4E78);color:#fff;padding:18px 20px}.cu-prev .t p{margin:0;color:#E2BE6A;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.cu-prev .t h2{margin:4px 0 2px;color:#fff;font:600 24px var(--f-title,Georgia,serif)}.cu-prev .t span{opacity:.85;font-size:14px}
+.cu-prev ol{margin:0;padding:12px 20px 16px 42px}.cu-prev li{margin:7px 0;line-height:1.35}.cu-prev li b{color:#1F4E78}.cu-prev li small{display:block;color:#5A6A82}
+.cu-sug{font-size:12.5px;color:var(--azul);cursor:pointer;background:none;border:0;padding:2px 0;text-align:left}
+`;document.head.appendChild(css);
+const todos=()=>{const a=ls.get("tp_cultos",[]);return Array.isArray(a)?a:[]};
+const guarda=a=>ls.set("tp_cultos",a);
+const igl=()=>ls.get("tp_culto_igl","")||"IPUC Urumita";
+const fLarga=f=>{try{return new Date(f+"T12:00").toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"})}catch(_){return f}};
+const proxDom=()=>{const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));return d.toISOString().slice(0,10)};
+const uid=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function sugerencia(fecha){try{const E=(typeof calAll==="function"?calAll():[]).filter(e=>e.fecha===fecha&&e.ref);const inf=E.map(e=>typeof calRefInfo==="function"?calRefInfo(e.ref):null).filter(Boolean);return inf[0]||null}catch(_){return null}}
+function texto(c){const L=[`*${igl()}*`,`*${c.titulo}*`,`${fLarga(c.fecha)}${c.hora?" · "+c.hora:""}`,""];
+  c.items.forEach((x,i)=>L.push(`${i+1}. ${TIPOS[x.k]||"Parte"}${x.t?": "+x.t:""}${x.q?" — "+x.q:""}`));
+  L.push("","Dios les bendiga.");return L.join("\n")}
+
+function lista(v){const A=todos().sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+  v.innerHTML=`<p class="label" style="margin:0 0 4px">Iglesia</p><h1>Programa del culto</h1><p class="lede">Arme el orden del servicio y compártalo por WhatsApp con los que van a participar.</p>
+   <p style="font-weight:700;margin:14px 0 0">Nuevo programa desde un modelo</p>
+   <div class="cu-mod">${Object.entries(MODELOS).map(([k,[n,it]])=>`<button data-mod="${k}">${H(n)}<small>${it.length} partes</small></button>`).join("")}<button data-mod="vacio">En blanco<small>Usted pone las partes</small></button></div>
+   ${A.length?`<div class="section-head"><h2>Sus programas</h2><span class="muted" style="font-size:13px">${A.length}</span></div><div class="cu-list">${A.map(c=>`<button class="cu-it" data-cu="${H(c.id)}"><b>${H(c.titulo)}</b><span>${H(fLarga(c.fecha))}${c.hora?" · "+H(c.hora):""} · ${c.items.length} partes</span></button>`).join("")}</div>`:'<div class="card muted">Todavía no tiene programas. Escoja un modelo para empezar.</div>'}
+   <p class="muted" style="font-size:13px;margin-top:16px">Nombre de la iglesia en el programa: <button class="cu-sug" data-igl>${H(igl())} (cambiar)</button></p>`;
+  v.onclick=e=>{const m=e.target.closest("[data-mod]");if(m){const [n,it]=MODELOS[m.dataset.mod]||["Culto",[["himno",""],["predicacion",""]]];const c={id:uid(),titulo:n,fecha:proxDom(),hora:"",items:it.map(([k,t])=>({k,t,q:""}))};
+      const sg=sugerencia(c.fecha);const pr=c.items.find(x=>x.k==="predicacion");if(pr&&sg&&!pr.t)pr.t=sg.t+(sg.r?" ("+sg.r+")":"");
+      guarda([c,...todos()]);go("culto",{id:c.id});return}
+    const c=e.target.closest("[data-cu]");if(c){go("culto",{id:c.dataset.cu});return}
+    if(e.target.closest("[data-igl]")){const n=prompt("Nombre de la iglesia que sale en el programa:",igl());if(n!=null){ls.set("tp_culto_igl",n.trim());lista(v)}}}}
+
+function editor(v,id){const A=todos();const c=A.find(x=>x.id===id);if(!c){lista(v);return}
+  const save=()=>{const B=todos();const i=B.findIndex(x=>x.id===id);if(i>=0){B[i]=c;guarda(B)}prev()};
+  const prev=()=>{const p=v.querySelector("#cuprev");if(p)p.innerHTML=`<div class="t"><p>${H(igl())}</p><h2>${H(c.titulo)}</h2><span>${H(fLarga(c.fecha))}${c.hora?" · "+H(c.hora):""}</span></div><ol>${c.items.map(x=>`<li><b>${H(TIPOS[x.k]||"Parte")}</b>${x.t?": "+H(x.t):""}${x.q?`<small>${H(x.q)}</small>`:""}</li>`).join("")}</ol>`};
+  const filas=()=>c.items.map((x,i)=>`<div class="cu-row"><span class="n">${i+1}</span><div class="f"><select data-f="k" data-i="${i}">${Object.entries(TIPOS).map(([k,n])=>`<option value="${k}"${x.k===k?" selected":""}>${n}</option>`).join("")}</select><input data-f="t" data-i="${i}" value="${H(x.t)}" placeholder="${x.k==="himno"?"Nombre del himno":x.k==="lectura"?"Cita, p. ej. Salmo 100":x.k==="predicacion"?"Tema o enseñanza":"Detalle (opcional)"}"><input data-f="q" data-i="${i}" value="${H(x.q)}" placeholder="Quién lo dirige"></div><div class="ac"><button data-up="${i}" aria-label="Subir">↑</button><button data-dn="${i}" aria-label="Bajar">↓</button><button data-rm="${i}" aria-label="Quitar">✕</button></div></div>`).join("");
+  const sg=sugerencia(c.fecha);
+  v.innerHTML=`<button class="btn small ghost" data-back>‹ Programas del culto</button><h1 style="margin-top:10px">${H(c.titulo)}</h1>
+   <div class="cu-hd"><label>Nombre del culto<input id="cut" value="${H(c.titulo)}"></label><label>Fecha<input id="cuf" type="date" value="${H(c.fecha)}"></label><label>Hora<input id="cuh" value="${H(c.hora)}" placeholder="7:00 p. m."></label></div>
+   ${sg?`<p class="muted" style="font-size:13.5px;margin:0 0 10px">En el calendario tiene para ese día: <button class="cu-sug" data-sg>${H(sg.t)}${sg.r?" ("+H(sg.r)+")":""} → ponerla en la predicación</button></p>`:""}
+   <div class="cu-ed"><div><div id="cufil">${filas()}</div><button class="btn" data-add style="width:100%;justify-content:center;border-style:dashed">+ Añadir una parte</button>
+     <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn primary" data-sh="txt">Compartir por WhatsApp</button><button class="btn" data-sh="img">Compartir como imagen</button><button class="btn" data-dup>Duplicar para otro culto</button><button class="btn ghost" data-del>Eliminar</button></div></div>
+    <div class="cu-prev" id="cuprev"></div></div>`;
+  prev();
+  const fil=()=>{v.querySelector("#cufil").innerHTML=filas();prev()};
+  v.querySelector("#cut").oninput=e=>{c.titulo=e.target.value;save()};
+  v.querySelector("#cuf").onchange=e=>{c.fecha=e.target.value;save();editor(v,id)};
+  v.querySelector("#cuh").oninput=e=>{c.hora=e.target.value;save()};
+  const fb=v.querySelector("#cufil");
+  fb.oninput=e=>{const x=e.target.closest("[data-f]");if(!x||x.tagName==="SELECT")return;c.items[+x.dataset.i][x.dataset.f]=x.value;save()};
+  fb.onchange=e=>{const x=e.target.closest("select[data-f]");if(!x)return;c.items[+x.dataset.i].k=x.value;save();fil()};
+  v.onclick=async e=>{if(e.target.closest("[data-back]")){go("culto");return}
+    if(e.target.closest("[data-add]")){c.items.push({k:"otro",t:"",q:""});save();fil();return}
+    const mv=(i,d)=>{const j=i+d;if(j<0||j>=c.items.length)return;[c.items[i],c.items[j]]=[c.items[j],c.items[i]];save();fil()};
+    const u=e.target.closest("[data-up]");if(u){mv(+u.dataset.up,-1);return}const dn=e.target.closest("[data-dn]");if(dn){mv(+dn.dataset.dn,1);return}
+    const rm=e.target.closest("[data-rm]");if(rm){c.items.splice(+rm.dataset.rm,1);save();fil();return}
+    if(e.target.closest("[data-sg]")){const s=sugerencia(c.fecha);let pr=c.items.find(x=>x.k==="predicacion"||x.k==="ensena");if(!pr){pr={k:"predicacion",t:"",q:""};c.items.push(pr)}pr.t=s.t+(s.r?" ("+s.r+")":"");save();fil();return}
+    if(e.target.closest("[data-dup]")){const n={...JSON.parse(JSON.stringify(c)),id:uid(),fecha:proxDom()};guarda([n,...todos()]);toast("Programa duplicado");go("culto",{id:n.id});return}
+    if(e.target.closest("[data-del]")){if(!confirm("¿Eliminar este programa?"))return;guarda(todos().filter(x=>x.id!==id));go("culto");return}
+    const sh=e.target.closest("[data-sh]");if(!sh)return;
+    if(sh.dataset.sh==="txt"){const t=texto(c);try{if(navigator.share){await navigator.share({text:t});return}}catch(err){if(err&&err.name==="AbortError")return}
+      try{copyText(t)}catch(_){try{await navigator.clipboard.writeText(t);toast("Copiado: péguelo en WhatsApp")}catch(__){}}return}
+    try{const blob=await imagen(c);const f=new File([blob],(c.titulo||"programa").replace(/[\\/:*?"<>|]/g,"")+".png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:c.titulo});return}
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}catch(err){if(!err||err.name!=="AbortError")toast("No se pudo crear la imagen")}}}
+
+/* imagen dibujada con canvas (sin librerías, sin internet) */
+async function imagen(c){try{await document.fonts.ready}catch(_){}
+  const W=1080,pad=80;const cv=document.createElement("canvas");const x=cv.getContext("2d");
+  const fT='600 64px "Cormorant Garamond", Georgia, serif',fB='500 36px -apple-system, "Segoe UI", system-ui, sans-serif',fS='400 30px -apple-system, "Segoe UI", system-ui, sans-serif';
+  const wrap=(t,font,max)=>{x.font=font;const ws=String(t).split(/\s+/);const L=[];let l="";for(const w of ws){const p=l?l+" "+w:w;if(x.measureText(p).width>max&&l){L.push(l);l=w}else l=p}if(l)L.push(l);return L};
+  const filas=c.items.map((it,i)=>{const a=wrap(`${TIPOS[it.k]||"Parte"}${it.t?": "+it.t:""}`,fB,W-pad*2-70);const b=it.q?wrap(it.q,fS,W-pad*2-70):[];return {a,b,h:a.length*46+b.length*40+26}});
+  const tl=wrap(c.titulo,fT,W-pad*2);const top=110+tl.length*72+90;const Hh=Math.max(1350,top+filas.reduce((s,f)=>s+f.h,0)+170);
+  cv.width=W;cv.height=Hh;
+  const g=x.createLinearGradient(0,0,W,top);g.addColorStop(0,"#14305A");g.addColorStop(1,"#1F4E78");x.fillStyle="#F7F4EC";x.fillRect(0,0,W,Hh);x.fillStyle=g;x.fillRect(0,0,W,top);
+  x.fillStyle="#E2BE6A";x.font='800 28px -apple-system, "Segoe UI", system-ui, sans-serif';x.fillText(igl().toUpperCase(),pad,90);
+  x.fillStyle="#fff";x.font=fT;tl.forEach((l,i)=>x.fillText(l,pad,170+i*72));
+  x.fillStyle="rgba(255,255,255,.88)";x.font=fS;const fl=fLarga(c.fecha);x.fillText(fl.charAt(0).toUpperCase()+fl.slice(1)+(c.hora?" · "+c.hora:""),pad,170+tl.length*72+10);
+  let y=top+60;filas.forEach((f,i)=>{x.fillStyle="#1F4E78";x.beginPath();x.arc(pad+22,y-12,24,0,Math.PI*2);x.fill();x.fillStyle="#fff";x.font='700 26px -apple-system, system-ui, sans-serif';x.textAlign="center";x.fillText(String(i+1),pad+22,y-3);x.textAlign="left";
+    x.fillStyle="#14223A";x.font=fB;f.a.forEach((l,k)=>x.fillText(l,pad+70,y+k*46));x.fillStyle="#5A6A82";x.font=fS;f.b.forEach((l,k)=>x.fillText(l,pad+70,y+f.a.length*46+k*40));y+=f.h});
+  x.strokeStyle="#C9A24B";x.lineWidth=3;x.beginPath();x.moveTo(pad,Hh-110);x.lineTo(W-pad,Hh-110);x.stroke();
+  x.fillStyle="#9A7419";x.font='italic 500 32px "Cormorant Garamond", Georgia, serif';x.fillText("Dios les bendiga",pad,Hh-60);
+  return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("png")),"image/png"))}
+window.CULTO30={todos,texto,imagen};
+
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._cu30)return;
+  ICO.culto='<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5V6h6V3.5M8.5 10.5h7M8.5 14h7M8.5 17.5h4"/>';
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="culto"))){const g=NAV.find(g=>g.grupo==="Iglesia");if(g)g.items.push(["culto","Programa del culto"]);else NAV.push({grupo:"Iglesia",items:[["culto","Programa del culto"]]})}
+  const g0=_go;_go=function(id,opts){if(id!=="culto")return g0.apply(this,arguments);
+    CURRENT="culto";try{history.replaceState(history.state,"","#culto")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
+    if(opts&&opts.id)editor(v,opts.id);else lista(v)};_go._cu30=1;
+  if(typeof tabOf==="function"&&!tabOf._cu30){const t0=tabOf;tabOf=function(id){return id==="culto"?"calendario":t0.apply(this,arguments)};tabOf._cu30=1}
+  if(typeof viewEstudio==="function"&&!viewEstudio._cu30){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{const m=v.querySelector('[data-go="manual"]');if(m&&!v.querySelector('[data-go="culto"]'))m.insertAdjacentHTML("afterend",`<button class="tool-card" data-go="culto">${icon("culto","ico")}<b>Programa del culto</b><span>Arme el orden del servicio y compártalo por WhatsApp.</span></button>`)}catch(_){}return r};viewEstudio._cu30=1}
+  try{renderNav()}catch(_){}
+  if((location.hash||"")==="#culto"&&CURRENT!=="culto")go("culto")})();
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
