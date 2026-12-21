@@ -9652,6 +9652,159 @@ const ACEPTA=".docx,.md,.txt,.json,.pdf,.doc,application/vnd.openxmlformats-offi
 window.PEGAR={analizar,abrir,docxAMd,leerArchivo,ACEPTA};
 })();
 
+/* ============ Proteger su trabajo (Taller 2027 · Etapa 1) ============
+   1. Papelera: toda enseñanza que sale de la lista (al eliminarla, al restaurar, o porque se borró en el otro equipo)
+      queda 30 días en la papelera (clave nueva tp_papelera) y se puede recuperar con un toque.
+   2. Versiones anteriores: antes de cambiar una enseñanza se guarda cómo estaba (como máximo una vez cada 10 minutos,
+      las 10 últimas). Van en una base aparte del equipo (IndexedDB "<prefijo>versiones"), no en la sincronización.
+   3. «Mis copias»: una sola pantalla con un semáforo, las copias (Archivos, repositorio privado, automáticas del equipo),
+      la papelera y las versiones. Vista: go("copias").
+   No cambia ninguna clave existente: envuelve Store.localSave y usa las funciones de respaldo_v26/cierre27/pulido.
+   Va en el Taller y en Kerigma. */
+(function(){
+const AP=window.__AP||"tp_",DAY=864e5,DIAS=30,SNAP=10*60e3,MAXV=10;
+const css=document.createElement("style");css.id="proteger30";
+css.textContent=`
+.cp-hero{display:flex;gap:16px;align-items:center;padding:18px 20px;border-radius:20px;margin:0 0 18px;color:#fff;background:linear-gradient(135deg,#0F6B4F,#1E9C6E)}
+.cp-hero[data-n=pend]{background:linear-gradient(135deg,#8A5A00,#C98A12)}.cp-hero[data-n=mal]{background:linear-gradient(135deg,#7E2A22,#B3412F)}
+.cp-hero .lz{flex:none;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:26px}
+.cp-hero h2{margin:0;color:#fff;font:600 24px/1.15 var(--f-title,Georgia,serif)}.cp-hero p{margin:4px 0 0;color:rgba(255,255,255,.9);font-size:14.5px;line-height:1.4}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0 0 20px}
+.cp-c{display:grid;gap:8px;align-content:start;padding:16px;border-radius:18px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff)}
+.cp-c h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}.cp-c h3 i{width:10px;height:10px;border-radius:50%;background:#2E8B57;flex:none}
+.cp-c h3 i.pend{background:var(--oro,#C9A24A)}.cp-c h3 i.mal{background:#B3412F}.cp-c h3 i.off{background:#B9C2CF}
+.cp-c p{margin:0;font-size:14px;color:var(--muted,#69707C);line-height:1.45}.cp-c .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cp-sec{margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.cp-sec h2{margin:0}
+.cp-list{display:grid;gap:8px}
+.cp-it{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#E2DFD7);background:var(--surface,#fff)}
+.cp-it .tx{flex:1 1 240px;min-width:0}.cp-it b{display:block;font-size:15.5px;overflow-wrap:anywhere}.cp-it small{display:block;color:var(--muted,#69707C);font-size:13px;margin-top:2px}
+.cp-it .row{display:flex;gap:6px;flex-wrap:wrap}
+.cp-empty{padding:16px;border-radius:14px;border:1px dashed var(--line,#E2DFD7);color:var(--muted,#69707C);font-size:14.5px}
+.vs-list{display:grid;gap:8px;max-height:46vh;overflow:auto;margin:6px 0}
+.vs-it{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 12px;border:1px solid var(--line,#E2DFD7);border-radius:12px;background:var(--surface,#fff)}
+.vs-it .tx{flex:1 1 200px}.vs-it b{display:block}.vs-it small{color:var(--muted,#69707C);font-size:13px}
+.vs-prev{max-height:50vh;overflow:auto;border:1px solid var(--line,#E2DFD7);border-radius:12px;padding:6px 14px;margin:8px 0}
+#ppbtn .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:6px;border-radius:999px;background:var(--danger,#A23B32);color:#fff;font-size:12px;font-weight:700}
+`;document.head.appendChild(css);
+const H=(s)=>typeof esc==="function"?esc(s):String(s??"");
+const hace=t=>{try{return typeof haceTxt==="function"?haceTxt(t):new Date(t).toLocaleDateString("es-CO")}catch(_){return ""}};
+const fechaH=t=>new Date(t).toLocaleString("es-CO",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+const palabras=t=>String(t||"").replace(/[#*=>_]/g," ").split(/\s+/).filter(w=>/\p{L}/u.test(w)).length;
+const aviso=(m,d)=>{try{toast(m,d)}catch(_){}};
+
+/* ---------- 1. Papelera ---------- */
+function ppAll(){const a=ls.get("tp_papelera",[]);return Array.isArray(a)?a:[]}
+function ppSave(a){const lim=Date.now()-DIAS*DAY;ls.set("tp_papelera",a.filter(x=>x&&x.s&&x.t>lim).slice(0,80))}
+function ppAdd(list,why){if(!list.length)return;const a=ppAll();const t=Date.now();for(const s of list)a.unshift({t,why,s});ppSave(a);marcarBoton()}
+function ppRestore(i){const a=ppAll();const x=a[i];if(!x)return;const all=Store.localAll();
+  const s={...x.s,actualizado:new Date().toISOString()};
+  if(all.some(o=>o.id===s.id))s.id="s"+Date.now();
+  all.push(s);a.splice(i,1);ppSave(a);Store.localSave(all);aviso("Recuperada: «"+(s.titulo||"Enseñanza")+"» volvió a Mis enseñanzas")}
+function ppForget(i){const a=ppAll();a.splice(i,1);ppSave(a)}
+window.papelera30={all:ppAll,restore:ppRestore};
+
+/* ---------- 2. Versiones anteriores (IndexedDB aparte) ---------- */
+let VDB=null;const LAST={};
+function vdb(){if(VDB)return VDB;VDB=new Promise((res,rej)=>{try{const r=indexedDB.open(AP+"versiones",1);r.onupgradeneeded=()=>r.result.createObjectStore("v",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});VDB.catch(()=>{VDB=null});return VDB}
+async function vGet(id){try{const db=await vdb();return await new Promise(res=>{const q=db.transaction("v").objectStore("v").get(id);q.onsuccess=()=>res((q.result&&q.result.L)||[]);q.onerror=()=>res([])})}catch(_){return []}}
+async function vPut(id,L){try{const db=await vdb();await new Promise(res=>{const t=db.transaction("v","readwrite");t.objectStore("v").put({id,L});t.oncomplete=res;t.onerror=res})}catch(_){}}
+async function vCount(){try{const db=await vdb();return await new Promise(res=>{const q=db.transaction("v").objectStore("v").count();q.onsuccess=()=>res(q.result||0);q.onerror=()=>res(0)})}catch(_){return 0}}
+async function vSnap(old,force){if(!old||!old.id||!(old.ensenanza||old.notas))return;
+  const now=Date.now();if(!force&&LAST[old.id]&&now-LAST[old.id]<SNAP)return;LAST[old.id]=now;
+  const L=await vGet(old.id);const prev=L[0];
+  if(prev&&prev.ensenanza===(old.ensenanza||"")&&prev.titulo===(old.titulo||"")&&prev.notas===(old.notas||""))return;
+  if(!force&&prev&&now-prev.t<SNAP)return;
+  L.unshift({t:now,titulo:old.titulo||"",texto:old.texto||"",ensenanza:old.ensenanza||"",notas:old.notas||""});await vPut(old.id,L.slice(0,MAXV))}
+window.versiones30={get:vGet,snap:vSnap};
+
+/* ---------- envolver Store.localSave: nada sale de la lista sin pasar por la papelera ---------- */
+(function hook(){if(typeof Store==="undefined"||!Store.localSave){setTimeout(hook,50);return}
+  if(Store.localSave._p30)return;const orig=Store.localSave;
+  Store.localSave=function(a){let removed=[];
+    try{const prev=this.localAll()||[];const nu=new Map((a||[]).map(s=>[s.id,s]));
+      for(const o of prev){const n=nu.get(o.id);
+        if(!n)removed.push(o);
+        else if((o.ensenanza||"")!==(n.ensenanza||"")||(o.titulo||"")!==(n.titulo||"")||(o.notas||"")!==(n.notas||""))vSnap(o)}
+      if(removed.length){const otroEquipo=typeof SYNC!=="undefined"&&SYNC&&SYNC.applying;ppAdd(removed,otroEquipo?"Se borró en el otro equipo":"Eliminada")}}catch(_){}
+    return orig.apply(this,arguments)};Store.localSave._p30=1})();
+
+/* ---------- 3. Pantalla «Mis copias» ---------- */
+const conRepo=()=>{try{return typeof syncCfg==="function"&&!!syncCfg()}catch(_){return false}};
+async function copiasEquipo(){try{if(!("caches" in window))return [];const c=await caches.open("copias-equipo");const ks=await c.keys();return ks.map(r=>decodeURIComponent(r.url.split("/").pop()||"")).filter(Boolean).sort().reverse()}catch(_){return []}}
+function nivel(t,ok,pend){if(!t)return "mal";const d=(Date.now()-t)/DAY;return d<=ok?"ok":d<=pend?"pend":"mal"}
+async function vista(v){
+  const file=+ls.get("tp_bk_file",0)||0,repo=+ls.get("tp_bk_last",0)||0,auto=+ls.get("tp_bk_auto",0)||0;
+  const fuera=Math.max(file,conRepo()?repo:0);const n=nivel(fuera,8,15);
+  const eq=await copiasEquipo();const nv=await vCount();const pp=ppAll();const nS=(Store.localAll()||[]).length;
+  const tit={ok:"Su trabajo está protegido",pend:"Conviene hacer una copia esta semana",mal:fuera?"Hace mucho que no hace una copia":"Todavía no tiene una copia fuera de este equipo"}[n];
+  const sub=fuera?`Última copia fuera del equipo: ${hace(fuera)}. ${nS} enseñanzas preparadas.`:`Si el iPad se pierde o se daña, la copia en Archivos o iCloud es lo que le devuelve ${nS?"sus "+nS+" enseñanzas":"su trabajo"}.`;
+  v.innerHTML=`<div class="page-h"><p class="label">Mis enseñanzas</p><h1>Mis copias</h1><p class="lede">Todo lo que protege su trabajo, en un solo lugar.</p></div>
+   <section class="cp-hero" data-n="${n}"><span class="lz" aria-hidden="true">${n==="ok"?"✓":n==="pend"?"!":"✕"}</span><div><h2>${H(tit)}</h2><p>${H(sub)}</p></div></section>
+   <div class="cp-grid">
+    <div class="cp-c"><h3><i class="${nivel(file,15,30)}"></i>Copia en Archivos o iCloud</h3><p>${file?"Última: "+H(hace(file))+".":"Todavía no ha descargado ninguna."} Es la más segura: queda fuera de la app.</p><div class="row"><button class="btn primary small" data-cp="file">Descargar copia</button></div></div>
+    <div class="cp-c"><h3><i class="${conRepo()?nivel(repo,8,15):"off"}"></i>Copia en su repositorio privado</h3><p>${conRepo()?(repo?"Última: "+H(hace(repo))+". Se hace sola cada semana.":"Se hace sola cada semana."):"No está conectada. Se configura en Ajustes → Sincronizar."}</p><div class="row">${conRepo()?'<button class="btn small" data-cp="repo">Hacer copia ahora</button>':'<button class="btn small" data-cp="sync">Ir a Sincronizar</button>'}</div></div>
+    <div class="cp-c"><h3><i class="${eq.length?"ok":"off"}"></i>Copias automáticas en este equipo</h3><p>${eq.length?`${eq.length===1?"1 copia guardada":eq.length+" copias guardadas"}${auto?", la última "+H(hace(auto)):""}. Sirven si algo se borra por error.`:"Se hace una por semana al abrir la app."}</p><div class="row"><button class="btn small" data-cp="eq">Ver y restaurar</button><button class="btn small ghost" data-cp="in">Restaurar desde un archivo</button></div></div>
+    <div class="cp-c"><h3><i class="${nv?"ok":"off"}"></i>Versiones anteriores</h3><p>${nv?`${nv} ${nv===1?"enseñanza tiene":"enseñanzas tienen"} versiones guardadas.`:"Empiezan a guardarse cuando edite una enseñanza."} Ábralas desde la enseñanza → «Versiones anteriores».</p></div>
+   </div>
+   <div class="cp-sec"><h2>Papelera</h2>${pp.length?'<button class="btn small ghost" data-cp="vaciar">Vaciar papelera</button>':""}</div>
+   <p class="muted" style="margin:-4px 0 10px">Lo que elimine se guarda aquí ${DIAS} días. Después se borra solo.</p>
+   <div class="cp-list">${pp.length?pp.map((x,i)=>{const quedan=Math.max(1,Math.ceil((x.t+DIAS*DAY-Date.now())/DAY));return `<div class="cp-it"><div class="tx"><b>${H(x.s.titulo||"Sin título")}</b><small>${H([x.s.texto,x.why+" "+hace(x.t),"se borra en "+quedan+(quedan===1?" día":" días")].filter(Boolean).join(" · "))}</small></div><div class="row"><button class="btn small primary" data-pr="${i}">Recuperar</button><button class="btn small ghost" data-pf="${i}">Borrar para siempre</button></div></div>`}).join(""):'<div class="cp-empty">La papelera está vacía.</div>'}</div>`;
+  v.onclick=async e=>{const b=e.target.closest("[data-cp],[data-pr],[data-pf]");if(!b)return;
+    if(b.dataset.pr!=null){ppRestore(+b.dataset.pr);vista(v);return}
+    if(b.dataset.pf!=null){if(!confirm("¿Borrar para siempre esta enseñanza? Ya no se podrá recuperar."))return;ppForget(+b.dataset.pf);vista(v);marcarBoton();return}
+    const a=b.dataset.cp;
+    if(a==="vaciar"){if(!confirm("¿Vaciar la papelera? Lo que hay en ella ya no se podrá recuperar."))return;ls.set("tp_papelera",[]);vista(v);marcarBoton();return}
+    if(a==="file"){b.disabled=true;try{if(typeof bkDescargar==="function")await bkDescargar()}finally{b.disabled=false}vista(v);return}
+    if(a==="repo"){b.disabled=true;try{if(typeof bkWeekly==="function")await bkWeekly(true);aviso("Copia guardada en su repositorio privado")}catch(_){aviso("No se pudo hacer la copia ahora")}vista(v);return}
+    const irA=(sel)=>{go("ajustes");setTimeout(()=>{const x=document.querySelector(sel);if(x)x.scrollIntoView({block:"center",behavior:"smooth"})},450)};
+    if(a==="eq")irA("#bkout");else if(a==="in")irA("#bkin");else if(a==="sync")irA("#sycard")}}
+
+/* ---------- versiones: botón y hoja dentro de la enseñanza ---------- */
+async function hojaVersiones(id){const sh=document.getElementById("sheet");if(!sh)return;
+  const cur=(Store.localAll()||[]).find(s=>s.id===id);const L=await vGet(id);
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Versiones anteriores"><div class="sheet-h"><h2>Versiones anteriores</h2><button class="ibtn" data-x aria-label="Cerrar">${typeof icon==="function"?icon("cerrar",""):"✕"}</button></div>
+   <p class="muted" style="margin:0 0 8px;font-size:14px">Antes de cada cambio la app guarda cómo estaba la enseñanza (las ${MAXV} últimas, en este equipo).</p>
+   <div id="vsbody">${L.length?`<div class="vs-list">${L.map((x,i)=>`<div class="vs-it"><div class="tx"><b>${H(fechaH(x.t))}</b><small>${H(hace(x.t))} · ${palabras(x.ensenanza)} palabras${cur&&x.titulo!==cur.titulo?" · título: «"+H(x.titulo)+"»":""}</small></div><button class="btn small" data-vv="${i}">Ver</button><button class="btn small primary" data-vr="${i}">Volver a esta</button></div>`).join("")}</div>`:'<div class="cp-empty">Todavía no hay versiones anteriores de esta enseñanza. Se guardan solas cuando la edite.</div>'}</div></div>`;
+  sh.hidden=false;
+  sh.onclick=async e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}
+    const vv=e.target.closest("[data-vv]");if(vv){const x=L[+vv.dataset.vv];const b=sh.querySelector("#vsbody");
+      b.innerHTML=`<p style="margin:0"><b>${H(fechaH(x.t))}</b> · ${palabras(x.ensenanza)} palabras</p><div class="vs-prev md paper">${typeof md==="function"?md(x.ensenanza||""):H(x.ensenanza)}</div><div class="row" style="gap:8px"><button class="btn primary" data-vr="${vv.dataset.vv}">Volver a esta versión</button><button class="btn" data-vb>‹ Todas las versiones</button></div>`;return}
+    if(e.target.closest("[data-vb]")){hojaVersiones(id);return}
+    const vr=e.target.closest("[data-vr]");if(vr){const x=L[+vr.dataset.vr];const now=(Store.localAll()||[]).find(s=>s.id===id);if(!now)return;
+      if(!confirm("¿Volver a la versión del "+fechaH(x.t)+"? La que tiene ahora también queda guardada aquí, por si quiere regresar."))return;
+      await vSnap(now,true);
+      await Store.saveSermon({...now,titulo:x.titulo||now.titulo,ensenanza:x.ensenanza,notas:x.notas});
+      closeSheet();aviso("Listo: la enseñanza volvió a esa versión");try{go("sermones",{open:id})}catch(_){}}}}
+function botonVersiones(){const exp=document.getElementById("exp");if(!exp||document.getElementById("vsbtn"))return;
+  const id=typeof OPEN!=="undefined"&&OPEN&&OPEN.id;if(!id)return;
+  exp.insertAdjacentHTML("afterend",`<button class="btn" id="vsbtn" type="button">Versiones anteriores</button>`)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#vsbtn");if(!b)return;const id=typeof OPEN!=="undefined"&&OPEN&&OPEN.id;if(id)hojaVersiones(id)});
+
+/* ---------- botón «Papelera» en Mis enseñanzas (solo si hay algo) ---------- */
+function marcarBoton(){const nb=document.getElementById("newbtn");const n=ppAll().length;const b=document.getElementById("ppbtn");
+  if(!nb||!n){if(b)b.remove();return}
+  if(b){const x=b.querySelector(".n");if(x&&x.textContent!==String(n))x.textContent=n;return}
+  const after=document.getElementById("pegbtn")||nb;after.insertAdjacentHTML("afterend",`<button class="btn ghost" id="ppbtn" type="button">Papelera<span class="n">${n}</span></button>`)}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#ppbtn")){e.preventDefault();go("copias");setTimeout(()=>{const h=[...document.querySelectorAll(".cp-sec h2")].find(x=>/Papelera/.test(x.textContent));if(h)h.scrollIntoView({block:"start",behavior:"smooth"})},300)}});
+
+/* ---------- registrar la vista y los accesos ---------- */
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._p30)return;
+  ICO.copias='<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/>';
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="copias"))){const g=NAV.find(g=>g.grupo==="Mis enseñanzas");if(g)g.items.push(["copias","Mis copias"]);else NAV.push({grupo:"Mis enseñanzas",items:[["copias","Mis copias"]]})}
+  const g0=_go;_go=function(id,opts){if(id!=="copias")return g0.apply(this,arguments);
+    CURRENT="copias";try{history.replaceState(history.state,"","#copias")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;vista(v)};_go._p30=1;
+  if(typeof tabOf==="function"&&!tabOf._p30){const t0=tabOf;tabOf=function(id){return id==="copias"?"sermones":t0.apply(this,arguments)};tabOf._p30=1}
+  try{renderNav()}catch(_){}
+  /* «Ver copias» en Inicio y un acceso en Ajustes llevan a Mis copias */
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('#bkhome [data-bk="ver"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();go("copias")},true);
+  new MutationObserver(()=>{marcarBoton();botonVersiones();
+    const out=document.getElementById("bkout");if(out&&!document.getElementById("cpgo")){out.insertAdjacentHTML("beforebegin",'<button class="btn" id="cpgo" type="button">Abrir Mis copias</button>');document.getElementById("cpgo").onclick=()=>go("copias")}
+  }).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+  ppSave(ppAll());
+  if((location.hash||"")==="#copias"&&CURRENT!=="copias")go("copias")})();
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
@@ -11096,8 +11249,8 @@ function openSermon(v,id,opts={}){
   const changed=()=>{for(const f of fields)OPEN[f]=$("#e_"+f).value;drawSaveBar(id);if($("#otitle"))$("#otitle").textContent=OPEN.titulo||"Sin título";OPEN.enserie=$("#e_enserie").checked;OPEN.ant=$("#p_ant").value;OPEN.sig=$("#p_sig").value;$("#seriebox").hidden=!OPEN.enserie;$("#sstate").textContent="Guardando…";clearTimeout(saveTimer);saveTimer=setTimeout(()=>{const snap={...OPEN};saving=saving.then(()=>Store.saveSermon(snap)).then(()=>{if($("#sstate"))$("#sstate").textContent="Guardado"}).catch(()=>{if($("#sstate"))$("#sstate").textContent="No se pudo guardar"})},1200)};
   [...fields.map(f=>"e_"+f),"e_enserie","p_ant","p_sig"].forEach(f=>{$("#"+f).addEventListener("input",changed);$("#"+f).addEventListener("change",changed)});
   $("#tools2").onclick=()=>{const r=parseRef($("#e_texto").value);if(r)openSheet(r);else toast("Escriba un texto clave válido, por ejemplo Juan 4:13-14")};
-  $("#del").onclick=()=>{$("#delwrap").innerHTML=`<span class="row"><span style="font-size:13px">¿Eliminar este sermón y sus materiales?</span><button class="btn danger small" id="dely">Sí, eliminar</button><button class="btn small" id="deln">No</button></span>`;
-    $("#dely").onclick=async()=>{await Store.deleteSermon(id);toast("Sermón eliminado");go("sermones")};$("#deln").onclick=()=>openSermon($("#view"),id)};
+  $("#del").onclick=()=>{$("#delwrap").innerHTML=`<span class="row"><span style="font-size:13px">¿Enviar esta enseñanza a la papelera? Podrá recuperarla durante 30 días.</span><button class="btn danger small" id="dely">Sí, a la papelera</button><button class="btn small" id="deln">No</button></span>`;
+    $("#dely").onclick=async()=>{await Store.deleteSermon(id);toast("Enviada a la papelera. Puede recuperarla en Mis copias.",3500);go("sermones")};$("#deln").onclick=()=>openSermon($("#view"),id)};
   const exportText=()=>[`${OPEN.titulo}`,OPEN.texto&&`Texto clave: ${OPEN.texto}`,OPEN.categoria&&`Carpeta: ${catLabel(OPEN.categoria)}`,OPEN.enserie&&OPEN.serie&&`Serie: ${OPEN.serie}`,OPEN.fecha&&`Fecha: ${fmtDate(OPEN.fecha)}`,`Estado: ${ESTADOS[OPEN.estado]||""}`,"","NOTAS","",OPEN.notas||"","","MATERIALES",...MATS.map(m=>`\n— ${m.tipo}: ${m.titulo||""}\n\n${m.texto}`),"","Pastor Antonio Sierra J."].filter(x=>x!==undefined&&x!==false).join("\n");
   $("#cpall").onclick=()=>copyText(exportText());
   $("#exp").onclick=async()=>{try{const d=window.claude?await claude.use("downloads"):null;if(!d){copyText(exportText());toast("Copiado: la descarga no está disponible aquí");return}await d.save({filename:(OPEN.titulo||"sermon").replace(/[\\/:*?"<>|]/g,"")+".txt",data:exportText()})}catch(e){if(e?.code!=="declined")toast("No se pudo descargar")}};
