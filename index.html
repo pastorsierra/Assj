@@ -9892,13 +9892,13 @@ const FAV0=["concordancia","guia","comentario","manual"];
 const favs=()=>{const a=ls.get("tp_favs",null);return Array.isArray(a)?a:FAV0.slice()};
 const folds=()=>{const o=ls.get("tp_navfold",null);return o&&typeof o==="object"?o:null};
 function nombreDe(id){for(const g of NAV)for(const [i,n] of g.items)if(i===id)return n;return null}
-function railOn(){return !!ls.get("tp_rail",false)}
-function aplicaRail(){const temp=typeof CURRENT!=="undefined"&&CURRENT==="armar";if(railOn()||temp)root.setAttribute("data-rail","");else root.removeAttribute("data-rail")}
+let ABRIR_TEMP=false;function railOn(){return !!ls.get("tp_rail",false)}
+function aplicaRail(){const enTemp=typeof CURRENT!=="undefined"&&(CURRENT==="armar"||CURRENT==="tsermon");if(!enTemp)ABRIR_TEMP=false;const temp=enTemp&&!ABRIR_TEMP;if(railOn()||temp)root.setAttribute("data-rail","");else root.removeAttribute("data-rail")}
 
 /* ---------- 1 y 2: menú ---------- */
 function decorarMenu(){const sn=document.getElementById("sidenav");if(!sn||typeof NAV==="undefined")return;
   aplicaRail();
-  if(!sn.querySelector("#railbtn")){const r=railOn();sn.insertAdjacentHTML("afterbegin",`<button id="railbtn" type="button" aria-label="${r?"Abrir menú":"Recoger menú"}">${r?ICL:ICR}<span>${r?"Abrir":"Recoger menú"}</span></button>`)}
+  if(!sn.querySelector("#railbtn")){const r=root.hasAttribute("data-rail");sn.insertAdjacentHTML("afterbegin",`<button id="railbtn" type="button" aria-label="${r?"Abrir menú":"Recoger menú"}">${r?ICL:ICR}<span>${r?"Abrir":"Recoger menú"}</span></button>`)}
   // favoritas
   const F=favs().filter(id=>nombreDe(id));const edit=root.classList.contains("fav-edit");
   const prim=sn.querySelector(".navgroup.primary");
@@ -9915,7 +9915,7 @@ function decorarMenu(){const sn=document.getElementById("sidenav");if(!sn||typeo
   // estrellas en modo editar
   if(edit)sn.querySelectorAll(".navgroup:not(.primary):not(.fav) .nav[data-go]").forEach(b=>{if(b.querySelector(".star"))return;const id=b.dataset.go;b.insertAdjacentHTML("beforeend",`<span class="star${F.includes(id)?" on":""}" data-star="${H(id)}" role="button" aria-label="Favorita">${F.includes(id)?"★":"☆"}</span>`)})}
 document.addEventListener("click",e=>{
-  const rb=e.target.closest&&e.target.closest("#railbtn");if(rb){e.preventDefault();ls.set("tp_rail",!railOn());try{renderNav()}catch(_){}return}
+  const rb=e.target.closest&&e.target.closest("#railbtn");if(rb){e.preventDefault();const cerrado=root.hasAttribute("data-rail");if(cerrado&&!railOn())ABRIR_TEMP=true;else if(cerrado)ls.set("tp_rail",false);else{ABRIR_TEMP=false;ls.set("tp_rail",true)}try{renderNav()}catch(_){}return}
   const fe=e.target.closest&&e.target.closest("[data-fe]");if(fe){e.preventDefault();e.stopPropagation();root.classList.toggle("fav-edit");try{renderNav()}catch(_){}return}
   const st=e.target.closest&&e.target.closest("[data-star]");if(st){e.preventDefault();e.stopPropagation();const id=st.dataset.star;const F=favs();const i=F.indexOf(id);if(i>=0)F.splice(i,1);else F.push(id);ls.set("tp_favs",F);try{renderNav()}catch(_){}return}
   const h=e.target.closest&&e.target.closest("#sidenav .navgroup:not(.fav) h6[data-g]");if(h){const g=h.closest(".navgroup");g.classList.toggle("folded");const o=folds()||{};
@@ -9972,6 +9972,319 @@ Element.prototype.scrollIntoView=function(){try{const w=this.closest&&this.close
   if(renderNav._i30)return;const rn=renderNav;renderNav=function(){const r=rn.apply(this,arguments);try{decorarMenu()}catch(_){}return r};renderNav._i30=1;
   try{renderNav()}catch(_){}
   let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{decorarLista();decorarEstudio();decorarAjustes()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true})})();
+})();
+
+/* ============ Taller del sermón (Taller 2027 · Etapa 3) ============
+   Preparar una enseñanza paso a paso, SIN IA y sin internet, con lo que la app ya tiene:
+   1 El pasaje (texto, contexto, libro, comentario) · 2 Descubrir (lo que se repite, lo que manda el original,
+   condiciones y contrastes, personas, preguntas de estudio) · 3 La verdad (título y la verdad del mensaje)
+   · 4 Bosquejo (tipo de mensaje, división propuesta, puntos) · 5 Llenar (cada punto con editor tipo Word
+   y materiales al lado) · 6 Pulir (revisión con sus reglas y tiempo).
+   Guarda: el texto en el mismo campo de siempre (ensenanza); lo del taller en un campo nuevo del sermón (taller).
+   Vista: go("tsermon",{id,paso}). Va en el Taller y en Kerigma. */
+(function(){
+const PASOS=["El pasaje","Descubrir","La verdad","Bosquejo","Llenar","Pulir"];
+const ROM=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+const STOP=new Set("el la los las un una unos unas y e o u a ante bajo con contra de del desde en entre hacia hasta para por segun sin sobre tras que se su sus le les lo me te nos os mi mis tu tus al como mas pero si no ni ya es son era fue ser han ha he hay este esta estos estas ese esa esos esas aquel aquella cual cuales quien quienes cuando donde porque pues tambien muy todo toda todos todas otro otra otros otras asi aun mismo misma vosotros nosotros ellos ellas el ella yo tu usted ustedes dijo dice dijeron sea seais sois somos estuviere estaba estan esta".split(" "));
+const PREG=["¿Quién escribe o habla, y a quién?","¿Qué problema o situación hay en el pasaje?","¿Qué enseña el pasaje de Dios, de Jesucristo?","¿Qué manda o qué promete?","¿Hay un personaje o un ejemplo? ¿Por qué está ahí?","¿Qué cambia en la iglesia si se obedece este pasaje?"];
+const TIPOS=[["exp","Expositivo","Sigue el pasaje verso por verso"],["tem","Temático","Un tema con varios textos"],["txt","Textual","Sale de un solo versículo"],["bio","Biográfico","La vida de un personaje"]];
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const nz=s=>(typeof norm==="function"?norm(s):String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+const bN=b=>{try{return bName(b)}catch(_){return ""}};
+const SUP=n=>String(n).split("").map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("");
+
+const css=document.createElement("style");css.id="taller30";
+css.textContent=`
+.ts-head .k{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--oro,#A97A12)}
+.ts-head h1{margin:2px 0 0}
+.ts-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0 16px}
+.ts-st{all:unset;cursor:pointer;display:grid;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ts-st i{height:6px;border-radius:999px;background:var(--line)}
+.ts-st span{display:flex;gap:6px;align-items:center;min-width:0}.ts-st em{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--sunk);color:var(--muted)}
+.ts-st.ok{color:#178A5B}.ts-st.ok i{background:#2FB77F}.ts-st.ok em{background:#2FB77F;color:#fff}
+.ts-st.on{color:var(--azul)}.ts-st.on i{background:linear-gradient(90deg,var(--azul),#4F8BF0)}.ts-st.on em{background:var(--azul);color:#fff}
+@media (max-width:739px){.ts-st span b{display:none}.ts-st span{justify-content:center}}
+.ts-verdad{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:linear-gradient(90deg,#14305A,#1F4E78);color:#fff;border-radius:14px;padding:11px 16px;margin:0 0 14px}
+.ts-verdad b{color:#E2BE6A;font-size:11px;letter-spacing:.12em;text-transform:uppercase}.ts-verdad span{font-family:var(--f-read,Georgia,serif);font-style:italic;font-size:15px}
+.ts-cols{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.ts-c2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+@media (min-width:1050px){.ts-c3{grid-template-columns:200px minmax(0,1fr) 290px}}
+@media (min-width:740px) and (max-width:1049px){.ts-c3{grid-template-columns:190px minmax(0,1fr)}.ts-c3 .ts-mat{grid-column:1 / -1}}
+.ts-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;min-width:0}
+.ts-card h2{margin:0 0 8px;font-size:18px}.ts-card h3{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--oro,#A97A12)}
+.ts-pas{font:400 17.5px/1.75 var(--f-read,Georgia,serif)}.ts-pas sup{font:700 11px var(--f-ui,system-ui);color:var(--oro,#A97A12);margin-right:3px}
+.ts-ctx{color:var(--muted);font-size:15px}
+.ts-rep{background:linear-gradient(transparent 55%,#FFE38A 55%);font-weight:600}.ts-cond{background:#F3E8FF;color:#5B2BA6;border-radius:4px;padding:0 2px}.ts-per{background:#DDF5EA;color:#0E6B47;border-radius:4px;padding:0 2px;font-weight:600}
+:root[data-theme=dark] .ts-rep{background:linear-gradient(transparent 55%,rgba(255,227,138,.35) 55%)}:root[data-theme=dark] .ts-cond{background:rgba(160,110,255,.25);color:#D8C2FF}:root[data-theme=dark] .ts-per{background:rgba(60,200,140,.22);color:#9FF0C8}
+.ts-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.ts-q{border-top:1px solid var(--line);padding:10px 0 2px}.ts-q b{display:block;font-size:14.5px;margin-bottom:6px}
+.ts-q textarea,.ts-in textarea,.ts-in input{width:100%;box-sizing:border-box;font:400 15px/1.5 var(--f-read,Georgia,serif);border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:inherit;resize:vertical}
+.ts-in label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+.ts-hall{display:grid;gap:10px;align-content:start}.ts-hall p{margin:0;font-size:14.5px;line-height:1.5}
+.ts-chip{display:inline-flex;gap:6px;align-items:center;margin:3px 4px 3px 0;padding:4px 10px;border-radius:999px;background:var(--sunk);font-size:13px}
+.ts-tipo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+.ts-tipo button{all:unset;cursor:pointer;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.ts-tipo button b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}.ts-tipo button[aria-pressed=true]{border:2px solid var(--azul);background:color-mix(in srgb,var(--azul) 8%,var(--surface))}
+.ts-pt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 8px}
+.ts-pt .n{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--azul);color:#E2BE6A;font:700 18px var(--f-title,Georgia,serif)}
+.ts-pt input{width:100%;box-sizing:border-box;border:1px solid transparent;border-radius:8px;padding:4px 6px;background:transparent;color:inherit}
+.ts-pt input:focus{border-color:var(--line);background:var(--bg)}
+.ts-pt .t{font:600 19px var(--f-title,Georgia,serif);color:var(--titulo,var(--azul))}.ts-pt .i{font-size:14px;color:var(--muted)}.ts-pt .v{font-size:13px;color:var(--oro,#A97A12);font-weight:700;max-width:180px}
+.ts-pt .ac{display:flex;flex-direction:column;gap:4px}.ts-pt .ac button{all:unset;cursor:pointer;width:32px;height:30px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);font-size:14px}
+.ts-prop{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--azul) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--azul) 25%,var(--line));border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.ts-prop div{flex:1 1 260px;font-size:14px;color:var(--muted)}.ts-prop b{color:var(--azul);display:block;font-size:15px}
+.ts-ol{display:grid;gap:6px;align-content:start}
+.ts-ol button{all:unset;cursor:pointer;box-sizing:border-box;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:650;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.ts-ol button[aria-current=true]{border:2px solid var(--azul);color:var(--azul)}
+.ts-ol small{display:flex;gap:3px;margin-top:6px}.ts-ol small i{width:9px;height:9px;border-radius:50%;background:var(--line)}.ts-ol small i.y{background:#2FB77F}
+.ts-tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:0 0 10px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:3}
+.ts-tb button{all:unset;cursor:pointer;font-size:13px;font-weight:700;padding:7px 11px;border-radius:9px;background:var(--surface);border:1px solid var(--line)}
+.ts-ing{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.ts-ing span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#E4F6EC;color:#0E7A4F}.ts-ing span.no{background:#FDEDEC;color:#A23B32}
+.ts-ed{min-height:240px;outline:none;padding:6px 2px}
+.ts-ed:empty:before{content:attr(data-ph);color:var(--muted);font-style:italic}
+.ts-mat{display:grid;gap:10px;align-content:start}
+.ts-mi{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}.ts-mi:first-of-type{border-top:0}
+.ts-mi b{display:block}.ts-mi .x{flex:1;min-width:0}
+.ts-mi .add{all:unset;cursor:pointer;flex:none;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--azul) 12%,var(--surface));color:var(--azul);display:grid;place-items:center;font-weight:800}
+.ts-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
+.ts-rev li{margin:6px 0;line-height:1.45}.ts-rev .ok{color:#178A5B}.ts-rev .no{color:#A23B32}
+#tsgo{background:linear-gradient(135deg,#14305A,#1F4E78);color:#fff;border-color:#14305A}
+`;document.head.appendChild(css);
+
+/* ---------- datos ---------- */
+let TS={id:null,t:null,sec:0,tm:0};
+const sermon=id=>(Store.localAll()||[]).find(s=>s.id===id);
+function tdat(s){const t=Object.assign({paso:1,q:[],notas:"",verdad:"",sub:"",tipo:"exp",puntos:[]},s.taller||{});if(!Array.isArray(t.q))t.q=[];if(!Array.isArray(t.puntos))t.puntos=[];return t}
+function rango(s){const r=typeof parseRef==="function"?parseRef(s.texto||""):null;if(!r||!BIBLE||!BIBLE[r.b])return null;const nv=(BIBLE[r.b].chs[r.c-1]||[]).length;const v1=r.v1||1;const v2=Math.min(r.v2||r.v1||nv,nv);return {b:r.b,c:r.c,v1,v2,lbl:`${bN(r.b)} ${r.c}:${v1}${v2!==v1?"-"+v2:""}`}}
+function guarda(extra,inmediato){clearTimeout(TS.tm);const run=()=>{const s=sermon(TS.id);if(!s)return;const o={...s,taller:{...TS.t,toc:Date.now()},...(extra||{})};Store.saveSermon(o)};if(inmediato)run();else TS.tm=setTimeout(run,700)}
+function citaTxt(b,c,v1,v2){const o=[];for(let v=v1;v<=v2;v++){const t=vText(b,c,v);if(t)o.push((v>v1?SUP(v):"")+t)}return o.join(" ")}
+function citaConNum(b,c,v1,v2){const o=[];for(let v=v1;v<=v2;v++){const t=vText(b,c,v);if(t)o.push((v>v1?SUP(v):"")+t)}return o.join(" ")}
+
+/* ---------- la enseñanza en partes (## secciones) ---------- */
+function partes(md){const L=String(md||"").replace(/\r/g,"").split("\n");const out={pre:[],secs:[]};let cur=null;
+  for(const l of L){const m=l.match(/^(##|####)\s+(.*)$/);if(m){cur={h:m[2].trim(),lv:m[1].length,b:[]};out.secs.push(cur);continue}(cur?cur.b:out.pre).push(l)}
+  return {pre:out.pre.join("\n").trim(),secs:out.secs.map(x=>({h:x.h,lv:x.lv,b:x.b.join("\n").trim()}))}}
+function junta(P){return [P.pre,...P.secs.map(x=>(x.lv===4?"#### ":"## ")+x.h+"\n"+(x.b?x.b+"\n":""))].filter(x=>x!=null&&x!=="").join("\n\n").replace(/\n{3,}/g,"\n\n").trim()+"\n"}
+const esIntro=h=>/^introducci/i.test(h),esConcl=h=>/^conclusi/i.test(h),esApoyo=h=>/^textos de apoyo/i.test(h);
+function aplicaBosquejo(s,t,r){const P=partes(s.ensenanza||"");
+  if(!P.pre){const vv=r?citaTxt(r.b,r.c,r.v1,r.v2):"";P.pre=`# ${s.titulo||"Sin título"}`+(t.sub?`\n*${t.sub}*`:"")+(r&&vv?`\n\n> ${r.lbl} — ${vv}`:"")}
+  else{P.pre=P.pre.replace(/^#\s+.*$/m,"# "+(s.titulo||"Sin título"))}
+  const intro=P.secs.find(x=>esIntro(x.h))||{h:"Introducción",lv:2,b:""};
+  const concl=P.secs.find(x=>esConcl(x.h))||{h:"Conclusión",lv:2,b:""};
+  const apoyo=P.secs.find(x=>esApoyo(x.h))||{h:"Textos de apoyo",lv:4,b:""};
+  const viejos=P.secs.filter(x=>!esIntro(x.h)&&!esConcl(x.h)&&!esApoyo(x.h));
+  const nuevos=t.puntos.map((p,i)=>{const o=viejos[i];let b=o?o.b:"";
+    if(!b&&r&&p.vv){const m=String(p.vv).match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(m){const a=+m[1],z=+(m[2]||m[1]);if(a>=1&&z>=a)b=`> ${bN(r.b)} ${r.c}:${a}${z!==a?"-"+z:""} — ${citaTxt(r.b,r.c,a,z)}`}}
+    return {h:`${ROM[i]||i+1}. ${p.t||"Punto "+(i+1)}`,lv:2,b}});
+  const sobran=viejos.slice(t.puntos.length);
+  P.secs=[intro,...nuevos,...sobran,concl,apoyo];return junta(P)}
+
+/* ---------- pantalla ---------- */
+function vista(v,opts){const id=opts&&opts.id||TS.id;const s=id&&sermon(id);
+  if(!s){v.innerHTML='<div class="card">No encontré esa enseñanza. <button class="btn small" data-go="sermones">Mis enseñanzas</button></div>';return}
+  if(TS.id!==id){TS={id,t:tdat(s),sec:0,tm:0}}else TS.t=tdat(s);
+  const paso=Math.min(6,Math.max(1,+(opts&&opts.paso)||TS.t.paso||1));if(TS.t.paso!==paso){TS.t.paso=paso;guarda()}
+  const r=rango(s);
+  v.innerHTML=`<div class="ts-head"><button class="btn small ghost" data-tsb>‹ ${H(s.titulo||"Enseñanza")}</button><p class="k" style="margin-top:12px">Taller del sermón · sin internet</p><h1>${H(s.titulo||"Sin título")}</h1>${r?`<p class="muted" style="margin:2px 0 0">${H(r.lbl)}</p>`:""}</div>
+   <nav class="ts-steps" aria-label="Pasos">${PASOS.map((n,i)=>`<button class="ts-st ${i+1<paso?"ok":i+1===paso?"on":""}" data-paso="${i+1}"><i></i><span><em>${i+1<paso?"✓":i+1}</em><b>${n}</b></span></button>`).join("")}</nav>
+   ${TS.t.verdad&&paso>3?`<div class="ts-verdad"><b>La verdad</b><span>${H(TS.t.verdad)}</span></div>`:""}
+   <div id="tsbody"></div>
+   <div class="ts-nav">${paso>1?`<button class="btn" data-paso="${paso-1}">‹ ${PASOS[paso-2]}</button>`:"<span></span>"}${paso<6?`<button class="btn primary" data-paso="${paso+1}">${PASOS[paso]} ›</button>`:`<button class="btn primary" data-tsfin>Ver la enseñanza terminada</button>`}</div>`;
+  const body=v.querySelector("#tsbody");
+  if(!r&&paso<=2){body.innerHTML=`<div class="ts-card ts-in"><h2>¿Qué pasaje va a predicar?</h2><p class="muted">Escriba la cita, por ejemplo Santiago 5:13-18.</p><input id="tsref" value="${H(s.texto||"")}" placeholder="Santiago 5:13-18"><div style="margin-top:10px"><button class="btn primary" data-tsref>Usar este pasaje</button></div></div>`}
+  else [p1,p2,p3,p4,p5,p6][paso-1](body,s,r);
+  v.onclick=e=>{const a=e.target.closest("[data-paso]");if(a){const n=+a.dataset.paso;if(paso===4&&n===5&&!pasaA5(s,r))return;guarda(null,true);go("tsermon",{id,paso:n});return}
+    if(e.target.closest("[data-tsb]")){guarda(null,true);go("sermones",{open:id});return}
+    if(e.target.closest("[data-tsfin]")){guarda(null,true);go("sermones",{open:id});return}
+    if(e.target.closest("[data-tsref]")){const x=v.querySelector("#tsref").value.trim();if(!parseRef(x)){toast("Escriba una cita válida, por ejemplo Juan 4:13-14");return}guarda({texto:x},true);setTimeout(()=>go("tsermon",{id,paso}),150)}}}
+
+/* 1 · El pasaje */
+function p1(body,s,r){const nv=(BIBLE[r.b].chs[r.c-1]||[]).length;const ctx=(a,z)=>{const o=[];for(let n=Math.max(1,a);n<=Math.min(nv,z);n++){const t=vText(r.b,r.c,n);if(t)o.push(`<sup>${n}</sup>${H(t)}`)}return o.join(" ")};
+  body.innerHTML=`<div class="ts-cols ts-c2"><div class="ts-card"><h2>${H(r.lbl)} <small class="muted" style="font-size:12px;font-weight:500">${H(BVER&&BVER.name||"")}</small></h2>
+    ${r.v1>1?`<p class="ts-ctx"><b>Antes:</b> ${ctx(r.v1-3,r.v1-1)}</p>`:""}<p class="ts-pas">${ctx(r.v1,r.v2)}</p>${r.v2<nv?`<p class="ts-ctx"><b>Después:</b> ${ctx(r.v2+1,r.v2+3)}</p>`:""}
+    <div class="ts-in"><label for="tsnotas">Lo que noto al leerlo</label><textarea id="tsnotas" rows="4" placeholder="Léalo despacio, dos o tres veces. Anote lo que le llama la atención.">${H(TS.t.notas)}</textarea></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-x="bib">Abrir en la Biblia</button><button class="btn small" data-x="par">En paralelo</button><button class="btn small" data-x="gui">Guía del pasaje</button></div></div>
+   <div class="ts-hall"><div class="ts-card" id="tslib"><h3>El libro</h3><p class="muted">…</p></div><div class="ts-card" id="tscom"><h3>Comentario clásico</h3><p class="muted">Abriendo…</p></div></div></div>`;
+  body.querySelector("#tsnotas").oninput=e=>{TS.t.notas=e.target.value;guarda()};
+  body.onclick=e=>{const x=e.target.closest("[data-x]");if(!x)return;const k=x.dataset.x;if(k==="bib")goBible(r.b,r.c,[r.v1,r.v2]);if(k==="par"){BSTATE={b:r.b,c:r.c};go("paralelo")}if(k==="gui")go("guia",{b:r.b,c:r.c,v1:r.v1,v2:r.v2})};
+  if(typeof beIntros==="function")beIntros().then(I=>{const it=I[r.b];const el=body.querySelector("#tslib");if(!el||!it)return;el.innerHTML=`<h3>El libro de ${H(bN(r.b))}</h3><p><b>Autor:</b> ${H(it.a)} · <b>Época:</b> ${H(it.f)}</p><p style="margin-top:6px"><b>Tema:</b> ${H(it.t)}</p><p class="muted" style="margin-top:6px">${H(String(it.p||"").slice(0,320))}…</p>`}).catch(()=>{});
+  const com=body.querySelector("#tscom");
+  if(window.COM27)COM27.cargar().then(()=>{const D=COM27.del(r.b,r.c,r.v1,r.v2);if(!com)return;com.innerHTML=`<h3>Comentario clásico</h3>${D.length?D.slice(0,3).map(x=>`<p><b>${H(x.t)}</b> <small class="muted">(vv. ${x.v1}${x.v2!==x.v1?"-"+x.v2:""})</small></p><p class="muted" style="margin:4px 0 10px">${H(x.x.length>520?x.x.slice(0,520)+"…":x.x)}</p>`).join(""):'<p class="muted">Este libro todavía no tiene comentario.</p>'}<p class="muted" style="font-size:11.5px">Adaptado del Comentario conciso de Matthew Henry.</p>`}).catch(()=>{if(com)com.innerHTML='<h3>Comentario clásico</h3><p class="muted">No se pudo abrir el comentario.</p>'});else if(com)com.remove()}
+
+/* 2 · Descubrir */
+function p2(body,s,r){const vs=[];for(let n=r.v1;n<=r.v2;n++){const t=vText(r.b,r.c,n);if(t)vs.push([n,t])}
+  const cnt=new Map();for(const [,t] of vs)for(const w of t.split(/[^\p{L}]+/u)){const n=nz(w);if(n.length<4||STOP.has(n))continue;const st=n.slice(0,5);const o=cnt.get(st)||{n:0,w:new Set()};o.n++;o.w.add(w.toLowerCase());cnt.set(st,o)}
+  const rep=[...cnt.entries()].filter(([,o])=>o.n>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,6);const repSt=new Set(rep.map(x=>x[0]));
+  const pinta=(t,names)=>H(t).replace(/[\p{L}]+/gu,w=>{const n=nz(w);if(names.has(n))return `<span class="ts-per">${w}</span>`;if(n.length>=4&&repSt.has(n.slice(0,5)))return `<span class="ts-rep">${w}</span>`;return w})
+    .replace(/\b(si|pero|mas|sino|porque|para que)\b(?![^<]*<\/span>)/gi,'<span class="ts-cond">$1</span>');
+  const draw=names=>{const el=body.querySelector("#tspas");if(el)el.innerHTML=vs.map(([n,t])=>`<sup>${n}</sup>${pinta(t,names)}`).join(" ")};
+  body.innerHTML=`<div class="ts-cols ts-c2"><div class="ts-card"><h2>${H(r.lbl)}</h2><p class="ts-pas" id="tspas"></p>
+    <div class="ts-leg"><span class="ts-rep">Se repite</span><span class="ts-cond">Condición o contraste</span><span class="ts-per">Persona</span></div>
+    ${PREG.map((q,i)=>`<div class="ts-q"><b>${H(q)}</b><textarea rows="2" data-q="${i}" placeholder="Escriba aquí lo que descubre…">${H(TS.t.q[i]||"")}</textarea></div>`).join("")}</div>
+   <div class="ts-hall">
+    <div class="ts-card"><h3>Se repite en el pasaje</h3>${rep.length?`<p>${rep.map(([,o])=>`<span class="ts-chip"><b>${H([...o.w].slice(0,3).join(", "))}</b> ${o.n} veces</span>`).join("")}</p><p class="muted" style="margin-top:6px;font-size:13px">Lo que más se repite suele ser lo que sostiene el pasaje.</p>`:'<p class="muted">No hay palabras que se repitan mucho.</p>'}</div>
+    <div class="ts-card" id="tsorig"><h3>Lo que manda el texto (en el original)</h3><p class="muted">Buscando…</p></div>
+    <div class="ts-card" id="tsper"><h3>Personas y lugares</h3><p class="muted">Buscando…</p></div>
+    <div class="ts-card" id="tsclave"><h3>Palabras del original que se repiten</h3><p class="muted">Buscando…</p></div>
+   </div></div>`;
+  draw(new Set());
+  body.querySelectorAll("[data-q]").forEach(x=>x.oninput=()=>{TS.t.q[+x.dataset.q]=x.value;guarda()});
+  if(typeof beIL!=="function")return;
+  const nt=r.b>=(typeof NT_START!=="undefined"?NT_START:39);
+  Promise.all([beIL(r.b),beLexAll(nt?"G":"H"),bePer().catch(()=>null)]).then(([D,LX,P])=>{const cap=D[r.c-1]||[];const imp=[];const per=new Map();const k2=new Map();
+    for(let n=r.v1;n<=r.v2;n++)for(const w of (cap[n-1]||[])){const k=w[2];if(!k)continue;
+      if(P&&P.i&&P.i[k]){const u=P.i[k];if(P.p[u]&&!per.has(u))per.set(u,P.p[u]);continue}
+      const m=typeof beMorph==="function"?beMorph(k,w[3]).t:"";if(/imperativo/i.test(m))imp.push({v:n,o:w[0],g:w[4]||(LX[k]&&LX[k][3])||""});
+      if(typeof BE_FUNC!=="undefined"&&BE_FUNC.has(k))continue;const L=LX[k];if(!L||/Prep|Conj|Part|Pron|Art|Intg|Neg|Rel|Dem|Pers/.test(L[2]))continue;const o=k2.get(k)||{n:0,L};o.n++;k2.set(k,o)}
+    const eo=body.querySelector("#tsorig");if(eo)eo.innerHTML=`<h3>Lo que manda el texto (en el original)</h3>${imp.length?`<p>${imp.map(x=>`<span class="ts-chip"><b>${H(x.g)}</b> v. ${x.v}</span>`).join("")}</p><p class="muted" style="margin-top:6px;font-size:13px">Son los verbos en imperativo: lo que Dios ordena en este pasaje.</p>`:'<p class="muted">El pasaje no tiene mandatos directos (imperativos).</p>'}`;
+    const ep=body.querySelector("#tsper");if(ep)ep.innerHTML=`<h3>Personas y lugares</h3>${per.size?[...per.entries()].map(([u,p])=>`<p style="margin:4px 0"><button class="btn small ghost" data-u="${H(u)}">${H(p.n)}</button> <small class="muted">${H(typeof quDesc==="function"?quDesc(p):"")}</small></p>`).join(""):'<p class="muted">No se nombran personas ni lugares.</p>'}`;
+    const ek=body.querySelector("#tsclave");const kk=[...k2.entries()].filter(([,o])=>o.n>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,6);
+    if(ek)ek.innerHTML=`<h3>Palabras del original que se repiten</h3>${kk.length?`<p>${kk.map(([k,o])=>`<button class="ts-chip" style="border:0;cursor:pointer" data-k="${H(k)}"><b>${H(o.L[3]||o.L[4])}</b> ${o.n} veces</button>`).join("")}</p>`:'<p class="muted">Ninguna se repite.</p>'}`;
+    const names=new Set([...per.values()].map(p=>nz(String(p.n).split(/[ ,(]/)[0])));draw(names);
+    body.onclick=e=>{const u=e.target.closest("[data-u]");if(u){go("quien",{id:u.dataset.u});return}const k=e.target.closest("[data-k]");if(k&&typeof beWord==="function")beWord(k.dataset.k)}
+  }).catch(()=>{["tsorig","tsper","tsclave"].forEach(i=>{const el=body.querySelector("#"+i);if(el)el.querySelector(".muted").textContent="Para ver esto, abra una vez «Guía del pasaje» con internet."})})}
+
+/* 3 · La verdad */
+function p3(body,s,r){const res=TS.t.q.map((a,i)=>a&&a.trim()?`<p style="margin:6px 0"><b>${H(PREG[i])}</b><br>${H(a)}</p>`:"").join("");
+  body.innerHTML=`<div class="ts-cols ts-c2"><div class="ts-card ts-in"><h2>El mensaje en una frase</h2>
+    <label for="tstit">Título</label><input id="tstit" value="${H(s.titulo||"")}">
+    <label for="tssub">Subtítulo (opcional)</label><input id="tssub" value="${H(TS.t.sub||"")}" placeholder="Una línea que resuma el mensaje">
+    <label for="tsver">La verdad del mensaje</label><textarea id="tsver" rows="3" placeholder="Ej.: Dios se mueve cuando su iglesia ora con fe, en toda situación.">${H(TS.t.verdad||"")}</textarea>
+    <p class="muted" id="tsvc" style="font-size:13px;margin:6px 0 0"></p>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Esta frase no va escrita en la enseñanza: la app se la deja a la vista mientras arma y llena los puntos, para que todo apunte a lo mismo.</p></div>
+   <div class="ts-card"><h3>Lo que descubrió</h3>${res||'<p class="muted">Todavía no anotó respuestas en «Descubrir».</p>'}${TS.t.notas?`<p style="margin-top:8px"><b>Lo que notó al leerlo:</b><br>${H(TS.t.notas)}</p>`:""}</div></div>`;
+  const cuenta=()=>{const n=(TS.t.verdad||"").trim().split(/\s+/).filter(Boolean).length;body.querySelector("#tsvc").textContent=n?`${n} palabras${n>22?" · trate de decirla más corta":""}`:""};cuenta();
+  body.querySelector("#tstit").oninput=e=>guarda({titulo:e.target.value});
+  body.querySelector("#tssub").oninput=e=>{TS.t.sub=e.target.value;guarda()};
+  body.querySelector("#tsver").oninput=e=>{TS.t.verdad=e.target.value;cuenta();guarda()}}
+
+/* 4 · Bosquejo */
+function propuesta(tipo,r,s){if(!r)return [];const vs=[];for(let n=r.v1;n<=r.v2;n++)vs.push(n);
+  const titulo=(a)=>{const t=String(vText(r.b,r.c,a)||"").split(/[,;:.?!]/)[0].trim().split(/\s+/).slice(0,6).join(" ");return t?t.charAt(0).toUpperCase()+t.slice(1):""};
+  if(tipo==="exp"){let G=[];try{const D=window.COM27&&COM27.listo()?COM27.del(r.b,r.c,r.v1,r.v2):[];if(D.length>=2&&D.length<=5)G=D.map(x=>[Math.max(r.v1,x.v1),Math.min(r.v2,x.v2)])}catch(_){}
+    if(!G.length){const n=vs.length;const k=n<=3?n:n<=8?3:4;const tam=Math.ceil(n/k);for(let i=0;i<n;i+=tam)G.push([vs[i],vs[Math.min(n,i+tam)-1]])}
+    return G.map(([a,z])=>({t:titulo(a),i:"",vv:a===z?String(a):a+"-"+z}))}
+  if(tipo==="txt"){const t=vText(r.b,r.c,r.v1)||"";return t.split(/[,;:]/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=2).slice(0,4).map(x=>({t:x.charAt(0).toUpperCase()+x.slice(1),i:"",vv:String(r.v1)}))}
+  if(tipo==="bio")return ["Quién era y de dónde salió","Su prueba o su caída","Lo que Dios hizo con él","La lección para la iglesia hoy"].map(t=>({t,i:"",vv:""}));
+  return [{t:"",i:"",vv:""},{t:"",i:"",vv:""},{t:"",i:"",vv:""}]}
+function p4(body,s,r){const t=TS.t;
+  const dibuja=()=>{const L=t.puntos;
+    body.innerHTML=`<p style="margin:0 0 8px;font-weight:700">¿Qué tipo de mensaje será?</p>
+     <div class="ts-tipo">${TIPOS.map(([k,n,d])=>`<button data-tipo="${k}" aria-pressed="${t.tipo===k}"><b>${n}</b>${d}</button>`).join("")}</div>
+     <div class="ts-prop"><div><b>La app le propone una división</b>${t.tipo==="exp"?"Según cómo avanza el texto (y las secciones del comentario).":t.tipo==="txt"?"Según las frases del versículo.":t.tipo==="bio"?"Las etapas de la vida del personaje.":"Tres puntos para que los llene con sus textos."} Usted cambia los títulos y el orden.</div><button class="btn" data-prop>${L.length?"Reemplazar con la propuesta":"Usar esta división"}</button></div>
+     <div class="ts-pt" style="grid-template-columns:auto minmax(0,1fr)"><span class="n" style="background:var(--sunk);color:var(--azul);font-size:12px;font-family:var(--f-ui)">Intro</span><div><div class="t">Introducción</div><div class="i">Presente el pasaje y anuncie el recorrido.</div></div></div>
+     ${L.map((p,i)=>`<div class="ts-pt"><span class="n">${ROM[i]||i+1}</span><div><input class="t" data-f="t" data-i="${i}" value="${H(p.t)}" placeholder="Título del punto"><input class="i" data-f="i" data-i="${i}" value="${H(p.i)}" placeholder="La idea en una línea (opcional)"><input class="v" data-f="vv" data-i="${i}" value="${H(p.vv)}" placeholder="${t.tipo==="tem"||t.tipo==="bio"?"Texto: Juan 3:16":"Versículos: 13-14"}"></div><div class="ac"><button data-up="${i}" aria-label="Subir">↑</button><button data-dn="${i}" aria-label="Bajar">↓</button><button data-rm="${i}" aria-label="Quitar">✕</button></div></div>`).join("")}
+     <button class="btn" data-add style="width:100%;justify-content:center;border-style:dashed">+ Añadir un punto</button>
+     <div class="ts-pt" style="grid-template-columns:auto minmax(0,1fr);margin-top:8px"><span class="n" style="background:var(--sunk);color:var(--azul);font-size:12px;font-family:var(--f-ui)">Final</span><div><div class="t">Conclusión</div><div class="i">Corta y firme, con dos frases de impacto.</div></div></div>`;
+    body.querySelectorAll("[data-f]").forEach(x=>x.oninput=()=>{t.puntos[+x.dataset.i][x.dataset.f]=x.value;guarda()})};
+  if(!t.puntos.length){const P=partes(s.ensenanza||"").secs.filter(x=>!esIntro(x.h)&&!esConcl(x.h)&&!esApoyo(x.h));
+    if(P.length)t.puntos=P.map(x=>({t:x.h.replace(/^[IVX]+\.\s*/,""),i:"",vv:""}))}
+  dibuja();
+  body.onclick=e=>{const tp=e.target.closest("[data-tipo]");if(tp){t.tipo=tp.dataset.tipo;guarda();dibuja();return}
+    if(e.target.closest("[data-prop]")){if(t.puntos.some(p=>p.t)&&!confirm("¿Cambiar sus puntos por la propuesta de la app?"))return;t.puntos=propuesta(t.tipo,r,s);if(!t.puntos.length)t.puntos=propuesta("tem");guarda();dibuja();return}
+    if(e.target.closest("[data-add]")){t.puntos.push({t:"",i:"",vv:""});guarda();dibuja();return}
+    const mv=(i,d)=>{const j=i+d;if(j<0||j>=t.puntos.length)return;[t.puntos[i],t.puntos[j]]=[t.puntos[j],t.puntos[i]];guarda();dibuja()};
+    const u=e.target.closest("[data-up]");if(u){mv(+u.dataset.up,-1);return}const d=e.target.closest("[data-dn]");if(d){mv(+d.dataset.dn,1);return}
+    const x=e.target.closest("[data-rm]");if(x){if(!confirm("¿Quitar este punto del bosquejo? Si ya escribió algo en él, ese texto no se borra de la enseñanza."))return;t.puntos.splice(+x.dataset.rm,1);guarda();dibuja()}}}
+function pasaA5(s,r){const t=TS.t;if(!t.puntos.length){toast("Primero arme el bosquejo: use la división que propone la app o añada sus puntos");return false}
+  const fresh=sermon(TS.id)||s;const md=aplicaBosquejo(fresh,t,r);if(md!==fresh.ensenanza){TS.t=t;clearTimeout(TS.tm);Store.saveSermon({...fresh,ensenanza:md,taller:{...t,toc:Date.now()}})}return true}
+
+/* 5 · Llenar */
+const EXC=()=>{const s=sermon(TS.id);const r=s&&rango(s);return r?[bN(r.b).replace(/^[123]\s*/,"")]:[]};
+function ingredientes(b,excl){const plano=String(b||"").split("\n").filter(l=>!/^\s*>/.test(l)).join(" ").replace(/«[^»]*»/g," ");
+  const w=plano.replace(/[#*=_>]/g," ").split(/\s+/).filter(x=>/\p{L}/u.test(x)).length;
+  const sinCitas=String(b||"").split("\n").filter(l=>!/^\s*>/.test(l)).join("\n").replace(/«[^»]*»/g," ");const ex=new Set((excl||[]).map(nz));const per=(typeof SV_PERS0!=="undefined"?SV_PERS0:[]).filter(n=>!ex.has(nz(n))&&new RegExp("\\b"+n+"\\b").test(sinCitas));
+  return {cita:/^\s*>/m.test(b||"")||/«[^»]{8,}»\s*\(/.test(b||""),expl:w>=50,per:per.length>0,nper:new Set(per).size,apl:/\b(hermano|hermana|hermanos|iglesia|usted|ustedes|hoy|nosotros|su vida|su casa|sus hijos|su familia)\b/i.test(plano),frase:/^\s*(-\s*)?\*\*[^*\n]{4,}\*\*\s*$/m.test(b||"")||/\*\*¡[^*]+!\*\*/.test(b||"")}}
+function p5(body,s,r){const P=partes(s.ensenanza||"");if(!P.secs.length){body.innerHTML='<div class="ts-card">Primero arme el bosquejo (paso 4).</div>';return}
+  if(TS.sec>=P.secs.length)TS.sec=0;const sec=P.secs[TS.sec];
+  const ptsIdx=P.secs.map((x,i)=>i).filter(i=>!esIntro(P.secs[i].h)&&!esConcl(P.secs[i].h)&&!esApoyo(P.secs[i].h));
+  const esPunto=ptsIdx.includes(TS.sec);const ing=ingredientes(sec.b,EXC());
+  const dots=x=>{const g=ingredientes(x.b,EXC());const L=esIntro(x.h)||esConcl(x.h)?[x.b.length>60,g.frase]:esApoyo(x.h)?[x.b.length>5]:[g.cita,g.expl,g.per,g.apl,g.frase];return `<small>${L.map(y=>`<i class="${y?"y":""}"></i>`).join("")}</small>`};
+  body.innerHTML=`<div class="ts-cols ts-c3">
+   <div class="ts-ol" aria-label="Partes">${P.secs.map((x,i)=>`<button data-sec="${i}" aria-current="${i===TS.sec}">${H(x.h)}${dots(x)}</button>`).join("")}</div>
+   <div class="ts-card"><div class="ts-tb"><button data-c="bold"><b>N</b></button><button data-c="italic"><i>C</i></button><button data-c="mark" style="background:#FFF2B3;color:#3a2a00">Resaltar</button><button data-c="ul">• Viñeta</button><button data-c="q">Cita</button><button data-c="imp" style="color:#9C2B2B">¡Frase!</button><button data-c="undo">↶</button></div>
+    <h2 style="font-family:var(--f-title,Georgia,serif);font-size:23px;color:var(--titulo,var(--azul))">${H(sec.h)}</h2>
+    ${esPunto?`<div class="ts-ing"><span class="${ing.cita?"":"no"}">${ing.cita?"✓":"Falta:"} cita</span><span class="${ing.expl?"":"no"}">${ing.expl?"✓":"Falta:"} explicación</span><span class="${ing.per?"":"no"}">${ing.per?"✓":"Falta:"} personaje${ing.nper>1?" (hay "+ing.nper+": mejor uno solo)":""}</span><span class="${ing.apl?"":"no"}">${ing.apl?"✓":"Falta:"} aplicación</span><span class="${ing.frase?"":"no"}">${ing.frase?"✓":"Falta:"} frase de impacto</span></div>`:""}
+    <div class="ts-ed md paper" contenteditable="true" spellcheck="true" lang="es" data-ph="${esIntro(sec.h)?"Presente el pasaje y anuncie el recorrido…":esConcl(sec.h)?"Una conclusión corta y firme, con dos frases de impacto…":esApoyo(sec.h)?"Las citas de apoyo, separadas por punto y coma…":"Desarrolle el punto: el texto, la explicación, un personaje, la aplicación…"}"></div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Se guarda solo. Es el mismo texto que ve al abrir la enseñanza.</p></div>
+   <div class="ts-mat" id="tsmat"><div class="ts-card"><h3>Para este punto</h3><p class="muted">Buscando…</p></div></div></div>`;
+  const ed=body.querySelector(".ts-ed");ed.innerHTML=window.WED?WED.mdToEd(sec.b):H(sec.b);
+  {const last=ed.lastElementChild;if(!last||/^(BLOCKQUOTE|UL|OL|H[1-6])$/.test(last.tagName))ed.insertAdjacentHTML("beforeend","<p><br></p>")}
+  let tmE=0;const sync=()=>{clearTimeout(tmE);tmE=setTimeout(()=>{const md=window.WED?WED.edToMd(ed):ed.innerText;const cur=sermon(TS.id);if(!cur)return;const Q=partes(cur.ensenanza||"");if(!Q.secs[TS.sec])return;Q.secs[TS.sec].b=md.trim();
+    const nuevo=junta(Q);clearTimeout(TS.tm);Store.saveSermon({...cur,ensenanza:nuevo,taller:{...TS.t,toc:Date.now()}});
+    const g=ingredientes(md,EXC());const ib=body.querySelector(".ts-ing");if(ib&&esPunto){const sp=ib.querySelectorAll("span");[["cita",g.cita],["explicación",g.expl],["personaje",g.per],["aplicación",g.apl],["frase de impacto",g.frase]].forEach(([n,ok],i)=>{sp[i].className=ok?"":"no";sp[i].textContent=(ok?"✓ ":"Falta: ")+n+(n==="personaje"&&g.nper>1?" (hay "+g.nper+": mejor uno solo)":"")})}
+    const ob=body.querySelector(`[data-sec="${TS.sec}"] small`);if(ob){const tmp=document.createElement("div");tmp.innerHTML=dots({h:sec.h,b:md});ob.replaceWith(tmp.firstChild)}},500)};
+  ed.addEventListener("input",sync);
+  ed.addEventListener("paste",e=>{const t=(e.clipboardData||window.clipboardData).getData("text/plain");if(!t)return;e.preventDefault();if(/\n/.test(t)&&window.WED)document.execCommand("insertHTML",false,WED.mdToEd(t));else document.execCommand("insertText",false,t)});
+  const bloque=()=>{const sl=getSelection();let n=sl.rangeCount?sl.getRangeAt(0).startContainer:null;if(!n||!ed.contains(n))return null;if(n.nodeType===3)n=n.parentNode;while(n&&n.parentNode!==ed&&n!==ed){if(/^(LI|BLOCKQUOTE)$/.test(n.tagName))return n;n=n.parentNode}return n===ed?null:n};
+  const cambia=(tag,cls)=>{const b=bloque();if(!b){document.execCommand("formatBlock",false,`<${tag}>`);return}const n=document.createElement(tag);if(cls)n.className=cls;n.innerHTML=cls?b.textContent.trim()||"<br>":b.innerHTML;b.replaceWith(n);const rg=document.createRange();rg.selectNodeContents(n);rg.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg)};
+  let rango0=null;ed.addEventListener("keyup",()=>{const sl=getSelection();if(sl.rangeCount)rango0=sl.getRangeAt(0).cloneRange()});ed.addEventListener("mouseup",()=>{const sl=getSelection();if(sl.rangeCount)rango0=sl.getRangeAt(0).cloneRange()});ed.addEventListener("blur",()=>{const sl=getSelection();if(sl.rangeCount&&ed.contains(sl.getRangeAt(0).startContainer))rango0=sl.getRangeAt(0).cloneRange()});
+  const vuelve=()=>{ed.focus({preventScroll:true});if(rango0){const sl=getSelection();sl.removeAllRanges();sl.addRange(rango0)}};
+  body.querySelector(".ts-tb").addEventListener("mousedown",e=>e.preventDefault());
+  body.querySelector(".ts-tb").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;vuelve();const c=b.dataset.c;const bl=bloque();
+    if(c==="bold"||c==="italic"||c==="undo")document.execCommand(c);
+    else if(c==="ul")document.execCommand("insertUnorderedList");
+    else if(c==="q"){if(bl&&bl.tagName==="BLOCKQUOTE")cambia("p");else cambia("blockquote")}
+    else if(c==="imp"){if(bl&&bl.classList&&bl.classList.contains("we-imp"))cambia("p");else cambia("p","we-imp")}
+    else if(c==="mark"){const sl=getSelection();if(!sl.rangeCount||sl.isCollapsed){toast("Seleccione primero el texto que quiere resaltar");return}const rg=sl.getRangeAt(0);const mk=document.createElement("mark");try{mk.appendChild(rg.extractContents());rg.insertNode(mk)}catch(_){}}
+    sync()};
+  const inserta=md=>{vuelve();if(!rango0){const rg=document.createRange();rg.selectNodeContents(ed);rg.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg)}
+    document.execCommand("insertHTML",false,window.WED?WED.mdToEd(md):H(md));sync();toast("Añadido al punto")};
+  body.querySelector(".ts-ol").onclick=e=>{const b=e.target.closest("[data-sec]");if(!b)return;clearTimeout(tmE);
+    const md=window.WED?WED.edToMd(ed):ed.innerText;const cur=sermon(TS.id);if(cur){const Q=partes(cur.ensenanza||"");if(Q.secs[TS.sec]&&Q.secs[TS.sec].b!==md.trim()){Q.secs[TS.sec].b=md.trim();Store.saveSermon({...cur,ensenanza:junta(Q),taller:{...TS.t,toc:Date.now()}})}}
+    TS.sec=+b.dataset.sec;p5(body,sermon(TS.id)||s,r);window.scrollTo({top:Math.min(window.scrollY,body.offsetTop-80),behavior:"smooth"})};
+  materiales(body.querySelector("#tsmat"),s,r,sec,TS.sec,ptsIdx,inserta)}
+function materiales(box,s,r,sec,si,ptsIdx,inserta){if(!box)return;const items=[];const add=(grupo,html,md)=>items.push({grupo,html,md});
+  let a=r?r.v1:0,z=r?r.v2:0;const pi=ptsIdx.indexOf(si);const pt=pi>=0?TS.t.puntos[pi]:null;
+  if(pt&&pt.vv){const m=String(pt.vv).match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(m&&r){a=+m[1];z=+(m[2]||m[1])}else{const rr=parseRef(pt.vv);if(rr){r={b:rr.b,c:rr.c,v1:rr.v1||1,v2:rr.v2||rr.v1||1};a=r.v1;z=r.v2}}}
+  const pinta=()=>{const G=[...new Set(items.map(x=>x.grupo))];
+    box.innerHTML=G.map(g=>`<div class="ts-card"><h3>${H(g)}</h3>${items.map((x,i)=>x.grupo===g?`<div class="ts-mi"><div class="x">${x.html}</div>${x.md?`<button class="add" data-mi="${i}" aria-label="Añadir">+</button>`:""}</div>`:"").join("")}</div>`).join("")||'<div class="ts-card"><h3>Para este punto</h3><p class="muted">No encontré materiales para esta parte.</p></div>';
+    box.onclick=e=>{const b=e.target.closest("[data-mi]");if(b)inserta(items[+b.dataset.mi].md)}};
+  const ps=[];
+  if(r&&typeof stXref==="function")ps.push(stXref().then(X=>{const seen=new Set();const xr=[];for(let n=a;n<=z&&xr.length<7;n++)for(const t of String(X[`${r.b}.${r.c}.${n}`]||"").split(";").filter(Boolean).slice(0,4)){const m=t.match(/^(\d+)\.(\d+)\.(\d+)(?:-(?:(\d+)\.)?(\d+))?$/);if(!m||seen.has(t))continue;seen.add(t);const xb=+m[1],xc=+m[2],xv=+m[3],xv2=m[5]&&!m[4]?+m[5]:xv;xr.push({xb,xc,xv,xv2})}
+    const PER=typeof SV_PERS0!=="undefined"?SV_PERS0:[];const vistos=new Set();
+    for(const x of xr){const tx=[];for(let v=x.xv;v<=Math.min(x.xv2,x.xv+4);v++)tx.push(vText(x.xb,x.xc,v)||"");const T=tx.join(" ");const lbl=`${bN(x.xb)} ${x.xc}:${x.xv}${x.xv2!==x.xv?"-"+x.xv2:""}`;
+      for(const n of PER){if(vistos.has(n)||!new RegExp("\\b"+n+"\\b").test(T))continue;vistos.add(n);add("Personajes relacionados",`<b>${H(n)}</b>${H(lbl)}: ${H(T.slice(0,110))}…`,`- Mire a **${n}** (${lbl}). `);break}
+      add("Referencias cruzadas",`<b>${H(lbl)}</b>${H(T.slice(0,130))}${T.length>130?"…":""}`,`- «${T.trim()}» (${lbl})`)}
+    if(vistos.size)add("Personajes relacionados",'<span class="muted" style="font-size:12px">Recuerde: un solo personaje desarrollado por punto.</span>',null)}).catch(()=>{}));
+  if(typeof bancoAll==="function"){const pal=new Set(String((pt&&(pt.t+" "+pt.i))||sec.h).split(/[^\p{L}]+/u).map(nz).filter(w=>w.length>4&&!STOP.has(w)));const libro=r?nz(bN(r.b)):"";
+    bancoAll().filter(x=>{const T=nz([x.texto,x.ref,(x.temas||[]).join(" ")].join(" "));return (libro&&nz(x.ref||"").startsWith(libro))||[...pal].some(w=>T.includes(w))}).slice(0,4).forEach(x=>add(/frase/i.test(x.tipo||"")?"Sus frases":"De su Banco",`${x.tipo&&/frase/i.test(x.tipo)?`<i style="color:#9C2B2B;font-weight:600">${H(x.texto)}</i>`:H(String(x.texto).slice(0,160))}${x.ref?` <small class="muted">${H(x.ref)}</small>`:""}`,/frase/i.test(x.tipo||"")?`**${x.texto}**`:`- ${x.texto}`))}
+  if(r&&typeof refIdxBuild==="function")ps.push(refIdxBuild().then(idx=>{const m=idx.get(r.b+":"+r.c);const rows=m?[...m.entries()].filter(([,e])=>e.whole||[...e.vs].some(x=>x>=a&&x<=z)).slice(0,4):[];
+    rows.forEach(([k])=>{if(k==="S"+TS.id)return;const inf=typeof refSrcInfo==="function"?refSrcInfo(k):null;if(inf)add("Ya predicó este texto",`<b>${H(inf.t)}</b>${H(inf.f||"")}`,null)});
+    if(!rows.filter(([k])=>k!=="S"+TS.id).length)add("Ya predicó este texto",`<span class="muted">Este texto no aparece en sus otras enseñanzas.</span>`,null)}).catch(()=>{}));
+  if(window.DICC27&&r){const vistos=new Set();for(let n=a;n<=z;n++)for(const w of String(vText(r.b,r.c,n)||"").split(/[^\p{L}]+/u)){if(w.length<5||vistos.size>=3)continue;try{const d=((DICC27.exacto&&DICC27.exacto(w))||[])[0];if(d&&!vistos.has(d.t||w)){vistos.add(d.t||w);add("Del diccionario",`<b>${H(d.t||w)}</b>${H(String(d.d||d.x||"").slice(0,140))}…`,`- **${d.t||w}:** ${String(d.d||d.x||"").split(/(?<=\.)\s/)[0]}`)}}catch(_){}}}
+  pinta();Promise.all(ps).then(pinta)}
+
+/* 6 · Pulir */
+function p6(body,s,r){const T=s.ensenanza||"";const P=partes(T);const L=[];const add=(ok,msg)=>L.push([ok,msg]);
+  const pts=P.secs.filter(x=>!esIntro(x.h)&&!esConcl(x.h)&&!esApoyo(x.h));
+  {const ok=!!P.secs.find(x=>esIntro(x.h)&&x.b.length>40);add(ok,ok?"Tiene introducción.":"Falta la introducción (o está muy corta).")}
+  pts.forEach((x,i)=>{const g=ingredientes(x.b,EXC());const f=[!g.cita&&"una cita",!g.expl&&"más explicación",!g.per&&"un personaje o ejemplo bíblico",!g.apl&&"aplicación"].filter(Boolean);add(!f.length&&g.nper<=1,`${H(x.h)}: ${f.length?"le falta "+f.join(", "):"completo"}${g.nper>1?` · tiene ${g.nper} personajes; mejor uno solo bien desarrollado`:""}.`)});
+  const cc=P.secs.find(x=>esConcl(x.h));const ci=cc?(typeof svImps==="function"?svImps(cc.b).length:0):0;add(!!cc&&cc.b.length>60&&ci>=2,cc?`La conclusión tiene ${ci} ${ci===1?"frase":"frases"} de impacto (lo suyo son dos).`:"Falta la conclusión.");
+  const ti=typeof svImps==="function"?svImps(T).length:0;add(ti<=3,`Frases de impacto en toda la enseñanza: ${ti} (en sus enseñanzas, máximo 3).`);
+  const ap=P.secs.findIndex(x=>esApoyo(x.h));{const ok=ap===P.secs.length-1&&ap>=0&&P.secs[ap].b.length>3;add(ok,ok?"Textos de apoyo al final.":"Faltan los textos de apoyo al final.")}
+  if(/santa cena/i.test(T))add(false,"Dice «Santa Cena»: usted la llama «la Cena del Señor».");
+  let rev=null;try{if(typeof svRevisar==="function")rev=svRevisar(T)}catch(_){}
+  body.innerHTML=`<div class="ts-cols ts-c2"><div class="ts-card"><h2>Revisión con sus reglas</h2><ul class="ts-rev">${L.map(([ok,m])=>`<li class="${ok?"ok":"no"}">${ok?"✓":"✕"} ${m}</li>`).join("")}${rev?[...rev.doc,...rev.est].filter(x=>!["cimp","nocon","imps"].includes(x.k)).map(x=>`<li class="no">✕ ${H(x.msg)}</li>`).join(""):""}</ul>
+    ${rev&&![...rev.doc,...rev.est].filter(x=>!["cimp","nocon","imps"].includes(x.k)).length?'<p class="muted" style="font-size:13px">Doctrina y estilo: sin observaciones.</p>':""}</div>
+   <div class="ts-hall"><div class="ts-card">${typeof svTimeHTML==="function"&&T?svTimeHTML(T):""}</div>
+    <div class="ts-card"><h3>¿Está lista?</h3><p>Ábrala para leerla completa, predicarla, descargarla en Word o compartirla en PDF.</p><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" data-lista>Marcarla como lista</button><button class="btn" data-tsfin>Abrir la enseñanza</button></div></div></div></div>`;
+  body.onclick=e=>{if(e.target.closest("[data-lista]")){guarda({estado:"listo"},true);toast("Marcada como lista para predicar")}}}
+
+/* ---------- entradas ---------- */
+function boton(){const ag=document.getElementById("armgo");if(!ag||document.getElementById("tsgo"))return;const id=typeof OPEN!=="undefined"&&OPEN&&OPEN.id;if(!id)return;
+  const s=sermon(id);const t=s&&s.taller;ag.insertAdjacentHTML("beforebegin",`<button class="btn" id="tsgo" type="button">${t?`Seguir en el Taller del sermón · paso ${t.paso||1} de 6`:"Prepararla paso a paso (Taller del sermón)"}</button>`)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#tsgo");if(!b)return;e.preventDefault();const id=OPEN&&OPEN.id;if(!id)return;try{if(typeof saveOpen==="function")saveOpen()}catch(_){}const s=sermon(id);go("tsermon",{id,paso:(s&&s.taller&&s.taller.paso)||1})},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#sigue [data-sigue]");if(!b)return;const s=sermon(b.dataset.sigue);if(s&&s.taller){e.preventDefault();e.stopImmediatePropagation();go("tsermon",{id:s.id,paso:s.taller.paso||1})}},true);
+window.TALLER30={partes,junta,ingredientes,propuesta};
+
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._ts30)return;
+  const g0=_go;_go=function(id,opts){if(id!=="tsermon")return g0.apply(this,arguments);
+    CURRENT="tsermon";try{history.replaceState(history.state,"","#tsermon")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
+    if(!BIBLE){v.innerHTML='<p class="muted">Cargando la Biblia…</p>';setTimeout(()=>{if(CURRENT==="tsermon")vista(v,opts)},600);return}vista(v,opts||{})};_go._ts30=1;
+  if(typeof tabOf==="function"&&!tabOf._ts30){const t0=tabOf;tabOf=function(id){return id==="tsermon"?"sermones":t0.apply(this,arguments)};tabOf._ts30=1}
+  new MutationObserver(()=>boton()).observe(document.getElementById("view")||document.body,{childList:true,subtree:true})})();
 })();
 
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
