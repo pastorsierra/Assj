@@ -6168,7 +6168,7 @@ q:["¿Qué es la santidad?","¿Cómo se ve la santidad por dentro y por fuera?",
 {t:"La vida en la iglesia",s:"Parte de una familia",p:[
 "Al obedecer el evangelio, usted pasó a ser parte de la iglesia, el cuerpo de Cristo. La iglesia primitiva perseveraba en la doctrina de los apóstoles, en la comunión, en el partimiento del pan y en las oraciones.",
 "Congregarse no es una costumbre: es la manera en que Dios nos cuida y nos hace crecer.",
-"Cada miembro tiene un lugar para servir. También honramos a Dios con nuestros diezmos y ofrendas, y participamos de la Santa Cena."],
+"Cada miembro tiene un lugar para servir. También honramos a Dios con nuestros diezmos y ofrendas, y participamos de la Cena del Señor."],
 x:["Hch 2:41-47","He 10:24-25","1Co 12:12-27","1P 4:10","Mal 3:10","1Co 11:23-26"],
 q:["¿En qué perseveraba la iglesia primitiva?","¿Por qué es importante congregarse?","¿En qué área le gustaría servir?"]},
 {t:"Firmes hasta el fin",s:"Pruebas, tentaciones y la venida del Señor",p:[
@@ -6290,7 +6290,7 @@ window.TEMAS28=[
 ["La obediencia a los líderes","autoridad","He 13:17|1Ts 5:12-13|1Ti 5:17"],
 ["La evangelización","predicar ganar almas","Mt 28:19-20|Mr 16:15|Hch 1:8|Ro 10:14-15|Pr 11:30|2Ti 4:2"],
 ["Las misiones","naciones","Mt 24:14|Is 6:8|Ro 10:14-15|Hch 13:2-3|Lc 10:2"],
-["La Santa Cena","cena del Señor","1Co 11:23-29|Lc 22:19-20|Mt 26:26-28"],
+["La Cena del Señor","santa cena","1Co 11:23-29|Lc 22:19-20|Mt 26:26-28"],
 ["El lavatorio de pies","humildad","Jn 13:4-17|1Ti 5:10"],
 ["La disciplina en la iglesia","corrección","Mt 18:15-17|Gá 6:1|1Co 5:11-13|He 12:5-11"],
 ["La comunión de los hermanos","compañerismo","Hch 2:42-47|1Jn 1:7|He 10:24-25|Ro 12:10"],
@@ -8145,7 +8145,7 @@ bl:[
 {id:"mat-solemne-sencilla",tipo:"Matrimonio",t:"Solemnización sencilla",sub:"Bendición breve de un matrimonio civil, dentro de un culto o en la oficina pastoral.",
 campos:[["esposo","Nombre del esposo"],["esposa","Nombre de la esposa"]],
 nota:[
-"Dura unos diez minutos. Encaja bien después del mensaje en un culto de familia o al final de un culto de santa cena.",
+"Dura unos diez minutos. Encaja bien después del mensaje en un culto de familia o al final de un culto de la Cena del Señor.",
 "Verifique antes el registro civil de matrimonio.",
 "Es muy apropiada para nuevos convertidos ya casados por lo civil: les da un momento de consagración sin la carga de organizar una celebración."],
 bl:[
@@ -8306,7 +8306,7 @@ bl:[
 ]};
 
 /* Manual del Ministro · Parte III: Ceremonias de la iglesia (1 de 2). Texto original del Pastor Antonio Sierra J. (dic 2026). */
-(window.MM_PARTES=window.MM_PARTES||[])[2]={id:"igl",t:"Ceremonias de la iglesia",d:"Nueva obra, templos, aniversarios, despedidas, posesión de pastores, niños, Santa Cena, bautismos y servicios fúnebres.",cer:[
+(window.MM_PARTES=window.MM_PARTES||[])[2]={id:"igl",t:"Ceremonias de la iglesia",d:"Nueva obra, templos, aniversarios, despedidas, posesión de pastores, niños, Cena del Señor, bautismos y servicios fúnebres.",cer:[
 {id:"igl-obra",tipo:"Obra nueva",t:"Apertura de una nueva obra",sub:"Culto inaugural de un punto de predicación, una obra filial o una congregación nueva.",
 campos:[["lugar","Nombre del lugar o barrio"],["encargado","Nombre del encargado de la obra"],["madre","Congregación que la abre"]],
 nota:[
@@ -8371,8 +8371,8 @@ bl:[
 ["d","Declaración","En el nombre del Señor Jesucristo, dedicamos este templo de la congregación {iglesia} a la gloria de Dios, para el servicio de su iglesia, hoy y mientras él lo permita. Amén."],
 ["h","Reconocimientos y gratitud"],
 ["r","Se agradece brevemente a quienes trabajaron y ofrendaron. El pastor {pastor} da unas palabras."],
-["h","Mensaje y Santa Cena (opcional)"],
-["r","Puede seguir la predicación del invitado y, si se desea, la primera Santa Cena en el templo."]]},
+["h","Mensaje y Cena del Señor (opcional)"],
+["r","Puede seguir la predicación del invitado y, si se desea, la primera Cena del Señor en el templo."]]},
 
 {id:"igl-aniversario",tipo:"Aniversario",t:"Aniversario de una congregación",sub:"Culto de gratitud por los años de una iglesia local: memoria, honra y nueva visión.",
 campos:[["iglesia","Nombre de la congregación"],["anos","Años que se cumplen"]],
@@ -8911,7 +8911,7 @@ function home(v){const q=S.q.trim();let body="";
     body=R.length?`<ul class="mm-res">${R.map(([s,c])=>{const t=plain(c);const i=nrm(t).indexOf(W[0]);const sn=(i>40?"…":"")+t.slice(Math.max(0,i-40),i+150)+"…";return `<li><button data-mm="${c.id}"><b>${esc(c.t)}</b><small>${esc(c.P.t)} · ${esc(sn)}</small></button></li>`}).join("")}</ul>`:`<p class="lede">No encontré «${esc(q)}». Pruebe con otra palabra: boda, votos, anillos, fúnebre, niños, bautismo…</p>`}
   else body=P().map((p,pi)=>`<section class="mm-part"><header><span class="rn">${ROMAN[pi]}</span><div><h2>${esc(p.t)}</h2><p>${esc(p.d||"")}</p></div></header><div class="mm-list">${p.cer.map(c=>`<button class="mm-card" data-mm="${c.id}"><i>${esc(c.tipo||p.t)}</i><b>${esc(c.t)}</b><span>${esc(c.sub||"")}</span></button>`).join("")}</div></section>`).join("")+
     (P().length<3?`<p class="mm-foot">Este manual se está escribiendo por partes. Las demás ceremonias aparecerán aquí en cuanto estén listas.</p>`:"");
-  v.innerHTML=`<div class="mm-wrap"><div class="mm-hero"><p class="k">Iglesia · Ceremonias</p><h1>Manual del Ministro</h1><p class="s">Ceremonias para el servicio pastoral: matrimonios, aniversarios, actos de la iglesia, presentación de niños, Santa Cena, bautismos en el nombre de Jesús y servicios fúnebres.</p><p class="sig">Pastor Antonio Sierra J.</p></div>
+  v.innerHTML=`<div class="mm-wrap"><div class="mm-hero"><p class="k">Iglesia · Ceremonias</p><h1>Manual del Ministro</h1><p class="s">Ceremonias para el servicio pastoral: matrimonios, aniversarios, actos de la iglesia, presentación de niños, Cena del Señor, bautismos en el nombre de Jesús y servicios fúnebres.</p><p class="sig">Pastor Antonio Sierra J.</p></div>
   <div class="mm-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="mmq" type="search" placeholder="Buscar: boda, anillos, votos, quince años, fúnebre…" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar en el manual">${S.q?'<button id="mmx" aria-label="Borrar búsqueda">×</button>':""}</div>
   <div id="mmbody">${body}</div></div>`;
   const inp=v.querySelector("#mmq");let tm;inp.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{S.q=inp.value;const pos=inp.selectionStart;home(v);const i2=v.querySelector("#mmq");i2.focus();try{i2.setSelectionRange(pos,pos)}catch(_){}},220)});
@@ -8975,7 +8975,7 @@ window.MM27={allCer,byId,asText};
   const g0=_go;_go=function(id,opts){if(id!=="manual")return g0.apply(this,arguments);
     CURRENT="manual";try{history.replaceState(history.state,"","#manual")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;vista(v,opts)};_go._mm=1;
   if(typeof tabOf==="function"&&!tabOf._mm){const t0=tabOf;tabOf=function(id){return id==="manual"?"estudio":t0.apply(this,arguments)};tabOf._mm=1}
-  if(typeof viewEstudio==="function"&&!viewEstudio._mm){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="manual"]')){const h=`<button class="tool-card" data-go="manual">${icon("manual","ico")}<b>Manual del Ministro</b><span>Bodas, quince años, aniversarios, presentación de niños, Santa Cena, bautismos y servicios fúnebres, listos para oficiar.</span></button>`;const q=v.querySelector('.tool-card[data-go="reglamento"]');if(q)q.insertAdjacentHTML("beforebegin",h);else{const hs=v.querySelector("h1");if(hs&&hs.nextElementSibling)hs.nextElementSibling.insertAdjacentHTML("afterend",'<div class="section-head tgroup"><h2>Iglesia</h2></div><div class="grid2" style="margin-top:12px">'+h+'</div>')}}}catch(_){}return r};viewEstudio._mm=1}
+  if(typeof viewEstudio==="function"&&!viewEstudio._mm){const ve=viewEstudio;viewEstudio=function(v){const r=ve.apply(this,arguments);try{if(!v.querySelector('[data-go="manual"]')){const h=`<button class="tool-card" data-go="manual">${icon("manual","ico")}<b>Manual del Ministro</b><span>Bodas, quince años, aniversarios, presentación de niños, Cena del Señor, bautismos y servicios fúnebres, listos para oficiar.</span></button>`;const q=v.querySelector('.tool-card[data-go="reglamento"]');if(q)q.insertAdjacentHTML("beforebegin",h);else{const hs=v.querySelector("h1");if(hs&&hs.nextElementSibling)hs.nextElementSibling.insertAdjacentHTML("afterend",'<div class="section-head tgroup"><h2>Iglesia</h2></div><div class="grid2" style="margin-top:12px">'+h+'</div>')}}}catch(_){}return r};viewEstudio._mm=1}
   try{renderNav()}catch(_){}
   if((location.hash||"")==="#manual"&&CURRENT!=="manual")go("manual")})();
 })();
