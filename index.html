@@ -10491,6 +10491,376 @@ window.CULTO30={todos,texto,imagen};
   if((location.hash||"")==="#culto"&&CURRENT!=="culto")go("culto")})();
 })();
 
+/* ============ Aprender jugando: Crucigrama bíblico (Taller 2027 · Etapa 5) ============
+   Rincón aparte del menú («Aprender jugando»), sin internet. 8 mundos y 100 niveles que suben de dificultad.
+   Pistas: escritas para la app (profetas y reyes, Evangelios, Hechos y cartas, lugares, libros, nivel pastor)
+   y sacadas de los datos que la app ya tiene (Árbol de familias, Diccionario bíblico). Cada respuesta trae su cita:
+   al tocar la pista se abre el pasaje en una ventana.
+   Guarda: tp_cruci (niveles hechos y estrellas) y tp_cruci_p (partida a medias). Vista: go("cruci"). Taller y Kerigma. */
+(function(){
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const NORM=s=>String(s||"").toUpperCase().replace(/Ñ/g,"\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\u0001/g,"Ñ").replace(/[^A-ZÑ]/g,"");
+/* ---------- pistas escritas para la app: RESPUESTA|pista|cita ---------- */
+const PROF=`SAMUEL|Último juez de Israel; ungió a Saúl y a David|1 S 16:13
+DEBORA|Profetisa que juzgaba a Israel bajo una palmera|Jue 4:4-5
+GEDEON|Juez que venció a Madián con trescientos hombres|Jue 7:7
+SANSON|Juez nazareo; su fuerza estaba ligada a su cabello|Jue 16:17
+ELIAS|Oró, y no llovió sobre la tierra tres años y seis meses|Stg 5:17
+ELISEO|Pidió una doble porción del espíritu de su maestro|2 R 2:9
+JONAS|Estuvo tres días y tres noches en el vientre de un gran pez|Jon 1:17
+ISAIAS|Vio al Señor sentado sobre un trono alto y sublime|Is 6:1
+JEREMIAS|«Antes que te formase en el vientre te conocí», le dijo Dios|Jer 1:5
+EZEQUIEL|Profetizó en el valle de los huesos secos|Ez 37:1-4
+DANIEL|Fue echado en el foso de los leones|Dn 6:16
+OSEAS|Profeta que tomó por mujer a Gomer|Os 1:3
+AMOS|Era boyero y recogía higos silvestres cuando Dios lo llamó|Am 7:14
+NATAN|Le dijo a David: «Tú eres aquel hombre»|2 S 12:7
+SAUL|Primer rey de Israel|1 S 10:1
+DAVID|Rey y salmista que venció a Goliat|1 S 17:50
+SALOMON|Rey que edificó la casa de Jehová en Jerusalén|1 R 6:1
+ROBOAM|Hijo de Salomón; en su reinado se dividió el reino|1 R 12:16
+JEROBOAM|Primer rey de las diez tribus; hizo dos becerros de oro|1 R 12:28
+ACAB|Rey de Israel que tomó por mujer a Jezabel|1 R 16:30-31
+JEZABEL|Reina que mataba a los profetas de Jehová|1 R 18:4
+EZEQUIAS|Rey de Judá a quien Dios añadió quince años de vida|2 R 20:6
+JOSIAS|Comenzó a reinar a los ocho años; en su tiempo se halló el libro de la ley|2 R 22:1
+CIRO|Rey de Persia que mandó reedificar la casa de Dios en Jerusalén|Esd 1:1-2
+NEHEMIAS|Copero del rey que reedificó el muro de Jerusalén|Neh 2:1
+ESDRAS|Escriba diligente en la ley de Moisés|Esd 7:6
+MIQUEAS|Anunció que de Belén saldría el que sería Señor en Israel|Miq 5:2
+JOEL|«Derramaré mi Espíritu sobre toda carne», profetizó|Jl 2:28
+HABACUC|Escribió: «Mas el justo por su fe vivirá»|Hab 2:4
+HAGEO|Animó a reedificar la casa de Jehová después del cautiverio|Hag 1:8
+NABUCODONOSOR|Rey de Babilonia que llevó cautivo a Judá|2 R 24:10
+ZACARIAS|Profeta que vio al rey venir «humilde, y cabalgando sobre un asno»|Zac 9:9`;
+const EVAN=`BELEN|Ciudad de Judea donde nació Jesús|Mt 2:1
+NAZARET|Ciudad de Galilea donde se crió Jesús|Lc 2:51
+JORDAN|Río donde Jesús fue bautizado por Juan|Mt 3:13
+CANA|Aldea donde Jesús convirtió el agua en vino|Jn 2:1
+LAZARO|Amigo de Jesús, resucitado después de cuatro días en el sepulcro|Jn 11:39-44
+ZAQUEO|Jefe de los publicanos que subió a un árbol sicómoro|Lc 19:2-4
+NICODEMO|Principal de los judíos que vino a Jesús de noche|Jn 3:1-2
+PEDRO|Apóstol que negó tres veces a Jesús y luego lloró amargamente|Lc 22:61-62
+JUDAS|Entregó a Jesús por treinta piezas de plata|Mt 26:15
+MATEO|Publicano llamado mientras estaba sentado al banco de los tributos|Mt 9:9
+TOMAS|Dijo a Jesús resucitado: «¡Señor mío, y Dios mío!»|Jn 20:28
+BARTIMEO|Ciego de Jericó que clamaba: «Hijo de David, ten misericordia de mí»|Mr 10:46-47
+GETSEMANI|Lugar donde Jesús oró antes de ser entregado|Mt 26:36
+GOLGOTA|Lugar que significa «de la Calavera»|Mt 27:33
+PILATO|Gobernador que se lavó las manos delante del pueblo|Mt 27:24
+BARRABAS|Preso que soltaron en lugar de Jesús|Mt 27:26
+MARTA|Hermana de María, afanada y turbada con muchas cosas|Lc 10:41
+SAMARITANA|Mujer con quien Jesús habló junto al pozo de Jacob|Jn 4:7-9
+JAIRO|Principal de la sinagoga cuya hija Jesús levantó|Mr 5:22-23
+BETANIA|Aldea de Lázaro, María y Marta|Jn 11:1
+CAPERNAUM|Ciudad marítima donde habitó Jesús|Mt 4:13
+PASCUA|Fiesta que Jesús deseó comer con sus discípulos antes de padecer|Lc 22:15
+EMAUS|Aldea a donde iban dos discípulos cuando Jesús resucitado se les acercó|Lc 24:13-15
+SIMEON|Hombre justo que tomó al niño Jesús en sus brazos en el templo|Lc 2:25-28
+ANA|Profetisa anciana que hablaba del niño a todos en el templo|Lc 2:36-38
+HERODES|Rey que mandó matar a los niños de Belén|Mt 2:16
+GABRIEL|Ángel enviado a María en Nazaret|Lc 1:26-27
+EMANUEL|Nombre que traducido es «Dios con nosotros»|Mt 1:23
+MAGDALENA|María ___ vio primero a Jesús resucitado|Mr 16:9
+TALITA|«___ cumi», dijo Jesús a la hija de Jairo|Mr 5:41
+LEGION|Nombre que dio el endemoniado gadareno|Mr 5:9
+SICOMORO|Árbol al que subió Zaqueo para ver a Jesús|Lc 19:4`;
+const HECH=`PENTECOSTES|Día en que fueron todos llenos del Espíritu Santo|Hch 2:1-4
+ESTEBAN|Primer discípulo que murió apedreado por su fe|Hch 7:59-60
+FELIPE|Evangelista que bautizó al eunuco etíope|Hch 8:38
+CORNELIO|Centurión de Cesarea sobre cuya casa cayó el Espíritu Santo|Hch 10:1,44
+SAULO|Nombre de Pablo antes de su conversión|Hch 13:9
+DAMASCO|Ciudad a la que iba Saulo cuando le rodeó un resplandor de luz|Hch 9:3
+ANANIAS|Discípulo enviado a imponer las manos sobre Saulo|Hch 9:17
+BERNABE|Su nombre traducido es «Hijo de consolación»|Hch 4:36
+TIMOTEO|A él escribió Pablo: «verdadero hijo en la fe»|1 Ti 1:2
+LIDIA|Vendedora de púrpura cuyo corazón abrió el Señor en Filipos|Hch 16:14
+SILAS|Oraba y cantaba himnos con Pablo en la cárcel a medianoche|Hch 16:25
+ANTIOQUIA|Allí a los discípulos se les llamó cristianos por primera vez|Hch 11:26
+EUTICO|Joven que cayó de un tercer piso mientras Pablo predicaba|Hch 20:9
+AGRIPA|Rey que dijo a Pablo: «Por poco me persuades a ser cristiano»|Hch 26:28
+MALTA|Isla donde naufragó Pablo camino a Roma|Hch 28:1
+AQUILA|Esposo de Priscila; hacían tiendas como Pablo|Hch 18:2-3
+APOLOS|Varón elocuente, poderoso en las Escrituras, natural de Alejandría|Hch 18:24
+ONESIMO|Esclavo por quien Pablo intercedió ante Filemón|Flm 1:10
+BEREA|Sus judíos escudriñaban cada día las Escrituras|Hch 17:10-11
+TABITA|Discípula de Jope llamada también Dorcas|Hch 9:36
+SAFIRA|Mujer de Ananías que mintió al Espíritu Santo junto con él|Hch 5:1-2
+BAUTISMO|«Un Señor, una fe, un ___»|Ef 4:5
+GRACIA|«Porque por ___ sois salvos por medio de la fe»|Ef 2:8
+AMOR|«El ___ es sufrido, es benigno»|1 Co 13:4
+LENGUAS|En Pentecostés comenzaron a hablar en otras ___|Hch 2:4
+CESAREA|Ciudad donde vivía el centurión Cornelio|Hch 10:1
+GAMALIEL|Doctor de la ley a cuyos pies se instruyó Pablo|Hch 22:3
+TROAS|Allí Pablo vio en visión a un varón macedonio|Hch 16:8-9`;
+const LUG=`EDEN|Huerto que Jehová plantó al oriente|Gn 2:8
+ARARAT|Montes donde reposó el arca|Gn 8:4
+BABEL|Allí confundió Jehová el lenguaje de toda la tierra|Gn 11:9
+HARAN|Ciudad donde murió Taré, padre de Abram|Gn 11:32
+SODOMA|Ciudad sobre la que llovió azufre y fuego junto con Gomorra|Gn 19:24
+BETEL|Nombre que Jacob dio al lugar donde soñó con una escalera|Gn 28:19
+EGIPTO|Tierra donde Israel fue esclavo|Éx 1:13
+SINAI|Monte donde descendió Jehová para hablar con Moisés|Éx 19:20
+JERICO|Sus muros cayeron cuando el pueblo gritó|Jos 6:20
+GILGAL|Primer campamento de Israel al pasar el Jordán|Jos 4:19
+SILO|Ciudad donde estaba la casa de Jehová en tiempos de Elí|1 S 1:3
+CARMELO|Monte donde Elías desafió a los profetas de Baal|1 R 18:19-20
+NINIVE|Gran ciudad que se arrepintió con la predicación de Jonás|Jon 3:5
+BABILONIA|A ella fue llevado cautivo Judá|2 R 25:11
+SION|Monte de Jerusalén, «gozo de toda la tierra»|Sal 48:2
+PATMOS|Isla donde Juan recibió la revelación|Ap 1:9
+EFESO|Iglesia que dejó su primer amor|Ap 2:1-4
+LAODICEA|Iglesia que no era fría ni caliente|Ap 3:14-16
+ESMIRNA|Iglesia a la que se dijo: «Sé fiel hasta la muerte»|Ap 2:8-10
+MORIAH|Tierra a donde fue Abraham para ofrecer a Isaac|Gn 22:2
+MOAB|Tierra de donde era Rut|Rt 1:4
+HEBRON|Ciudad que Caleb recibió por heredad|Jos 14:13
+GOSEN|Tierra de Egipto donde habitó Israel|Gn 47:27
+MADIAN|Tierra a donde huyó Moisés de delante de Faraón|Éx 2:15
+JOPE|Puerto donde Jonás halló una nave que partía para Tarsis|Jon 1:3
+TARSIS|A donde quiso huir Jonás de la presencia de Jehová|Jon 1:3
+PENIEL|Lugar donde Jacob dijo: «Vi a Dios cara a cara»|Gn 32:30
+SIQUEM|Allí reunió Josué a las tribus: «yo y mi casa serviremos a Jehová»|Jos 24:1,15`;
+const LIB=`GENESIS|Primer libro de la Biblia|Gn 1:1
+EXODO|Libro de la salida de Israel de Egipto|Éx 12:41
+LEVITICO|Libro de los sacrificios y del sacerdocio|Lv 1:1-2
+NUMEROS|Comienza con el censo de Israel en el desierto|Nm 1:1-2
+DEUTERONOMIO|Discursos de Moisés antes de entrar a la tierra prometida|Dt 1:1
+JOSUE|Libro de la conquista de Canaán|Jos 1:2
+JUECES|«Cada uno hacía lo que bien le parecía»|Jue 21:25
+RUT|Libro de una moabita fiel a su suegra|Rt 1:16
+ESTER|Reina que dijo: «si perezco, que perezca»|Est 4:16
+JOB|Varón perfecto y recto que sufrió grandes pruebas|Job 1:1
+SALMOS|Libro de alabanzas, el más largo de la Biblia|Sal 150:6
+PROVERBIOS|«El principio de la sabiduría es el temor de Jehová»|Pr 1:7
+ECLESIASTES|«Vanidad de vanidades, todo es vanidad»|Ec 1:2
+CANTARES|Libro de amor entre el esposo y la esposa, de Salomón|Cnt 1:1
+LAMENTACIONES|Llanto por Jerusalén destruida|Lm 1:1
+ABDIAS|Libro más corto del Antiguo Testamento|Abd 1:1
+MALAQUIAS|Último libro del Antiguo Testamento|Mal 4:5
+MATEO|Evangelio que comienza con la genealogía de Jesucristo|Mt 1:1
+MARCOS|Evangelio que comienza: «Principio del evangelio de Jesucristo»|Mr 1:1
+LUCAS|Evangelio escrito al excelentísimo Teófilo|Lc 1:3
+JUAN|Evangelio que comienza: «En el principio era el Verbo»|Jn 1:1
+HECHOS|Libro que narra el nacimiento de la iglesia|Hch 2:41
+ROMANOS|«La paga del pecado es muerte»|Ro 6:23
+GALATAS|«Estad, pues, firmes en la libertad con que Cristo nos hizo libres»|Gá 5:1
+EFESIOS|Carta que describe toda la armadura de Dios|Ef 6:11
+FILIPENSES|«Todo lo puedo en Cristo que me fortalece»|Flp 4:13
+COLOSENSES|«En él habita corporalmente toda la plenitud de la Deidad»|Col 2:9
+TITO|Carta a quien Pablo dejó en Creta|Tit 1:5
+FILEMON|Carta de un solo capítulo sobre el esclavo Onésimo|Flm 1:10
+HEBREOS|«Es, pues, la fe la certeza de lo que se espera»|He 11:1
+SANTIAGO|«La fe sin obras está muerta»|Stg 2:26
+JUDAS|Carta que exhorta a contender ardientemente por la fe|Jud 1:3
+APOCALIPSIS|Último libro de la Biblia|Ap 22:21`;
+const PAST=`MELQUISEDEC|Rey de Salem y sacerdote del Dios Altísimo|Gn 14:18
+ENOC|Caminó con Dios, y desapareció, porque le llevó Dios|Gn 5:24
+MATUSALEN|Vivió novecientos sesenta y nueve años|Gn 5:27
+BEZALEEL|Lleno del Espíritu de Dios para hacer la obra del tabernáculo|Éx 31:2-3
+ACAN|Tomó del anatema en Jericó|Jos 7:1
+RAHAB|Escondió a los espías en Jericó|Jos 2:1-4
+OTONIEL|Primer libertador que levantó Jehová en tiempo de los jueces|Jue 3:9
+AOD|Juez zurdo que mató a Eglón, rey de Moab|Jue 3:15,21
+JEFTE|Juez que hizo voto a Jehová antes de pelear contra Amón|Jue 11:30
+BOOZ|Pariente que tomó a Rut por mujer|Rt 4:13
+ELI|Sacerdote de Silo junto al cual servía el niño Samuel|1 S 2:11
+MEFIBOSET|Hijo de Jonatán, lisiado de los pies, que comía a la mesa del rey|2 S 9:13
+ABSALON|Hijo de David que quedó colgado de una encina|2 S 18:9
+URIAS|Heteo, esposo de Betsabé|2 S 11:3
+NAAMAN|General de Siria limpio de su lepra en el Jordán|2 R 5:14
+GIEZI|Criado de Eliseo a quien se le pegó la lepra de Naamán|2 R 5:27
+JABES|«¡Oh, si me dieras bendición, y ensancharas mi territorio!»|1 Cr 4:10
+MARDOQUEO|No se arrodillaba ni se humillaba delante de Amán|Est 3:2
+AMAN|Agagueo que procuró destruir a todos los judíos|Est 3:6
+BALAAM|Profeta a quien habló su asna|Nm 22:28
+CORE|Se rebeló contra Moisés y la tierra lo tragó|Nm 16:32
+AARON|Su vara reverdeció y echó flores|Nm 17:8
+JOCABED|Madre de Moisés|Éx 6:20
+MARANATA|Expresión aramea: «el Señor viene»|1 Co 16:22
+EBENEZER|Piedra de Samuel: «Hasta aquí nos ayudó Jehová»|1 S 7:12
+ICABOD|Nombre que dice: «¡Traspasada es la gloria de Israel!»|1 S 4:21
+URIM|Junto con Tumim, se ponía en el pectoral del juicio|Éx 28:30
+EFOD|Vestidura sacerdotal sobre la que iba el pectoral|Éx 28:6
+ZOROBABEL|Sus manos echaron el cimiento de la segunda casa|Zac 4:9
+BELSASAR|Vio una mano escribir en la pared de su palacio|Dn 5:1,5
+ABEDNEGO|Uno de los tres echados en el horno de fuego|Dn 3:20
+NABOT|Dueño de la viña que codició Acab|1 R 21:1
+ABIGAIL|Mujer prudente que detuvo a David de vengarse de Nabal|1 S 25:32-33
+SEFORA|Hija de Jetro, mujer de Moisés|Éx 2:21
+SELAH|Palabra que aparece al final de muchas estrofas de los Salmos|Sal 3:2
+GOLIAT|Gigante de Gat|1 S 17:4
+NOEMI|Suegra de Rut|Rt 1:4
+RAQUEL|Jacob sirvió siete años por ella|Gn 29:20
+LEA|Primera mujer de Jacob, hermana de Raquel|Gn 29:23-25`;
+const parse=t=>t.split("\n").map(l=>l.split("|")).filter(x=>x.length>=2).map(([a,c,r])=>({a:NORM(a),c:c.trim(),r:(r||"").trim()}));
+
+/* ---------- pistas sacadas de los datos de la app ---------- */
+function deFamilias(){const out=[];try{const T=typeof FAM_TXT!=="undefined"?FAM_TXT:"";const P={};const L=T.split("\n").map(l=>l.split("|")).filter(x=>x.length>=3);
+  for(const x of L)P[x[0]]=x;
+  for(const [id,nom,pad,citas,nota] of L){const n=String(nom).replace(/\s*\(.*\)\s*/g,"").trim();if(/\s/.test(n))continue;const a=NORM(n);if(a.length<3||a.length>12)continue;const ref=String(citas||"").split(";")[0].trim();
+    if(nota&&nota.length>12&&!NORM(nota).includes(a))out.push({a,c:nota.trim().replace(/\.$/,""),r:ref,w:(citas||"").split(";").length});
+    else if(pad&&P[pad]){const pn=String(P[pad][1]).replace(/\s*\(.*\)\s*/g,"").trim();out.push({a,c:"Hijo de "+pn,r:ref,w:(citas||"").split(";").length})}}}catch(_){}
+  return out.sort((x,y)=>y.w-x.w)}
+function deDiccionario(){const out=[];try{const D=window.DICC27&&DICC27.DICC||[];for(const x of D){if(/\s/.test(x.t))continue;const a=NORM(x.t);if(a.length<3||a.length>12)continue;
+    let c=String(x.d||"").split(/(?<=\.)\s/)[0].replace(/\.$/,"");const raiz=x.t.slice(0,Math.max(4,x.t.length-2));c=c.replace(new RegExp(raiz+"\\p{L}*","giu"),"___");if(NORM(c).includes(a)||c.length<12)continue;
+    out.push({a,c,r:(x.r||[])[0]||""})}}catch(_){}return out}
+
+/* ---------- mundos y niveles ---------- */
+const MUNDOS=[
+ {id:"lib",n:"Los libros de la Biblia",col:"#2563EB",ico:"📖",src:()=>parse(LIB),niv:10},
+ {id:"evan",n:"Jesús y los Evangelios",col:"#D97706",ico:"✝️",src:()=>parse(EVAN),niv:12},
+ {id:"prof",n:"Profetas, reyes y jueces",col:"#7C3AED",ico:"👑",src:()=>parse(PROF),niv:12},
+ {id:"lug",n:"Lugares de la Biblia",col:"#059669",ico:"🗺️",src:()=>parse(LUG),niv:12},
+ {id:"hech",n:"La iglesia en Hechos y las cartas",col:"#DC2626",ico:"🔥",src:()=>parse(HECH),niv:12},
+ {id:"fam",n:"Familias de la Biblia",col:"#0891B2",ico:"🌳",src:deFamilias,niv:14},
+ {id:"dic",n:"Palabras de la Biblia",col:"#65A30D",ico:"🔤",src:deDiccionario,niv:14},
+ {id:"pas",n:"Nivel pastor",col:"#1E3A5F",ico:"🎓",src:()=>{const a=parse(PAST);const f=deFamilias().slice(-120);const d=deDiccionario();return a.concat(f.filter((_,i)=>i%3===0),d.filter((_,i)=>i%2===1))},niv:14}];
+const pool={};const fuente=m=>{if(!pool[m.id]){const seen=new Set();pool[m.id]=m.src().filter(x=>x.a&&x.a.length>=3&&x.a.length<=13&&!seen.has(x.a)&&seen.add(x.a))}return pool[m.id]};
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+function nivel(m,k){const P=fuente(m);if(P.length<6)return null;const R=rng((MUNDOS.indexOf(m)+1)*7919+k*104729);
+  const meta=Math.min(14,6+Math.floor(k*0.75));const alcance=Math.min(P.length,Math.max(meta+6,Math.round(P.length*(0.35+0.65*k/Math.max(1,m.niv-1)))));
+  const cand=P.slice(0,alcance).map(x=>[R(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  let mejor=null;for(let t=0;t<14;t++){const g=generar(cand.slice(t*2).concat(cand.slice(0,t*2)),meta,rng(k*31+t*977+3));if(!mejor||g.words.length>mejor.words.length)mejor=g;if(mejor.words.length>=meta)break}
+  return mejor}
+/* ---------- generador de crucigramas ---------- */
+function generar(lista,meta,R){const G=new Map();const words=[];const key=(x,y)=>x+","+y;let minX=0,maxX=0,minY=0,maxY=0;const LIM=15;
+  const puede=(w,x,y,dx,dy)=>{const L=w.length;let cruces=0;
+    const bx0=Math.min(minX,x),by0=Math.min(minY,y),bx1=Math.max(maxX,x+dx*(L-1)),by1=Math.max(maxY,y+dy*(L-1));if(words.length&&(bx1-bx0+1>LIM||by1-by0+1>LIM))return -1;
+    if(G.has(key(x-dx,y-dy))||G.has(key(x+dx*L,y+dy*L)))return -1;
+    for(let i=0;i<L;i++){const cx=x+dx*i,cy=y+dy*i;const c=G.get(key(cx,cy));
+      if(c){if(c.l!==w[i]||(dx?c.h:c.v))return -1;cruces++}
+      else{if(G.has(key(cx+dy,cy+dx))||G.has(key(cx-dy,cy-dx)))return -1}}
+    return words.length&&!cruces?-1:cruces};
+  const pon=(it,x,y,dx,dy)=>{const w=it.a;for(let i=0;i<w.length;i++){const k=key(x+dx*i,y+dy*i);const c=G.get(k)||{l:w[i],h:0,v:0};if(dx)c.h=1;else c.v=1;G.set(k,c)}
+    minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+dx*(w.length-1));maxY=Math.max(maxY,y+dy*(w.length-1));words.push({...it,x,y,dx,dy})};
+  const orden=lista.slice().sort((a,b)=>b.a.length-a.a.length+(R()-.5)*3);
+  for(const it of orden){if(words.length>=meta)break;if(words.some(w=>w.a===it.a))continue;
+    if(!words.length){pon(it,0,0,1,0);continue}
+    let best=null;for(const [k,c] of G){const [cx,cy]=k.split(",").map(Number);for(let i=0;i<it.a.length;i++){if(it.a[i]!==c.l)continue;
+      for(const [dx,dy] of [[1,0],[0,1]]){if((dx&&c.h)||(dy&&c.v))continue;const x=cx-dx*i,y=cy-dy*i;const s=puede(it.a,x,y,dx,dy);if(s>0){const sc=s*10+R();if(!best||sc>best.sc)best={x,y,dx,dy,sc}}}}}
+    if(best)pon(it,best.x,best.y,best.dx,best.dy)}
+  words.forEach(w=>{w.x-=minX;w.y-=minY});
+  const W=maxX-minX+1,Hh=maxY-minY+1;const starts=new Map();
+  words.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(w=>{const k=key(w.x,w.y);if(!starts.has(k))starts.set(k,starts.size+1);w.n=starts.get(k)});
+  return {W,H:Hh,words}}
+
+/* ---------- estado ---------- */
+const prog=()=>{const o=ls.get("tp_cruci",{});return o&&typeof o==="object"?o:{}};
+const partida=()=>ls.get("tp_cruci_p",null);
+const estrellas=ay=>ay===0?3:ay<=3?2:1;
+let J=null;// juego actual
+const css=document.createElement("style");css.id="cruci30";
+css.textContent=`
+.cx-hero{border-radius:22px;padding:22px;margin:0 0 18px;color:#fff;background:linear-gradient(135deg,#5B21B6,#2563EB 55%,#0891B2);position:relative;overflow:hidden}
+.cx-hero h1{color:#fff;margin:0;font:600 32px var(--f-title,Georgia,serif)}.cx-hero p{margin:6px 0 0;opacity:.92;max-width:560px}
+.cx-hero .tot{margin-top:12px;display:inline-flex;gap:10px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:700}
+.cx-mundos{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.cx-m{all:unset;cursor:pointer;box-sizing:border-box;border-radius:20px;padding:16px;color:#fff;background:var(--c);box-shadow:0 6px 16px color-mix(in srgb,var(--c) 30%,transparent);display:grid;gap:6px;position:relative;overflow:hidden}
+.cx-m b{font:600 21px/1.15 var(--f-title,Georgia,serif)}.cx-m .ic{font-size:30px}.cx-m small{opacity:.9}
+.cx-m .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}.cx-m .bar i{display:block;height:100%;background:#FDE68A}
+.cx-niv{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));margin-top:10px}
+.cx-n{all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:1;border-radius:18px;display:grid;place-items:center;align-content:center;gap:2px;font-weight:800;font-size:22px;color:#fff;background:var(--c)}
+.cx-n small{font-size:11px;letter-spacing:1px;color:#FDE68A}.cx-n[disabled]{background:var(--sunk);color:var(--muted);cursor:not-allowed}.cx-n.hecho{box-shadow:inset 0 0 0 3px #FDE68A}
+.cx-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.cx-top h1{margin:0;font-size:24px}
+.cx-game{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media (min-width:1180px){.cx-game{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);align-items:start}}
+.cx-gwrap{position:relative;width:max-content;max-width:100%;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cx-grid{display:grid;gap:2px;background:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.cx-c{position:relative;width:var(--cs);height:var(--cs);border-radius:6px;background:#fff;box-shadow:0 0 0 1.5px #1E293B33;display:grid;place-items:center;font:800 calc(var(--cs)*.55)/1 var(--f-ui,system-ui);color:#14223A;cursor:pointer}
+.cx-c.v{background:transparent;box-shadow:none;cursor:default}
+.cx-c sup{position:absolute;top:2px;left:3px;font:700 calc(var(--cs)*.24)/1 var(--f-ui,system-ui);color:#475569}
+.cx-c.pal{background:color-mix(in srgb,var(--c) 22%,#fff)}.cx-c.sel{background:var(--c);color:#fff}.cx-c.sel sup{color:#fff}
+.cx-c.mal{color:#DC2626}.cx-c.ok{color:#047857}.cx-c.ayu{color:#7C3AED}
+:root[data-theme=dark] .cx-c:not(.v){background:#E8EEF7}
+#cxin{position:absolute;opacity:0;width:20px;height:20px;font-size:16px;border:0;padding:0;pointer-events:none}
+.cx-pista{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:4;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--c);color:#fff;margin:0 0 10px;font-size:16px;line-height:1.35}
+.cx-pista b{flex:none;background:rgba(255,255,255,.2);border-radius:8px;padding:2px 8px}.cx-pista span{flex:1}
+.cx-pista button{all:unset;cursor:pointer;flex:none;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.2)}
+.cx-acc{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cx-lst h3{margin:12px 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cx-lst button{all:unset;cursor:pointer;display:flex;gap:8px;width:100%;box-sizing:border-box;padding:7px 10px;border-radius:10px;font-size:14.5px;line-height:1.35}
+.cx-lst button b{flex:none;min-width:22px;color:var(--c)}.cx-lst button.on{background:color-mix(in srgb,var(--c) 14%,transparent)}.cx-lst button.hecha{opacity:.55;text-decoration:line-through}
+.cx-win{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(10,20,40,.55);padding:16px}
+.cx-win .bx{max-width:560px;width:100%;max-height:86vh;overflow:auto;border-radius:24px;background:var(--surface);padding:22px;text-align:center}
+.cx-win .st{font-size:44px;letter-spacing:6px;color:#F59E0B}.cx-win ul{text-align:left;padding-left:18px;margin:12px 0}.cx-win li{margin:6px 0;line-height:1.4}
+`;document.head.appendChild(css);
+
+/* ---------- pantallas ---------- */
+function portada(v){const P=prog();const tot=MUNDOS.reduce((s,m)=>s+m.niv,0);const hechos=Object.keys(P).length;const est=Object.values(P).reduce((s,x)=>s+(x.e||0),0);const pa=partida();
+  v.innerHTML=`<section class="cx-hero"><h1>Crucigrama bíblico</h1><p>Aprenda jugando: cada respuesta tiene su cita, para leerla con un toque. ${tot} niveles en ${MUNDOS.length} mundos, de lo conocido a lo profundo.</p><span class="tot">✔ ${hechos} de ${tot} · ⭐ ${est}</span></section>
+   ${pa&&pa.id?`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px"><div style="flex:1"><b>Tiene un crucigrama a medias</b><div class="muted" style="font-size:14px">${H((MUNDOS.find(m=>m.id===pa.id.split(".")[0])||{}).n||"")} · nivel ${+pa.id.split(".")[1]+1}</div></div><button class="btn primary" data-cont>Seguir jugando</button></div>`:""}
+   <div class="cx-mundos">${MUNDOS.map(m=>{const n=Object.keys(P).filter(k=>k.startsWith(m.id+".")).length;return `<button class="cx-m" style="--c:${m.col}" data-mu="${m.id}"><span class="ic">${m.ico}</span><b>${H(m.n)}</b><small>${n} de ${m.niv} niveles</small><span class="bar"><i style="width:${Math.round(n/m.niv*100)}%"></i></span></button>`}).join("")}</div>`;
+  v.onclick=e=>{const b=e.target.closest("[data-mu]");if(b){go("cruci",{mu:b.dataset.mu});return}if(e.target.closest("[data-cont]")){const p=partida();go("cruci",{lv:p.id})}}}
+function mundo(v,id){const m=MUNDOS.find(x=>x.id===id);if(!m)return portada(v);const P=prog();
+  v.innerHTML=`<button class="btn small ghost" data-back>‹ Crucigrama bíblico</button><div class="cx-top" style="margin-top:12px"><span style="font-size:34px">${m.ico}</span><h1>${H(m.n)}</h1></div><p class="muted">Cada nivel tiene más palabras y pistas más profundas. Se abre el siguiente al terminar el anterior.</p>
+   <div class="cx-niv">${[...Array(m.niv)].map((_,k)=>{const r=P[m.id+"."+k];const libre=k===0||P[m.id+"."+(k-1)];return `<button class="cx-n${r?" hecho":""}" style="--c:${m.col}" data-lv="${m.id}.${k}" ${libre?"":"disabled"}>${libre?k+1:"🔒"}${r?`<small>${"★".repeat(r.e)}${"☆".repeat(3-r.e)}</small>`:""}</button>`}).join("")}</div>`;
+  v.onclick=e=>{if(e.target.closest("[data-back]")){go("cruci");return}const b=e.target.closest("[data-lv]:not([disabled])");if(b)go("cruci",{lv:b.dataset.lv})}}
+function juego(v,lv){const [mid,ks]=String(lv).split(".");const m=MUNDOS.find(x=>x.id===mid);const k=+ks;if(!m)return portada(v);
+  const g=nivel(m,k);if(!g||!g.words.length){v.innerHTML=`<div class="card">Este mundo todavía no tiene suficientes pistas en este equipo. <button class="btn small" data-go="cruci">Volver</button></div>`;return}
+  const pa=partida();const L=pa&&pa.id===lv?pa.L||{}:{};
+  J={id:lv,m,k,g,L,ay:pa&&pa.id===lv?pa.ay||0:0,sel:null,dir:null,ok:{},ayu:pa&&pa.id===lv?pa.ayu||{}:{}};
+  const cs=Math.max(26,Math.min(46,Math.floor((Math.min(innerWidth,1180)-(innerWidth>=980?420:40))/(g.W+0.6))));
+  v.innerHTML=`<div class="cx-top"><button class="btn small ghost" data-back>‹ ${H(m.n)}</button><h1 style="margin-left:4px">Nivel ${k+1}</h1><span class="muted" style="margin-left:auto">${g.words.length} palabras</span></div>
+   <div class="cx-game" style="--c:${m.col};--cs:${cs}px"><div><div class="cx-pista" id="cxp"><b></b><span>Toque una casilla para empezar.</span></div>
+    <div class="cx-gwrap"><div class="cx-grid" id="cxg" style="grid-template-columns:repeat(${g.W},var(--cs))"></div><input id="cxin" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Letra"></div>
+    <div class="cx-acc"><button class="btn small" data-a="letra">Ver una letra</button><button class="btn small" data-a="palabra">Ver la palabra</button><button class="btn small" data-a="revisar">Revisar</button><button class="btn small ghost" data-a="borrar">Empezar de nuevo</button></div></div>
+   <div class="cx-lst" id="cxl"></div></div>`;
+  const ajusta=()=>{const gm=v.querySelector(".cx-game");const col=gm&&gm.firstElementChild;if(!col)return;const av=col.clientWidth-4;const n=Math.max(19,Math.min(46,Math.floor((av-2*(g.W-1))/g.W)));gm.style.setProperty("--cs",n+"px")};
+  pintar(v);ajusta();setTimeout(ajusta,60);if(!J._rs){J._rs=1;addEventListener("resize",()=>{if(CURRENT==="cruci"&&J&&J.g)ajusta()})}
+  v.onclick=e=>{if(e.target.closest("[data-back]")){go("cruci",{mu:m.id});return}
+    const c=e.target.closest(".cx-c:not(.v)");if(c){tocar(+c.dataset.x,+c.dataset.y);return}
+    const w=e.target.closest("[data-w]");if(w){const W=J.g.words[+w.dataset.w];J.dir=W.dx?"h":"v";J.sel=[W.x,W.y];const f=W.a.split("").findIndex((_,i)=>!J.L[(W.x+W.dx*i)+","+(W.y+W.dy*i)]);if(f>0)J.sel=[W.x+W.dx*f,W.y+W.dy*f];pintar(v);foco();return}
+    if(e.target.closest("[data-cita]")){const W=actual();if(W&&W.r){try{if(window.VF&&VF.abrirCita)VF.abrirCita(W.r);else{const r=parseRef(W.r);if(r)goBible(r.b,r.c,r.v1?[r.v1,r.v2||r.v1]:null)}}catch(_){}}return}
+    const a=e.target.closest("[data-a]");if(!a)return;const W=actual();
+    if(a.dataset.a==="letra"){if(!J.sel){toast("Toque primero una casilla");return}const k2=J.sel.join(",");const L1=letraEn(J.sel[0],J.sel[1]);if(L1){J.L[k2]=L1;J.ayu[k2]=1;J.ay++;avanza();guardaP();pintar(v);fin(v)}}
+    else if(a.dataset.a==="palabra"){if(!W){toast("Toque primero una casilla");return}for(let i=0;i<W.a.length;i++){const k2=(W.x+W.dx*i)+","+(W.y+W.dy*i);if(J.L[k2]!==W.a[i]){J.L[k2]=W.a[i];J.ayu[k2]=1}}J.ay+=3;guardaP();pintar(v);fin(v)}
+    else if(a.dataset.a==="revisar"){J.rev=1;pintar(v);const mal=Object.keys(J.L).filter(k2=>J.L[k2]&&J.L[k2]!==letraEn(...k2.split(",").map(Number))).length;toast(mal?`${mal} ${mal===1?"letra no está":"letras no están"} bien (en rojo)`:"Todo lo que lleva está bien");setTimeout(()=>{J.rev=0;pintar(v)},2500)}
+    else if(a.dataset.a==="borrar"){if(!confirm("¿Borrar todo lo que lleva en este nivel?"))return;J.L={};J.ayu={};J.ay=0;guardaP();pintar(v)}};
+  const inp=v.querySelector("#cxin");
+  inp.addEventListener("input",()=>{const ch=NORM(inp.value.slice(-1));inp.value="";if(!ch||!J.sel)return;J.L[J.sel.join(",")]=ch;delete J.ayu[J.sel.join(",")];avanza();guardaP();pintar(v);fin(v)});
+  inp.addEventListener("keydown",e=>{if(!J.sel)return;if(e.key==="Backspace"){e.preventDefault();const k2=J.sel.join(",");if(J.L[k2])delete J.L[k2];else{retrocede();delete J.L[J.sel.join(",")]}guardaP();pintar(v)}
+    else if(/^Arrow/.test(e.key)){e.preventDefault();const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];const nx=J.sel[0]+d[0],ny=J.sel[1]+d[1];if(letraEn(nx,ny)){J.sel=[nx,ny];J.dir=d[0]?"h":"v";pintar(v)}}});
+  if(innerWidth>=740){const w0=g.words[0];J.sel=[w0.x,w0.y];J.dir=w0.dx?"h":"v";pintar(v)}}
+function letraEn(x,y){for(const w of J.g.words){const i=w.dx?x-w.x:y-w.y;if(i>=0&&i<w.a.length&&(w.dx?y===w.y:x===w.x))return w.a[i]}return null}
+function palabrasEn(x,y){return J.g.words.map((w,i)=>[w,i]).filter(([w])=>{const i=w.dx?x-w.x:y-w.y;return i>=0&&i<w.a.length&&(w.dx?y===w.y:x===w.x)})}
+function actual(){if(!J.sel)return null;const P=palabrasEn(...J.sel);const p=P.find(([w])=>(w.dx?"h":"v")===J.dir)||P[0];return p?p[0]:null}
+function tocar(x,y){if(J.sel&&J.sel[0]===x&&J.sel[1]===y){const P=palabrasEn(x,y);if(P.length>1)J.dir=J.dir==="h"?"v":"h"}else{J.sel=[x,y];const P=palabrasEn(x,y);if(!P.some(([w])=>(w.dx?"h":"v")===J.dir))J.dir=P[0][0].dx?"h":"v"}pintar(document.getElementById("view"));foco()}
+function foco(){const inp=document.getElementById("cxin");const c=J.sel&&document.querySelector(`.cx-c[data-x="${J.sel[0]}"][data-y="${J.sel[1]}"]`);if(!inp)return;if(c){inp.style.left=c.offsetLeft+"px";inp.style.top=c.offsetTop+"px"}try{inp.focus({preventScroll:true})}catch(_){}}
+function avanza(){const W=actual();if(!W)return;const i=W.dx?J.sel[0]-W.x:J.sel[1]-W.y;if(i+1<W.a.length)J.sel=[W.x+W.dx*(i+1),W.y+W.dy*(i+1)]}
+function retrocede(){const W=actual();if(!W)return;const i=W.dx?J.sel[0]-W.x:J.sel[1]-W.y;if(i>0)J.sel=[W.x+W.dx*(i-1),W.y+W.dy*(i-1)]}
+function guardaP(){ls.set("tp_cruci_p",{id:J.id,L:J.L,ay:J.ay,ayu:J.ayu})}
+function pintar(v){const g=J.g;const W=actual();const enW=new Set();if(W)for(let i=0;i<W.a.length;i++)enW.add((W.x+W.dx*i)+","+(W.y+W.dy*i));
+  const nums={};g.words.forEach(w=>nums[w.x+","+w.y]=w.n);
+  let h="";for(let y=0;y<g.H;y++)for(let x=0;x<g.W;x++){const k=x+","+y;const l=letraEn(x,y);if(!l){h+=`<div class="cx-c v"></div>`;continue}const t=J.L[k]||"";
+    const cls=["cx-c",enW.has(k)?"pal":"",J.sel&&J.sel[0]===x&&J.sel[1]===y?"sel":"",J.rev&&t&&t!==l?"mal":"",J.ayu[k]?"ayu":""].join(" ");h+=`<div class="${cls}" data-x="${x}" data-y="${y}">${nums[k]?`<sup>${nums[k]}</sup>`:""}${H(t)}</div>`}
+  const gr=v.querySelector("#cxg");if(gr)gr.innerHTML=h;
+  const p=v.querySelector("#cxp");if(p){if(W)p.innerHTML=`<b>${W.n} ${W.dx?"→":"↓"}</b><span>${H(W.c)} <small style="opacity:.8">(${W.a.length} letras)</small></span>${W.r?`<button data-cita>📖 ${H(W.r)}</button>`:""}`}
+  const hecha=w=>w.a.split("").every((c,i)=>J.L[(w.x+w.dx*i)+","+(w.y+w.dy*i)]===c);
+  const li=(dx)=>g.words.map((w,i)=>[w,i]).filter(([w])=>!!w.dx===dx).sort((a,b)=>a[0].n-b[0].n).map(([w,i])=>`<button data-w="${i}" class="${W===w?"on":""} ${hecha(w)?"hecha":""}"><b>${w.n}</b><span>${H(w.c)}</span></button>`).join("");
+  const l=v.querySelector("#cxl");if(l)l.innerHTML=`<h3>Horizontales →</h3>${li(true)}<h3>Verticales ↓</h3>${li(false)}`;
+  if(J.sel)setTimeout(foco,0)}
+function fin(v){const g=J.g;if(J.fin||document.querySelector(".cx-win"))return;for(const w of g.words)for(let i=0;i<w.a.length;i++)if(J.L[(w.x+w.dx*i)+","+(w.y+w.dy*i)]!==w.a[i])return;
+  J.fin=1;const e=estrellas(J.ay);const P=prog();const prev=P[J.id];if(!prev||prev.e<e)P[J.id]={e,t:Date.now()};ls.set("tp_cruci",P);ls.set("tp_cruci_p",null);
+  const sig=J.k+1<J.m.niv?J.m.id+"."+(J.k+1):null;
+  const d=document.createElement("div");d.className="cx-win";d.innerHTML=`<div class="bx"><div class="st">${"★".repeat(e)}${"☆".repeat(3-e)}</div><h2 style="margin:4px 0">¡Nivel ${J.k+1} completado!</h2><p class="muted">${J.ay?`Usó ${J.ay} ${J.ay===1?"ayuda":"ayudas"}.`:"Sin ninguna ayuda. ¡Excelente!"}</p>
+    <p style="font-weight:700;margin:14px 0 4px;text-align:left">Lo que aprendió en este nivel</p><ul>${g.words.map(w=>`<li><b>${H(w.a)}</b>: ${H(w.c)}${w.r?` <span class="muted">(${H(w.r)})</span>`:""}</li>`).join("")}</ul>
+    <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${sig?`<button class="btn primary" data-sig>Siguiente nivel ›</button>`:""}<button class="btn" data-mu>Ver los niveles</button></div></div>`;
+  document.body.appendChild(d);d.onclick=ev=>{if(ev.target.closest("[data-sig]")){d.remove();go("cruci",{lv:sig});return}if(ev.target.closest("[data-mu]")||ev.target===d){d.remove();go("cruci",{mu:J.m.id})}}}
+window.CRUCI30={MUNDOS,nivel,fuente,generar};
+
+(function setup(){if(typeof NAV==="undefined"||typeof _go!=="function"||typeof ICO==="undefined"||typeof renderNav!=="function"){setTimeout(setup,60);return}
+  if(_go._cx30)return;
+  ICO.cruci='<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><path d="M3.5 3.5h5.7v5.7H3.5z" fill="currentColor" stroke="none" opacity=".35"/>';
+  if(!NAV.some(g=>g.items.some(i=>i[0]==="cruci")))NAV.push({grupo:"Aprender jugando",items:[["cruci","Crucigrama bíblico"]]});
+  const g0=_go;_go=function(id,opts){if(id!=="cruci")return g0.apply(this,arguments);
+    CURRENT="cruci";try{history.replaceState(history.state,"","#cruci")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;
+    document.querySelectorAll(".cx-win").forEach(x=>x.remove());
+    if(opts&&opts.lv)juego(v,opts.lv);else if(opts&&opts.mu)mundo(v,opts.mu);else portada(v)};_go._cx30=1;
+  if(typeof tabOf==="function"&&!tabOf._cx30){const t0=tabOf;tabOf=function(id){return id==="cruci"?"cruci":t0.apply(this,arguments)};tabOf._cx30=1}
+  try{renderNav()}catch(_){}
+  if((location.hash||"")==="#cruci"&&CURRENT!=="cruci")go("cruci")})();
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
