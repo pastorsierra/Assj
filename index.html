@@ -11833,7 +11833,7 @@ function seguro(m){quitaVolver(m);q(".p3-pan",m)?.remove();const d=document.crea
       if(av>10&&av>lado*.8){const g=T.get(guia);if(!g||now-g.h[g.h.length-1][0]>150){guia=t.identifier;resto=0;c.arr=1}}}},{passive:false});
   const fin=e=>{const now=performance.now();for(const t of e.changedTouches){const c=T.get(t.identifier);if(!c)continue;T.delete(t.identifier);
       if(guia===t.identifier){guia=null;const a=c.h.find(x=>now-x[0]<110),z=c.h[c.h.length-1];v=a&&z[0]>a[0]&&now-z[0]<70?(a[1]-z[1])/(z[0]-a[0]):0;v=Math.max(-4,Math.min(4,v));if(e.type==="touchend"&&Math.abs(v)>.08)inercia();continue}
-      if(e.type==="touchend"&&c.mov<10&&now-c.t0<260){if(ult&&now-ult.t<420&&Math.hypot(ult.x-c.x,ult.y-c.y)<38){ult=null;toca(c.x,c.y)}else ult={x:c.x,y:c.y,t:now}}}};
+      if(e.type==="touchend"&&c.mov<16&&now-c.t0<380){if(ult&&now-ult.t<650&&Math.hypot(ult.x-c.x,ult.y-c.y)<60){ult=null;toca(c.x,c.y)}else ult={x:c.x,y:c.y,t:now}}}};
   d.addEventListener("touchend",fin);d.addEventListener("touchcancel",fin);
   const quita=()=>{para();d.remove();m.classList.remove("nobar");toastIn(m,"Seguro quitado")};
   function toca(x,y){if(y>=b.getBoundingClientRect().top){if(x>=q(".bb",d).getBoundingClientRect().left){if(!q(".pu-bib",m))biblia(m)}else quita();return}d.style.pointerEvents="none";let el=document.elementFromPoint(x,y);d.style.pointerEvents="";if(!el||!m.contains(el))return;
@@ -11885,6 +11885,45 @@ function poner(m){m._nav=NAVI;m._p3sg=0;if(!(history.state&&history.state.pu))ta
   const sal=()=>{const m=document.getElementById("pulpit");if(vivo(m))try{guarda(m)}catch(_){}};addEventListener("pagehide",sal);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sal()});
 })();
 window.PULPITO32={donde,ir,reloj};
+})();
+
+/* ============ Toques en la Biblia ============
+   Tocar un versículo fallaba por tres cosas: el espacio blanco entre renglones no cuenta como versículo, el iPad a veces no manda el «click», y si el dedo se corre un poquito lo toma como deslizar.
+   Aquí se lee el toque directamente (touchstart/touchend): vale si duró menos de medio segundo y se movió menos de 16 px, y se le asigna al versículo más cercano al dedo.
+   Luego se manda un click() al versículo, así todo lo demás (barra, estudio, marcas) sigue igual. El «click» que mande después el iPad se descarta para que no lo quite.
+   Una nota resaltada, un enlace, un botón o una palabra del original siguen con su propio toque. Taller y Kerigma. */
+(function(){
+const css=document.createElement("style");css.id="toque32";
+css.textContent=`
+.chapter,.chapter .vs{touch-action:manipulation}
+@media (hover:none){.vs:hover:not(.sel){background:none}}
+[data-ui="moderno"] .bib .chapter .vs{transition:none}
+.reflink{padding-block:.32em}
+`;
+document.head.appendChild(css);
+const PROPIO="a,button,input,textarea,select,label,mark.hlm,.hlpin,.ilc,.ilrow,.reflink";
+const cap=t=>t&&t.closest&&t.closest("#view .chapter");
+const hay=()=>{const s=getSelection();return !!(s&&!s.isCollapsed&&String(s).trim())};
+/* versículo más cercano: primero el renglón, después lo horizontal */
+function cerca(ch,x,y){let mejor=null,dm=1e9;const tx=ch.querySelector(".bib-txt")||ch;const r0=tx.getBoundingClientRect();if(y<r0.top-6||y>r0.bottom+6)return null;
+  const alto=parseFloat(getComputedStyle(tx).lineHeight)||34;
+  for(const s of tx.querySelectorAll(".vs")){const b=s.getBoundingClientRect();if(b.bottom<y-alto||b.top>y+alto)continue;
+    for(const r of s.getClientRects()){if(r.width<1||r.height<6)continue;const dy=Math.abs(y-(r.top+r.bottom)/2);if(dy>alto*.75)continue;const dx=x<r.left?r.left-x:x>r.right?x-r.right:0;const d=Math.round(dy/(alto*.55))*1e4+dx;if(d<dm||(d===dm&&dy<mejor.dy)){dm=d;mejor={s,dy}}}}
+  return mejor&&mejor.s}
+let ini=null,scr=0,hecho=0,hx=0,hy=0,ult=null;
+document.addEventListener("scroll",()=>{scr=Date.now()},{capture:true,passive:true});
+document.addEventListener("touchstart",e=>{const ch=cap(e.target);if(!ch||e.touches.length!==1){ini=null;return}const t=e.touches[0];
+  ini={x:t.clientX,y:t.clientY,t:Date.now(),ch,propio:!!e.target.closest(PROPIO),sel:hay(),frena:Date.now()-scr<90,m:0,s:cerca(ch,t.clientX,t.clientY)}},{capture:true,passive:true});
+document.addEventListener("touchmove",e=>{if(ini&&e.touches[0])ini.m=Math.max(ini.m,Math.hypot(e.touches[0].clientX-ini.x,e.touches[0].clientY-ini.y))},{capture:true,passive:true});
+document.addEventListener("touchcancel",()=>{ini=null},{capture:true,passive:true});
+document.addEventListener("touchend",e=>{const d=ini;ini=null;if(!d||e.touches.length||d.propio||d.sel||d.frena||!d.s||!d.s.isConnected)return;if(d.m>16||Date.now()-d.t>480||hay())return;
+  const now=Date.now();hecho=now;hx=d.x;hy=d.y;if(e.cancelable)e.preventDefault();if(ult&&ult.s===d.s&&now-ult.t<320)return;/* doble toque por insistir: no lo quita */ult={s:d.s,t:now};d.s.click()},{capture:true,passive:false});
+window.addEventListener("click",e=>{
+  /* al seleccionar sale la barra de acciones: que el «click» atrasado del mismo toque no caiga en uno de sus botones */
+  if(e.isTrusted&&Date.now()-hecho<450&&Math.hypot(e.clientX-hx,e.clientY-hy)<30){e.stopPropagation();e.preventDefault();return}
+  const ch=cap(e.target);if(!ch||!e.isTrusted)return;if(e.target.closest(PROPIO))return;
+  if(e.target.closest(".vs")||hay())return;const s=cerca(ch,e.clientX,e.clientY);if(s){e.stopPropagation();s.click()}},true);
+window.TOQUE32={cerca};
 })();
 
 /* ============ Llenar el año (22 dic 2026) ============
@@ -12130,7 +12169,7 @@ function refIdxBuild(){if(REFIDX)return Promise.resolve(REFIDX);if(REFIDX_P)retu
   REFIDX_P=(async()=>{await loadLib();if(!BIBLE||!REFRE)throw new Error("biblia");const idx=new Map();
     const add=(key,src,v1,v2)=>{let m=idx.get(key);if(!m){m=new Map();idx.set(key,m)}let e=m.get(src);if(!e){e={n:0,vs:new Set(),whole:false};m.set(src,e)}e.n++;if(v1){for(let v=v1;v<=Math.min(v2||v1,v1+40);v++)e.vs.add(v)}else e.whole=true};
     const scan=(txt,src)=>{if(!txt)return;REFRE.lastIndex=0;let m;while((m=REFRE.exec(txt))){const b=bookIndex(m[2]);if(b==null)continue;const c=+m[3];if(!BIBLE[b].chs[c-1])continue;add(b+":"+c,src,m[4]?+m[4]:0,m[5]?+m[5]:0)}};
-    const items=LIB.items;for(let k=0;k<items.length;k++){const it=items[k];scan((it.r||"")+"\n"+(it.md||it.p.map(x=>x[1]).join("\n")),"L"+k);if(k%40===39)await new Promise(r=>setTimeout(r,0))}
+    const items=LIB.items;let t0=performance.now();for(let k=0;k<items.length;k++){const it=items[k];scan((it.r||"")+"\n"+(it.md||it.p.map(x=>x[1]).join("\n")),"L"+k);if(performance.now()-t0>12){await new Promise(r=>setTimeout(r,0));t0=performance.now()}}
     for(const sm of SERMONS)scan([sm.texto,sm.ensenanza,sm.notas].join("\n"),"S"+sm.id);
     REFIDX=idx;return idx})().catch(e=>{REFIDX_P=null;throw e});return REFIDX_P}
 function refSrcInfo(src){if(src[0]==="L"){const it=LIB.items[+src.slice(1)];return it?{t:it.t,f:LIB.carpetas[it.c]?.t||"",open:()=>{LSTATE.item=it.i;go("biblioteca")}}:null}
