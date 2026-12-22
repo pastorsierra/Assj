@@ -11671,7 +11671,8 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
    - Solo ideas: cada viñeta se encoge a su frase principal (PULPITO31.idea) con su primera cita; al tocarla se abre completa. El texto no cambia: se envuelve en .p3-full y se oculta.
    - Ir al cierre: salta a la Conclusión (o al último punto) y deja «Volver donde iba».
    - Tiempo: la meta (tp_pumeta) es del mensaje completo, nunca por punto. Cuando faltan 10 y 5 minutos cambia el color del borde, sin sonido. Cuenta con el reloj de siempre (PUL.acc/run/t0).
-   - Seguro: una capa encima; el dedo no mueve nada. Se avanza con ▲ ▼ y se quita manteniendo el candado.
+   - Seguro: una capa encima que mueve la página con el dedo, pero ignora gotas, palma, toques sueltos y deslizar a los lados. Se quita con dos toques en el candado (mantener no sirve: una gota también «mantiene»).
+   - «Atrás» del iPad no cierra el púlpito: solo Salir.
    - Volver donde iba: después de un salto, y también si la app se cerró en medio de la predicación (localStorage «pu_pos:<ruta>», fuera de tp_ para que no se sincronice).
    Taller y Kerigma. */
 (function(){
@@ -11708,14 +11709,8 @@ css.textContent=`
 .p3-ops button.on{background:var(--pacc);color:var(--pbg);border-color:var(--pacc)}
 .p3-ops .w{grid-column:span 2;font-size:15px}
 .p3-seg{position:absolute;inset:0;z-index:9;touch-action:none;-webkit-user-select:none;user-select:none;font-family:var(--f-ui,system-ui)}
-.p3-seg .fl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
-.p3-seg .fl button{all:unset;cursor:pointer;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--pacc) 88%,transparent);color:var(--pbg);box-shadow:0 4px 16px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
-.p3-seg .fl svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .p3-seg .qt{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:0;right:0;bottom:0;padding:0 16px env(safe-area-inset-bottom,0px);height:calc(57px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:9px;background:var(--pbg);border-top:1px solid var(--pline);color:var(--pfg);font-size:15.5px;font-weight:600;overflow:hidden;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .p3-seg .qt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.p3-seg .qt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--pacc) 26%,transparent)}
-.p3-seg .qt.ap::before{width:100%;transition:width .8s linear}
-.p3-seg .qt>*{position:relative}
 @media (max-width:640px){
  .p3-dock{position:absolute;left:0;right:0;bottom:0;gap:4px;justify-content:space-between;transition:transform .22s ease}
  .pu.nobar .p3-dock{transform:translateY(110%)}
@@ -11725,7 +11720,7 @@ css.textContent=`
 `;
 document.head.appendChild(css);
 const S=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-const I={ideas:S('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),cierre:S('<path d="M5 5l6 7-6 7M12 5l6 7-6 7"/>'),tiempo:S('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),seguro:S('<rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),up:S('<path d="m6 15 6-6 6 6"/>'),dn:S('<path d="m6 9 6 6 6-6"/>')};
+const I={ideas:S('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),cierre:S('<path d="M5 5l6 7-6 7M12 5l6 7-6 7"/>'),tiempo:S('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),seguro:S('<rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')};
 const q=(s,m)=>m.querySelector(s);const vivo=m=>m&&!m.hidden&&q(".pu-scroll",m);
 const pasado=()=>PUL.acc+(PUL.run?Date.now()-PUL.t0:0);
 const movil=()=>window.matchMedia("(max-width:640px)").matches;
@@ -11784,17 +11779,45 @@ function panel(m){const v=q(".p3-pan",m);if(v){v.remove();return}const M=meta();
     else if(b.dataset.m!==undefined){const n=+b.dataset.m;ls.set("tp_pumeta",n);if(n&&!PUL.run){PUL.t0=Date.now();PUL.run=true}}
     d.remove();reloj(m)}}
 
-/* ---- seguro ---- */
+/* ---- seguro ----
+   La página se mueve con el dedo, pero la mueve la app y no el iPad: así puede distinguir el dedo de una gota.
+   - Contacto que no se mueve (gota, palma) o que rueda despacio: se ignora, y no estorba al dedo que sí desliza.
+   - Un toque no abre nada; dos toques rápidos en el mismo sitio sí (cita, idea, botón), menos Salir.
+   - Deslizar a los lados no hace nada. */
 function seguro(m){quitaVolver(m);q(".p3-pan",m)?.remove();const d=document.createElement("div");d.className="p3-seg";
-  d.innerHTML=`<div class="fl"><button type="button" data-f="-1" aria-label="Subir">${I.up}</button><button type="button" data-f="1" aria-label="Bajar">${I.dn}</button></div><button type="button" class="qt">${I.seguro}<span>Mantenga aquí para quitar el seguro</span></button>`;
-  m.append(d);const sc=q(".pu-scroll",m);m.classList.add("nobar");
-  d.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});d.addEventListener("wheel",e=>e.preventDefault(),{passive:false});d.addEventListener("contextmenu",e=>e.preventDefault());
-  d.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-f]");if(!b)return;const f=+b.dataset.f;
-    if(m.classList.contains("foco")){const fin=f>0?sc.scrollTop+sc.clientHeight>=sc.scrollHeight-sc.clientHeight*.35:sc.scrollTop<5;if(fin){q(`[data-u="${f>0?"next":"prev"}"]`,m)?.click();return}}
-    PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},900);sc.scrollBy({top:f*sc.clientHeight*.7,behavior:"smooth"})});
-  const b=q(".qt",d);let t=null;const suelta=()=>{clearTimeout(t);t=null;b.classList.remove("ap")};
-  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("ap");t=setTimeout(()=>{d.remove();m.classList.remove("nobar");toastIn(m,"Seguro quitado")},800)});
-  ["pointerup","pointercancel","pointerleave"].forEach(n=>b.addEventListener(n,suelta))}
+  d.innerHTML=`<button type="button" class="qt">${I.seguro}<span>Seguro puesto · dos toques aquí para quitarlo</span></button>`;
+  m.append(d);m.classList.add("nobar");const b=q(".qt",d);
+  const hoja=()=>q(".pu-bib .pu-bscroll",m)||q(".pu-scroll",m);
+  const T=new Map();let guia=null,v=0,raf=0,resto=0,ult=null;
+  const para=()=>{cancelAnimationFrame(raf);raf=0};
+  const mueve=dy=>{const h=hoja();resto+=dy;const e=Math.trunc(resto);if(e){resto-=e;h.scrollTop+=e}};
+  const inercia=()=>{let t0=performance.now();const paso=t=>{const dt=Math.min(40,t-t0);t0=t;v*=Math.pow(.9975,dt);if(Math.abs(v)<.03||!d.isConnected){raf=0;return}mueve(v*dt);raf=requestAnimationFrame(paso)};raf=requestAnimationFrame(paso)};
+  d.addEventListener("touchstart",e=>{for(const t of e.changedTouches){T.set(t.identifier,{x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,t0:performance.now(),h:[[performance.now(),t.clientY]],mov:0,solo:e.touches.length===1})}
+    para();e.preventDefault()},{passive:false});
+  d.addEventListener("touchmove",e=>{e.preventDefault();const now=performance.now();
+    for(const t of e.changedTouches){const c=T.get(t.identifier);if(!c)continue;const dy=c.y-t.clientY;c.x=t.clientX;c.y=t.clientY;c.mov=Math.max(c.mov,Math.hypot(t.clientX-c.x0,t.clientY-c.y0));
+      c.h.push([now,t.clientY]);while(c.h.length>2&&now-c.h[0][0]>220)c.h.shift();
+      if(guia===t.identifier){mueve(dy);continue}
+      /* toma el mando el contacto que se mueve de verdad hacia arriba o abajo: 10 px en menos de un quinto de segundo */
+      const r=c.h[0],av=Math.abs(t.clientY-r[1]),lado=Math.abs(t.clientX-c.x0);
+      if(av>10&&av>lado*.8){const g=T.get(guia);if(!g||now-g.h[g.h.length-1][0]>150){guia=t.identifier;resto=0;c.arr=1}}}},{passive:false});
+  const fin=e=>{const now=performance.now();for(const t of e.changedTouches){const c=T.get(t.identifier);if(!c)continue;T.delete(t.identifier);
+      if(guia===t.identifier){guia=null;const a=c.h.find(x=>now-x[0]<110),z=c.h[c.h.length-1];v=a&&z[0]>a[0]&&now-z[0]<70?(a[1]-z[1])/(z[0]-a[0]):0;v=Math.max(-4,Math.min(4,v));if(e.type==="touchend"&&Math.abs(v)>.08)inercia();continue}
+      if(e.type==="touchend"&&c.mov<10&&now-c.t0<260){if(ult&&now-ult.t<420&&Math.hypot(ult.x-c.x,ult.y-c.y)<38){ult=null;toca(c.x,c.y)}else ult={x:c.x,y:c.y,t:now}}}};
+  d.addEventListener("touchend",fin);d.addEventListener("touchcancel",fin);
+  const quita=()=>{para();d.remove();m.classList.remove("nobar");toastIn(m,"Seguro quitado")};
+  function toca(x,y){if(y>=b.getBoundingClientRect().top){quita();return}d.style.pointerEvents="none";let el=document.elementFromPoint(x,y);d.style.pointerEvents="";if(!el||!m.contains(el))return;
+    if(el.closest('[data-u="exit"]')){toastIn(m,"Para salir, primero quite el seguro");return}
+    if(el.closest("select,input"))return;if(el.closest("svg"))el=el.closest("button")||el;const c=el.closest("a,button,.reflink")||el;if(c.click)c.click()}
+  d.addEventListener("wheel",e=>{e.preventDefault();hoja().scrollTop+=e.deltaY},{passive:false});d.addEventListener("contextmenu",e=>e.preventDefault());d.addEventListener("click",e=>e.stopPropagation());
+  b.addEventListener("dblclick",quita);
+  if(!m._p3sg){m._p3sg=1;toastIn(m,"Deslice con el dedo como siempre. Para abrir una cita, dos toques")}}
+
+/* ---- «atrás» no cierra el púlpito (con seguro o sin él): solo Salir ---- */
+const PULM=()=>document.getElementById("pulpit");
+function tapaAtras(){try{history.pushState({pu:1},"",location.href)}catch(_){}}
+function avisaAtras(){const m=PULM();tapaAtras();toastIn(m,q(".p3-seg",m)?"Sigue en el púlpito":"Para cerrar, toque Salir")}
+addEventListener("popstate",e=>{const m=PULM();if(!vivo(m)||NAVPOP||(e.state&&e.state.pu))return;if(e.state&&e.state.tp!=null&&e.state.tp!==m._nav)return;/* ese caso lo atiende navApply */avisaAtras()});
 
 /* ---- guardar la posición por si la app se cierra ---- */
 const PK="pu_pos:"+location.pathname;
@@ -11805,7 +11828,7 @@ function guarda(m){if(!PUL.k||!vivo(m)||q(".pu-bib",m))return;const sc=q(".pu-sc
 function retoma(m){let g=null;try{g=JSON.parse(localStorage.getItem(PK)||"null")}catch(_){}if(!g||g.k!==PUL.k||g.h!==m._p3h||g.fin||Date.now()-g.t>3*36e5||!g.p||g.p.i<2)return;
   const pt=puntoDe(m,g.p);volver(m,g.p,"↩ Seguir donde iba"+(pt?" · "+pt:""),25000,()=>{if(g.a>0&&!pasado()){PUL.acc=g.a+(g.r?Date.now()-g.t:0);PUL.t0=Date.now();PUL.run=g.r;reloj(m)}})}
 
-function poner(m){m._p3doc=null;m._p3o=null;m._p3h=huella(q(".pu-doc",m).textContent);
+function poner(m){m._nav=NAVI;m._p3sg=0;if(!(history.state&&history.state.pu))tapaAtras();m._p3doc=null;m._p3o=null;m._p3h=huella(q(".pu-doc",m).textContent);
   m.insertAdjacentHTML("beforeend",`<nav class="p3-dock" aria-label="Herramientas para predicar">
    <button class="p3-b" type="button" data-p3="ideas" aria-pressed="false">${I.ideas}<span>Solo ideas</span></button>
    <button class="p3-b" type="button" data-p3="cierre">${I.cierre}<span>Al cierre</span></button>
@@ -11824,7 +11847,9 @@ function poner(m){m._p3doc=null;m._p3o=null;m._p3h=huella(q(".pu-doc",m).textCon
 (function setup(){if(typeof openPulpit!=="function"||!openPulpit._27||typeof closePulpit!=="function"||typeof toastIn!=="function"){setTimeout(setup,70);return}
   if(openPulpit._32)return;const op=openPulpit;
   openPulpit=function(){const r=op.apply(this,arguments);const m=document.getElementById("pulpit");if(vivo(m)&&!q(".p3-dock",m)){try{poner(m)}catch(e){console.warn(e)}}return r};openPulpit._27=1;openPulpit._32=1;
-  const cp=closePulpit;closePulpit=function(){const m=document.getElementById("pulpit");if(vivo(m)){try{guarda(m)}catch(_){}clearInterval(m._p3i);clearTimeout(m._p3v)}return cp.apply(this,arguments)};
+  const cp=closePulpit;closePulpit=function(){const m=document.getElementById("pulpit");if(vivo(m)){try{guarda(m)}catch(_){}clearInterval(m._p3i);clearTimeout(m._p3v)}const r=cp.apply(this,arguments);
+    if(history.state&&history.state.pu){NAVPOP=1;setTimeout(()=>{NAVPOP=0},400);try{history.back()}catch(_){NAVPOP=0}}return r};
+  const na=navApply;navApply=function(){const m=PULM();if(vivo(m)&&m._nav!=null&&NAVH[m._nav]){NAVI=m._nav;try{history.pushState({tp:NAVI},"",location.href)}catch(_){}avisaAtras();return}return na.apply(this,arguments)};
   const sal=()=>{const m=document.getElementById("pulpit");if(vivo(m))try{guarda(m)}catch(_){}};addEventListener("pagehide",sal);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sal()});
 })();
 window.PULPITO32={donde,ir,reloj};
