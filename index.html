@@ -53,7 +53,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav:focus-visible{outline:2px solid var(--oro)}
 .main{min-width:0;display:flex;flex-direction:column}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:center}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+/* franja de la hora y la batería: sube por encima de la pantalla para tapar lo que se desliza por detrás (iPadOS 26) */
+body::before{content:"";position:fixed;left:0;right:0;top:-160px;height:calc(160px + max(env(safe-area-inset-top,0px),4px));z-index:10;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(90deg,var(--side,var(--bg)) var(--sidew,0px),var(--line) var(--sidew,0px),var(--bg) calc(var(--sidew,0px) + 1px))}
+html.pu-open body::before,html.dp-open body::before{display:none}
 .top .mbrand{display:none;font-family:var(--f-text);font-weight:600;color:var(--azul);white-space:nowrap}
 .jump{flex:1;min-width:0;display:flex;gap:8px}
 .jump input{flex:1;min-width:0}
@@ -2130,7 +2132,7 @@ function viewSeries(v,opts={}){
 /* crear o editar una serie propia */
 function serEdit(s){const sh=$("#sheet");const ed=s?{id:s.id||"",n:s.n||"",refs:[...(s.refs||[])]}:{id:"",n:"",refs:[]};let q="";
   loadLib().catch(()=>{}).then(()=>{
-  const opts=[...SERMONS.map(x=>({k:"S"+x.id,t:x.titulo||"Sin título",f:"Preparada en la app",n:norm((x.titulo||"")+" "+(x.texto||""))})),...(LIB?LIB.items.map(it=>({k:"L"+it.i,t:it.t,f:(LIB.carpetas[it.c]||{}).t||"",n:it._t})):[])];
+  const opts=[...SERMONS.map(x=>({k:"S"+x.id,t:x.titulo||"Sin título",f:"Preparada en la app",n:norm((x.titulo||"")+" "+(x.texto||""))})),...(LIB?LIB.items.filter(libVisible).map(it=>({k:"L"+it.i,t:it.t,f:(LIB.carpetas[it.c]||{}).t||"",n:it._t})):[])];
   const render=()=>{const nq=norm(q.trim());const res=nq?opts.filter(o=>o.n.includes(nq)&&!ed.refs.includes(o.k)).slice(0,30):[];
     sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Serie"><div class="row" style="justify-content:space-between"><h2>${ed.id?"Editar serie":"Nueva serie"}</h2><button class="btn ghost" data-x>Cerrar</button></div>
       <div class="field" style="margin:12px 0"><label for="sern">Nombre de la serie</label><input type="text" id="sern" value="${esc(ed.n)}" placeholder="Ej.: El fruto del Espíritu"></div>
@@ -2196,7 +2198,7 @@ function calStats(v){if(CURRENT!=="calendario"||!v||v.querySelector("#calstats")
   /* carpetas que casi no ha usado en los últimos doce meses */
   const hace=puYMD(new Date(Date.now()-365*864e5));const usadas={};
   for(const [k,d] of Object.entries(predAll())){if(!d||d<hace||k[0]!=="L"||!LIB)continue;const it=LIB.items[+k.slice(1)];if(it)usadas[it.c]=(usadas[it.c]||0)+1}
-  const poco=LIB?LIB.carpetas.map((c,i)=>({i,t:c.t,n:LIB.items.filter(x=>x.c===i).length,u:usadas[i]||0})).filter(c=>c.n>=5&&c.u===0).sort((a,b)=>b.n-a.n).slice(0,6):[];
+  const poco=LIB?LIB.carpetas.map((c,i)=>({i,t:c.t,n:LIB.items.filter(x=>x.c===i&&libVisible(x)).length,u:usadas[i]||0})).filter(c=>c.n>=5&&c.u===0).sort((a,b)=>b.n-a.n).slice(0,6):[];
   sec.innerHTML=`<div class="section-head"><h2>Su año en el púlpito · ${y}</h2><span class="muted" style="font-size:13px">${P.length} predicadas${fut?` · ${fut} por venir`:""}</span></div>
   <div class="statgrid">
     <div class="card statc"><p class="label">Por mes</p><div class="sbars" role="img" aria-label="Enseñanzas predicadas por mes">${mes.map((n,i)=>`<div class="sbar" title="${n}"><i style="height:${Math.round(n/mx*100)}%"></i><small>${ML[i]}</small></div>`).join("")}</div></div>
@@ -2383,7 +2385,7 @@ function viewLugares(v,opts={}){if(opts.sel!=null)LUG.sel=opts.sel;
     svg.onclick=e=>{if(moved)return;const t=e.target.closest("[data-pl]");if(t)pick(+t.dataset.pl,false)};
     const side=()=>{const el=$("#lugres");const q=norm(LUG.q.trim());
       if(LUG.sel!=null&&!q){const p=L[LUG.sel];const ens=[];
-        if(LIB&&p._n.length>=3){const re=new RegExp("(^|[^a-z])"+p._n.replace(/[-]/g,"[- ]?").replace(/[.*+?^${}()|[\]\\]/g,m=>m==="-"?m:"\\"+m)+"([^a-z]|$)");for(const it of LIB.items){if(re.test(it._b||"")){ens.push(it);if(ens.length>=12)break}}}
+        if(LIB&&p._n.length>=3){const re=new RegExp("(^|[^a-z])"+p._n.replace(/[-]/g,"[- ]?").replace(/[.*+?^${}()|[\]\\]/g,m=>m==="-"?m:"\\"+m)+"([^a-z]|$)");for(const it of LIB.items){if(libVisible(it)&&re.test(it._b||"")){ens.push(it);if(ens.length>=12)break}}}
         el.innerHTML=`<div class="card lugcard"><button class="btn small ghost" data-back>‹ Todos los lugares</button><h2 style="margin:6px 0 2px">${esc(p.n)}</h2><p class="muted" style="margin:0 0 8px;font-size:13.5px">${esc(LTIPO[p.t]||"Lugar")} · mencionado en ${p.k} ${p.k===1?"versículo":"versículos"}</p>
           ${ens.length?`<p class="label" style="margin:8px 0 4px">En sus enseñanzas</p><div class="reflist">${ens.map(it=>`<button class="refrow" data-li="${it.i}"><b>${esc(it.t)}</b><span>${esc(it.r||"")}</span></button>`).join("")}</div>`:""}
           <p class="label" style="margin:10px 0 4px">Versículos</p><div class="xlist">${p.v.slice(0,40).map(r=>{const [b,c,vv]=r.split(".").map(Number);return `<button class="xrow" data-xb="${b}" data-xc="${c}" data-xv="${vv}"><b>${esc(vLabel(b,c,vv))}</b><span>${esc(stCut(vText(b,c,vv),150))}</span></button>`}).join("")}</div>${p.k>40?`<p class="muted" style="font-size:12.5px;margin:6px 0 0">Se muestran 40 de ${p.k}. Busque «${esc(p.n)}» en la concordancia para verlos todos.</p>`:""}</div>`;return}
@@ -2456,7 +2458,7 @@ function viewBuscar(v,opts={}){const q=String(opts.q||"").trim();const nq=norm(q
   Promise.all([loadLib().catch(()=>null),stLug().catch(()=>[])]).then(([lib,L])=>{if(CURRENT!=="buscar")return;const out=[];
     const sec=(t,n,html,more)=>out.push(`<div class="section-head"><h2>${esc(t)}</h2><span class="muted" style="font-size:13px">${n}</span></div>${html}${more||""}`);
     /* enseñanzas */
-    const ens=[];if(lib){for(const it of lib.items)if(it._t.includes(nq))ens.push({it,w:2});for(const it of lib.items)if(!it._t.includes(nq)&&(it._b||"").includes(nq))ens.push({it,w:1})}
+    const ens=[];if(lib){for(const it of lib.items)if(libVisible(it)&&it._t.includes(nq))ens.push({it,w:2});for(const it of lib.items)if(libVisible(it)&&!it._t.includes(nq)&&(it._b||"").includes(nq))ens.push({it,w:1})}
     const mine=(SERMONS||[]).filter(s=>norm([s.titulo,s.texto,s.ensenanza].join(" ")).includes(nq));
     if(ens.length||mine.length)sec("Enseñanzas",ens.length+mine.length,`<div class="reflist">${mine.slice(0,10).map(s=>`<button class="refrow" data-sm="${esc(s.id)}"><b>${esc(s.titulo||"Sin título")}</b><span>Preparada en la app</span></button>`).join("")}${ens.slice(0,24).map(({it})=>`<button class="refrow" data-li="${it.i}"><b>${esc(it.t)}</b><span>${esc([it.r,(lib.carpetas[it.c]||{}).t].filter(Boolean).join(" · "))}</span></button>`).join("")}</div>`);
     /* series */
@@ -3074,9 +3076,9 @@ function svCita(b,c,v1,v2){v2=v2||v1;let vs=null;try{if(typeof bvHas==="function
 function svLbl(b,c,v1,v2){return `${bName(b)} ${c}:${v1}${v2&&v2!==v1?"-"+v2:""}`}
 function svWords(t){return String(t||"").replace(/^#{1,4}\s.*$/gm," ").replace(/[*=>#_—–]/g," ").split(/\s+/).filter(w=>/\p{L}/u.test(w)).length}
 function svCuerpo(t){const i=String(t||"").search(/^#### Textos de apoyo/m);return i<0?t:t.slice(0,i)}
-function svRitmo(){const r=ls.get("tp_svritmo",null);return r&&r.w>0?r.w:31}
+function svRitmo(){const r=ls.get("tp_svritmo",null);return r&&r.w>0?r.w:55}
 function svMin(t){return Math.max(1,Math.round(svWords(svCuerpo(t))/svRitmo()))}
-function svDur(){return +ls.get("tp_svdur",50)||50}
+function svDur(){return +ls.get("tp_svdur",40)||40}
 function svSplit(t){const L=String(t||"").split("\n");const parts=[];let cur={h:"",lines:[]};for(const l of L){if(/^## /.test(l)){parts.push(cur);cur={h:l.slice(3).trim(),lines:[l]}}else cur.lines.push(l)}parts.push(cur);
   return parts.map((p,i)=>({h:p.h,txt:p.lines.join("\n"),kind:!p.h?"pre":/^introducci/i.test(p.h)?"intro":/^conclusi/i.test(p.h)?"concl":"punto"}))}
 const svImpRe=/^\*\*([^*\n]{4,})\*\*\s*$/gm;
@@ -3107,10 +3109,10 @@ function svCroqSol(p){const t=[p.t,p.ap,p.cref,p.ctexto,...p.vin.map(v=>v.i+" "+
   return svSolidez(t,{vers:!!(p.cref.trim()||/«[^»]{6,}»/.test(t)),expl:svWords([p.ap,...p.vin.map(v=>v.d),p.prof].join(" "))>=110||!!p.prof.trim(),imp:!!p.imp.trim()||/¡[^!]{6,}!/.test(t)})}
 
 /* ---------- 4. Tiempo estimado ---------- */
-function svTimeHTML(t,target){const m=svMin(t);target=target||svDur();const lo=Math.max(20,target-8),hi=target+8;const pc=x=>Math.min(100,Math.round(x/75*100));
+function svTimeHTML(t,target){const m=svMin(t);target=target||svDur();const lo=Math.max(15,target-10),hi=target+2;const pc=x=>Math.min(100,Math.round(x/75*100));
   const est=m<lo?"corto":m>hi?"largo":"bien";
   return `<div class="sv-time"><div class="sv-time-h"><b>≈ ${m} min</b><span class="muted">predicando a su ritmo · meta ${target} min</span><span class="sv-tag ${est}">${est==="bien"?"Le alcanza":est==="corto"?"Le falta material":"Le sobra material"}</span></div>
-  <div class="sv-bar"><i class="sv-band" style="left:${pc(40)}%;width:${pc(60)-pc(40)}%"></i><i class="sv-pos" style="left:${pc(m)}%"></i><span style="left:${pc(40)}%">40</span><span style="left:${pc(60)}%">60</span></div></div>`}
+  <div class="sv-bar"><i class="sv-band" style="left:${pc(target-5)}%;width:${pc(target)-pc(target-5)}%"></i><i class="sv-pos" style="left:${pc(m)}%"></i><span style="left:${pc(target-5)}%">${target-5}</span><span style="left:${pc(target)}%">${target}</span></div></div>`}
 
 /* ---------- 10. Revisor de estilo, doctrina y voz humana ---------- */
 const SV_CLICHE=[["en un mundo (donde|que|lleno|cada vez)","«en un mundo donde…»"],["hoy m[aá]s que nunca","«hoy más que nunca»"],["profundiz(ar|amos|emos)","«profundizar»"],["crucial(es)?","«crucial»"],["fundamental(es)?","«fundamental»"],["esencial(es)?","«esencial»"],["transformador(a|es|as)?","«transformador»"],["viaje (espiritual|de fe|interior)","«viaje espiritual»"],["traves[ií]a","«travesía»"],["sumerg(irnos|imos|ámonos)","«sumergirnos»"],["adentr(arnos|émonos|amos)","«adentrarnos»"],["explor(ar|emos|amos)","«explorar»"],["naveg(ar|amos) (por|la|las|los|el)","«navegar»"],["desentra[ñn]ar","«desentrañar»"],["tapiz","«tapiz»"],["faro de","«faro de…»"],["resuena(n)?","«resuena»"],["(poderoso|potente) recordatorio|recordatorio (poderoso|potente)","«poderoso recordatorio»"],["nos invita a (reflexionar|considerar|pensar)","«nos invita a reflexionar»"],["cabe (destacar|mencionar|se[ñn]alar)","«cabe destacar»"],["es importante (destacar|se[ñn]alar|notar|recordar|mencionar)","«es importante señalar»"],["en definitiva","«en definitiva»"],["en [uú]ltima instancia","«en última instancia»"],["sin lugar a dudas","«sin lugar a dudas»"],["inquebrantable(s)?","«inquebrantable»"],["aut[eé]ntic[oa]s?","«auténtico»"],["genuin[oa]s?","«genuino»"],["significativ[oa]s?|de manera significativa","«significativo»"],["empoder(ar|a|ados?)","«empoderar»"],["potenci(ar|a) (tu|su|nuestra)","«potenciar»"],["paradigma","«paradigma»"],["hol[ií]stic[oa]","«holístico»"],["en este sentido","«en este sentido»"],["a lo largo de (la historia|los siglos)","«a lo largo de la historia»"],["no se trata (solo|solamente|simplemente) de","«no se trata solo de»"],["m[aá]s all[aá] de lo (que|imaginable)","«más allá de…»"],["un testimonio vivo","«un testimonio vivo»"],["en resumen|en conclusi[oó]n,","«en resumen / en conclusión»"],["dinámica(s)? (espiritual|de)","«dinámica»"],["(?:verdaderamente|profundamente|realmente) (transforma|impacta|cambia)","«verdaderamente transforma»"]];
@@ -3266,7 +3268,7 @@ function svPostWire(id){const box=$("#svpost");if(!box)return;box.onclick=e=>{co
   const x={f:$("#svp_f").value,l:$("#svp_l").value.trim(),m:+$("#svp_m").value||0,si:$("#svp_si").value.trim(),no:$("#svp_no").value.trim(),fr:$("#svp_fr").value.trim()};
   if(!x.si&&!x.no&&!x.m&&!x.fr){toast("Escriba algo de cómo le fue");return}
   OPEN.post=(OPEN.post||[]).concat([x]);
-  if(x.m&&OPEN.ensenanza){const w=svWords(svCuerpo(OPEN.ensenanza))/x.m;if(w>8&&w<120){const r=ls.get("tp_svritmo",null)||{w:31,n:0};const n=Math.min(r.n||0,6);ls.set("tp_svritmo",{w:Math.round(((r.w||31)*n+w)/(n+1)*10)/10,n:n+1})}}
+  if(x.m&&OPEN.ensenanza){const w=svWords(svCuerpo(OPEN.ensenanza))/x.m;if(w>8&&w<120){const r=ls.get("tp_svritmo",null)||{w:55,n:0};const n=Math.min(r.n||0,6);ls.set("tp_svritmo",{w:Math.round(((r.w||55)*n+w)/(n+1)*10)/10,n:n+1})}}
   let nb=0;if(x.fr)nb=svBancoAdd(x.fr.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>({tipo:"frase",texto:s,ref:OPEN.titulo||"",k:"S"+id})));
   try{const k="S"+id;const l=predLog(k);if(x.f&&!l.some(y=>y.f===x.f)){l.push({f:x.f,l:x.l});predLogSave(k,l);predSync(k,true);const pb=document.querySelector(`.predbox[data-pk="${k}"]`);if(pb)pb.outerHTML=predBox(k)}}catch(e){}
   saveOpen();toast("Anotado"+(nb?` · ${nb} frase${nb>1?"s":""} al banco`:"")+(x.m?" · la app ajustó su ritmo":""));const h=$("#svpost-h");box.remove();h.remove();svPostPlace(id)}}
@@ -3472,7 +3474,7 @@ function svInstall(){svStyle();
       if(!$("#svpost"))svPostPlace(id);
       const tx=$("#e_texto");if(tx)tx.addEventListener("change",()=>{OPEN.texto=tx.value;svEstDraw()});
       if(SV_IA&&$("#prepcard")&&!$("#p_svdur")){const st=PREP[id]||{};const d=st.sv?.dur||svDur();
-        $("#p_tono").closest(".field").insertAdjacentHTML("afterend",`<div class="field"><label for="p_svdur">Duración al predicarla</label><select id="p_svdur">${[40,50,60].map(n=>`<option value="${n}" ${n===d?"selected":""}>${n} minutos</option>`).join("")}</select></div>`);
+        $("#p_tono").closest(".field").insertAdjacentHTML("afterend",`<div class="field"><label for="p_svdur">Duración al predicarla</label><select id="p_svdur">${[30,35,40,50,60].map(n=>`<option value="${n}" ${n===d?"selected":""}>${n} minutos</option>`).join("")}</select></div>`);
         $("#p_notas").closest("label").insertAdjacentHTML("afterend",`<label class="row wide" style="gap:8px;font-size:14px"><input type="checkbox" id="p_svdatos" ${st.sv?.datos===false?"":"checked"}> <span style="flex:1;min-width:0">Escribir con los datos de la app (estudio del sermón, palabras originales, personajes)</span></label><label class="row wide" style="gap:8px;font-size:14px"><input type="checkbox" id="p_svhum" ${st.sv?.hum===false?"":"checked"}> <span style="flex:1;min-width:0">Al terminar, revisar la voz para que no se note la IA</span></label>`);
         const go_=$("#prepgo");go_.insertAdjacentHTML("beforebegin",`<button class="btn" id="svenf">Proponer 3 enfoques</button>`);$("#prepstop").insertAdjacentHTML("afterend",`<button class="btn" id="svpartes" title="Primero la introducción y el esqueleto; luego cada punto cuando usted lo pida">Escribirla por partes</button>`);
         go_.closest(".row").insertAdjacentHTML("afterend",`<div id="svenfout"></div>`);
@@ -3878,7 +3880,7 @@ const on=()=>!!pinCfg();
 const unlocked=()=>!!ss.get("tp_ens_unl");
 const setUnl=v=>ss.set("tp_ens_unl",v?Date.now():null);
 const closed=()=>on()&&!unlocked();
-const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen"];
+const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen","repes"];
 /* freno contra intentos: 5 fallos seguidos = 1 minuto de espera (solo en este equipo, no se sincroniza) */
 const INT="ens_int";
 const intGet=()=>{try{return JSON.parse(localStorage.getItem(INT))||{n:0,u:0}}catch(_){return {n:0,u:0}}};
@@ -9702,7 +9704,7 @@ function abrir(archivo){const sh=document.getElementById("sheet");if(!sh)return;
     const b=res.querySelector("#peglote");if(!b)return;b.onclick=async()=>{b.disabled=true;let n=0;const cat=res.querySelector("#pegc").value;
       for(const [i,x] of ok.entries()){const cb=res.querySelector(`[data-li="${i}"]`);if(!cb||!cb.checked)continue;
         if(x.json){const cur=Store.localAll();const byId=new Map(cur.map(s=>[s.id,s]));for(const s of x.json.sermones){if(s&&s.id&&!byId.has(s.id)){byId.set(s.id,s);n++}}Store.localSave([...byId.values()]);continue}
-        await Store.saveSermon({titulo:x.titulo||"Enseñanza importada",texto:x.texto||"",categoria:cat,culto:"dominical",estado:"listo",fecha:"",notas:"",enserie:false,serie:"",ensenanza:x.md});n++;await new Promise(r=>setTimeout(r,5))}
+        await Store.saveSermon({titulo:x.titulo||"Enseñanza importada",texto:x.texto||"",categoria:cat,culto:"dominical",estado:"listo",fecha:"",notas:"",enserie:false,serie:"",guardada:true,ensenanza:x.md});n++;await new Promise(r=>setTimeout(r,5))}
       closeSheet();toast(`${n} ${n===1?"enseñanza guardada":"enseñanzas guardadas"} en Mis enseñanzas`,4000);go("sermones")}};
   sh.querySelector("#pegin").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length>1)lote(fs);else cargar(fs[0])};
   if(archivo){if(Array.isArray(archivo)&&archivo.length>1)setTimeout(()=>lote(archivo),60);else setTimeout(()=>cargar(Array.isArray(archivo)?archivo[0]:archivo),60)}
@@ -9717,7 +9719,7 @@ function abrir(archivo){const sh=document.getElementById("sheet");if(!sh)return;
     const titulo=(sh.querySelector("#pegt").value||A.titulo).trim()||"Enseñanza de Claude";
     let mdTxt=A.md;if(titulo!==A.titulo)mdTxt=mdTxt.replace(/^#\s+.*$/m,"# "+titulo);
     ok.disabled=true;
-    try{const id=await Store.saveSermon({titulo,texto:sh.querySelector("#pegx").value.trim(),categoria:sh.querySelector("#pegc").value,culto:"dominical",estado:"listo",fecha:"",notas:"",enserie:false,serie:"",ensenanza:mdTxt});
+    try{const id=await Store.saveSermon({titulo,texto:sh.querySelector("#pegx").value.trim(),categoria:sh.querySelector("#pegc").value,culto:"dominical",estado:"listo",fecha:"",notas:"",enserie:false,serie:"",guardada:true,ensenanza:mdTxt});
       closeSheet();toast("Guardada en Mis enseñanzas");
       if(ok.id==="pegarm"){go("sermones",{open:id});setTimeout(()=>{const b=document.querySelector('[data-e="edit"]');if(b)b.click()},500)}else go("sermones",{open:id})}
     catch(err){ok.disabled=false;toast("No se pudo guardar. Intente otra vez.")}};
@@ -10904,6 +10906,119 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[da
 })();
 })();
 
+/* ============ Ajuste 31 (22 dic 2026) ============
+   1 · Franja de la hora: mide el ancho del menú para que la franja de arriba tenga el mismo color que lo de abajo.
+   2 · «Ajustar a 40 minutos»: en una enseñanza propia que se pasa del tiempo, propone qué quitar; el pastor marca y decide.
+       La versión larga queda en «Versiones anteriores».
+   3 · «Enseñanzas repetidas» go("repes"): las suyas que están dos veces, y las del archivo que ya se unieron.
+   Clave nueva: tp_repver (números del archivo que pidió volver a mostrar). Sin IA y sin internet. Taller y Kerigma. */
+(function(){
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const TOPE=40;
+const css=document.createElement("style");css.id="ajuste31";css.textContent=`
+#aj31{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--oro-soft,var(--sunk));color:var(--ink);font-size:14.5px}
+.a31-l{display:grid;gap:8px;margin:10px 0}
+.a31-l label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;font-size:14.5px;line-height:1.4}
+.a31-l input{margin-top:3px;width:20px;height:20px;flex:none}.a31-l small{display:block;color:var(--muted);font-size:12.5px;margin-bottom:2px}
+.a31-l label:has(input:checked){border-color:var(--azul)}
+.a31-pie{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0 4px;background:var(--surface);box-shadow:0 40px 0 var(--surface)}
+.a31-pie b{font-size:17px}
+.r31{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:14px 16px;margin:0 0 12px}
+.r31 .f{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}.r31 .f:first-of-type{border-top:0}
+.r31 .tx{flex:1 1 220px;min-width:0}.r31 .tx b{display:block;font-size:16px}.r31 .tx span{color:var(--muted);font-size:13.5px}
+#repbtn{margin:0 0 10px}
+`;document.head.appendChild(css);
+
+/* ---------- 1: ancho del menú ---------- */
+let RO=null;
+function ancho(){const s=document.querySelector(".side");const w=s&&getComputedStyle(s).display!=="none"?Math.round(s.getBoundingClientRect().right)-1:0;const v=Math.max(0,w)+"px";
+  if(document.documentElement.style.getPropertyValue("--sidew")!==v)document.documentElement.style.setProperty("--sidew",v);
+  if(s&&!RO&&typeof ResizeObserver!=="undefined"){RO=new ResizeObserver(ancho);RO.observe(s)}}
+addEventListener("resize",ancho);
+
+/* ---------- 2: ajustar al tiempo ---------- */
+const lim=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const toks=t=>new Set((lim(t).match(/[a-zñ]{5,}/g)||[]).map(w=>w.slice(0,6)));
+const pal=t=>typeof svWords==="function"?svWords(t):t.split(/\s+/).length;
+const ENLACE=/^(\W*)(eso|esa |ese |esos|esas|asi |y |pero |por eso|ella |ellos|ellas|esto |entonces|aquel|sin embargo|en cambio|otr[oa]|primer|segund|tercer|cuart|quint|\d)/;
+const HOY=/^(\W*)(hoy|para usted|iglesia|hermano|aplica)/;
+function proponer(mdTxt,texto){
+  const L=mdTxt.split("\n");let h="",sec=[],S=[];L.forEach((l,i)=>{if(/^## /.test(l)){h=l.slice(3).trim();sec=[];S.push({h,r:sec});return}if(/^#### /.test(l)){sec=[];return}if(S.length&&l.trim()&&!/^>/.test(l))sec.push(i)});
+  const cap=lim(String(texto||"").split(":")[0]).trim();const C=[];
+  S.forEach(s=>{const n=lim(s.h);if(/conclusi/.test(n))return;const intro=/introducc/.test(n);
+    const R=s.r.filter(i=>!/^\*\*[^*]+\*\*$/.test(L[i].trim())&&!/^#/.test(L[i]));const tam=R.reduce((a,i)=>a+pal(L[i]),0);
+    if(intro&&tam<=200)return;
+    const vin=R.filter(i=>/^\s*- /.test(L[i]));const cand=intro?R:(vin.length>=4?vin:(R.length>=4?R:[]));
+    cand.forEach((i,x)=>{if(x===0||x===cand.length-1)return;const t=L[i];const w=pal(t);if(w<14||/:\s*$/.test(t))return;const n=lim(t.replace(/^\s*- /,"").replace(/\*\*|==|\*/g,""));
+      let p=0;if(HOY.test(n))p-=40;if(ENLACE.test(n))p+=2;const j=R[R.indexOf(i)+1];
+      if(j!=null&&ENLACE.test(lim(L[j].replace(/^\s*- /,"").replace(/\*\*[^*]*\*\*\s*/,""))))p-=24;
+      const refs=t.match(/\(([^()]*\d+:\d+[^()]*)\)/g)||[];if(cap&&refs.some(r=>lim(r).includes(cap)))p-=16;else if(refs.length)p+=12;
+      const T=toks(t);let sim=0;cand.forEach(k=>{if(k===i)return;let c=0;const U=toks(L[k]);T.forEach(q=>{if(U.has(q))c++});sim=Math.max(sim,c/Math.max(6,T.size))});p+=30*sim+tam/14;if(intro)p+=8;
+      C.push({i,w,p,h:s.h})})});
+  return {L,C}}
+function quitar(L,set){const o=[];L.forEach((l,i)=>{if(set.has(i))return;if(!l.trim()&&o.length&&!o[o.length-1].trim())return;o.push(l)});return o.join("\n")}
+function hoja(id){const sh=document.getElementById("sheet");if(!sh||!OPEN||OPEN.id!==id)return;const base=OPEN.ensenanza;const {L,C}=proponer(base,OPEN.texto);
+  const ini=svMin(base);const marca=new Set();const usadas=new Set();
+  for(const c of [...C].sort((a,b)=>b.p-a.p)){if(svMin(quitar(L,marca))<=TOPE)break;if(usadas.has(c.i-1)||usadas.has(c.i+1)&&C.length>12)continue;marca.add(c.i);usadas.add(c.i)}
+  let ult="";const filas=C.map(c=>{const t=L[c.i].replace(/^\s*- /,"").replace(/\*\*|==|\*/g,"");const cab=c.h!==ult?`<small><b>${H(c.h)}</b></small>`:"";ult=c.h;return `<label><input type="checkbox" data-a31="${c.i}" ${marca.has(c.i)?"checked":""}><span>${cab}${H(t.length>210?t.slice(0,210).replace(/\s\S*$/,"")+"…":t)}</span></label>`}).join("");
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Ajustar al tiempo"><div class="sheet-h"><h2>Ajustar a ${TOPE} minutos</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div>
+   <p class="muted" style="margin:0;font-size:14px">Ahora le toma unos ${ini} minutos. Le marqué lo que se puede quitar sin tocar el pasaje, las citas ni las frases de impacto. Revise, desmarque lo que quiera dejar y marque otra cosa si prefiere.</p>
+   <div class="a31-l">${filas||'<p class="muted">No encontré puntos que se puedan quitar solos. Ábrala en «Editar» y recorte a su gusto.</p>'}</div>
+   <div class="a31-pie"><span>Quedaría en <b id="a31m"></b></span><span class="row" style="gap:8px"><button class="btn" data-x>Cancelar</button><button class="btn primary" id="a31ok">Quitar lo marcado</button></span></div></div>`;
+  sh.hidden=false;const sel=()=>new Set([...sh.querySelectorAll("[data-a31]:checked")].map(x=>+x.dataset.a31));
+  const pinta=()=>{const s=sel();sh.querySelector("#a31m").textContent="≈ "+svMin(quitar(L,s))+" min";sh.querySelector("#a31ok").disabled=!s.size};pinta();sh.onchange=pinta;
+  sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){sh.onchange=null;closeSheet();return}
+    if(e.target.closest("#a31ok")){const s=sel();if(!OPEN||OPEN.id!==id||OPEN.ensenanza!==base){toast("La enseñanza cambió. Ábralo otra vez.");closeSheet();return}
+      OPEN.ensanterior=base;OPEN.ensenanza=quitar(L,s);saveOpen();sh.onchange=null;closeSheet();renderEns(id);aviso();toast("Ajustada a ≈ "+svMin(OPEN.ensenanza)+" min. Para volver a la larga: «Volver a la anterior».",4500)}}}
+function aviso(){const v=document.getElementById("view");if(!v)return;const el=document.getElementById("aj31");
+  const abierta=typeof CURRENT!=="undefined"&&CURRENT==="sermones"&&typeof OPEN!=="undefined"&&OPEN&&document.getElementById("e_titulo")&&OPEN.ensenanza;const m=abierta?svMin(OPEN.ensenanza):0;
+  if(!abierta||m<=TOPE+1){if(el)el.remove();return}
+  const box=document.getElementById("ensbox");if(!box)return;const tx=`Le toma unos ${m} minutos: se pasa de ${TOPE}.`;
+  if(el){const s=el.querySelector("span");if(s.textContent!==tx)s.textContent=tx;return}
+  box.insertAdjacentHTML("beforebegin",`<div id="aj31"><span>${tx}</span><button class="btn small" type="button" data-a31go>Ajustar a ${TOPE} min</button></div>`)}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-a31go]");if(t&&OPEN){e.preventDefault();hoja(OPEN.id)}});
+
+/* ---------- 3: repetidas ---------- */
+const limpio=t=>lim(String(t||"")).replace(/[^a-z0-9ñ ]+/g," ").replace(/\s+/g," ").trim();
+const ti=t=>limpio(String(t||"").replace(/\((nueva versi[oó]n|copia)\)/ig,""));
+function trozos(t){const w=limpio(t).split(" ");const s=new Set();for(let i=0;i+5<=w.length;i+=1)s.add(w.slice(i,i+5).join(" "));return s}
+function parecido(A,B){if(A.size<40||B.size<40)return 0;const [a,b]=A.size<B.size?[A,B]:[B,A];let c=0;for(const x of a)if(b.has(x))c++;return c/a.size}
+function grupos(){const S=(Store.localAll?Store.localAll():SERMONS).filter(s=>s&&(s.ensenanza||s.titulo));const T=S.map(s=>trozos(s.ensenanza||""));const G=[];const en=new Map();
+  for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const mt=ti(S[i].titulo)&&ti(S[i].titulo)===ti(S[j].titulo);const vacio=!S[i].ensenanza||!S[j].ensenanza;const p=parecido(T[i],T[j]);
+    if(p>.6||(mt&&(p>.25||vacio))){let g=en.get(i)||en.get(j);if(!g){g=[];G.push(g)}[i,j].forEach(k=>{if(!g.includes(k)){g.push(k);en.set(k,g)}})}}
+  const own=G.map(g=>g.map(k=>S[k]).sort((a,b)=>(b.actualizado||"").localeCompare(a.actualizado||"")));
+  const arch=[];if(LIB)S.forEach((s,k)=>{if(s.reemplaza||!s.ensenanza)return;const cand=LIB.items.filter(it=>libVisible(it)&&(ti(it.t)===ti(s.titulo)||+s.origen===it.i&&s.origen!=null));for(const it of cand){if(!replacedSet().has(it.i)&&parecido(T[k],trozos(libToMd(it)))>.5){arch.push([s,it]);break}}});
+  return {own,arch}}
+const carp=c=>(CATMAP[c]||[])[2]||"Sin carpeta";
+const fecha=s=>s.actualizado?new Date(s.actualizado).toLocaleDateString("es-CO",{day:"numeric",month:"short",year:"numeric"}):"";
+function vista(v){v.innerHTML=`<div class="thinking"><span class="dot"></span>Comparando sus enseñanzas…</div>`;
+  loadLib().then(()=>setTimeout(()=>{if(CURRENT!=="repes")return;const {own,arch}=grupos();const O=LIB.items.filter(x=>x.rep!=null);const ver=ls.get("tp_repver",[])||[];
+    v.innerHTML=`<p class="label" style="margin:0 0 4px">Mis enseñanzas</p><h1>Enseñanzas repetidas</h1><p class="lede">Aquí se comparan una por una. Nada se borra solo: usted decide, y lo que quite pasa 30 días en la papelera.</p>
+    <div class="section-head" style="margin-top:34px"><h2>Las que usted guardó</h2></div>
+    ${own.length?own.map(g=>`<div class="r31">${g.map((s,i)=>`<div class="f"><div class="tx"><b>${H(s.titulo||"Sin título")}</b><span>${H([carp(s.categoria),s.ensenanza?"≈ "+svMin(s.ensenanza)+" min":"sin texto",fecha(s),i===0?"la más reciente":""].filter(Boolean).join(" · "))}</span></div><button class="btn small" data-rv="${H(s.id)}">Ver</button><button class="btn small ghost" data-rb="${H(s.id)}">A la papelera</button></div>`).join("")}</div>`).join(""):`<div class="card muted">No tiene enseñanzas repetidas entre las que usted guardó.</div>`}
+    ${arch.length?`<div class="section-head"><h2>Suyas que también están en el archivo</h2></div>${arch.map(([s,it])=>`<div class="r31"><div class="f"><div class="tx"><b>${H(s.titulo)}</b><span>Su versión · ${H(carp(s.categoria))} · ≈ ${svMin(s.ensenanza)} min</span></div><button class="btn small" data-rv="${H(s.id)}">Ver</button></div><div class="f"><div class="tx"><b>${H(it.t)}</b><span>La del archivo · ${H(libFolder(it))} · ≈ ${libMin(it)} min</span></div><button class="btn small" data-rl="${it.i}">Ver</button></div><div class="f"><button class="btn small primary" data-rr="${H(s.id)}|${it.i}">Dejar solo la mía</button></div></div>`).join("")}`:""}
+    <div class="section-head"><h2>Del archivo: ya unidas</h2><span class="muted" style="font-size:13px">${O.length}</span></div>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">Eran el mismo mensaje dos veces. En la carpeta quedó una sola; la otra sigue aquí.</p>
+    ${O.map(x=>`<div class="r31"><div class="f"><div class="tx"><b>${H(LIB.items[x.rep].t)}</b><span>Quedó esta · ${H(libFolder(LIB.items[x.rep]))} · ≈ ${libMin(LIB.items[x.rep])} min</span></div><button class="btn small" data-rl="${x.rep}">Ver</button></div><div class="f"><div class="tx"><b>${H(x.t)}</b><span>${libVisible(x)?"También se muestra":"Guardada aparte"} · ${H(libFolder(x))} · ≈ ${libMin(x)} min</span></div><button class="btn small" data-rl="${x.i}">Ver</button>${predHas("L"+x.i)?"":`<button class="btn small ghost" data-rm="${x.i}">${ver.includes(x.i)?"Guardarla aparte":"Volver a mostrarla"}</button>`}</div></div>`).join("")}`;
+    v.onclick=async e=>{if(CURRENT!=="repes")return;const q=k=>e.target.closest(`[data-${k}]`);let b;
+      if(b=q("rv")){go("sermones",{open:b.dataset.rv});return}
+      if(b=q("rl")){LSTATE.item=+b.dataset.rl;go("biblioteca");return}
+      if(b=q("rb")){if(!confirm("¿Enviar esta copia a la papelera? Podrá recuperarla durante 30 días."))return;await Store.deleteSermon(b.dataset.rb);toast("Enviada a la papelera. Puede recuperarla en Mis copias.",3500);vista(v);return}
+      if(b=q("rr")){const [id,i]=b.dataset.rr.split("|");const s=Store.localAll().find(x=>x.id===id);if(!s)return;await Store.saveSermon({...s,origen:+i,origenTitulo:LIB.items[+i].t,origenOk:true,reemplaza:true});toast("Queda solo la suya en la carpeta");vista(v);return}
+      if(b=q("rm")){const i=+b.dataset.rm;const l=(ls.get("tp_repver",[])||[]).filter(x=>x!==i);if(!ver.includes(i))l.push(i);ls.set("tp_repver",l);vista(v)}}},30)).catch(()=>{v.innerHTML=`<div class="card">No se pudo abrir su archivo de enseñanzas. <button class="btn small" data-go="repes">Reintentar</button></div>`})}
+window.REPES31={grupos,proponer};
+function boton(){if(typeof CURRENT==="undefined"||!["sermones","biblioteca"].includes(CURRENT))return;const f=document.getElementById("fest");if(!f||document.getElementById("repbtn"))return;const r=f.closest(".row");if(r)r.insertAdjacentHTML("afterend",`<button class="btn small ghost" id="repbtn" type="button" data-go="repes">Buscar enseñanzas repetidas</button>`)}
+(function setup(){if(typeof _go!=="function"||typeof tabOf!=="function"||typeof Store==="undefined"||typeof svMin!=="function"){setTimeout(setup,70);return}
+  const g0=_go;_go=function(id,opts){if(id!=="repes"){const v=document.getElementById("view");if(CURRENT==="repes"&&v)v.onclick=null;return g0.apply(this,arguments)}
+    try{if(typeof unMat!=="undefined"&&unMat){unMat();unMat=null}}catch(_){}
+    CURRENT="repes";try{history.replaceState(history.state,"","#repes")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;vista(v)};
+  /* al entrar a Enseñanzas desde el menú se quitan el filtro y la búsqueda anteriores */
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('.side [data-go="sermones"],.tabs [data-go="sermones"],#sidenav [data-go="sermones"]');if(b&&typeof LSTATE!=="undefined"){LSTATE.f="todas";LSTATE.q=""}},true);
+  const t0=tabOf;tabOf=function(id){return id==="repes"?"sermones":t0.apply(this,arguments)};
+  ancho();let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{ancho();boton();aviso()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+})();
+})();
+
 const AR={uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
 const arHoy=()=>new Date().toISOString().slice(0,10);
 const arFecha=f=>{try{const d=new Date(f+"T12:00:00");const t=d.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}catch{return f}};
@@ -11585,7 +11700,7 @@ function calDay(day){const sh=$("#sheet");const tY=predToday();
 function calRefresh(){if(CURRENT==="calendario")viewCalendario($("#view"))}
 function calEdit(e,day){const sh=$("#sheet");const ed=e?{...e}:{id:"c"+Date.now().toString(36),fecha:day,ref:"",titulo:"",lugar:"",nota:""};
   loadLib().catch(()=>{}).then(()=>{
-  const opts=[...SERMONS.map(x=>({k:"S"+x.id,t:x.titulo||"Sin título",f:"Preparada en la app",n:norm((x.titulo||"")+" "+(x.texto||""))})),...(LIB?LIB.items.map(it=>({k:"L"+it.i,t:it.t,f:LIB.carpetas[it.c]?.t||"",n:it._t})):[])];
+  const opts=[...SERMONS.map(x=>({k:"S"+x.id,t:x.titulo||"Sin título",f:"Preparada en la app",n:norm((x.titulo||"")+" "+(x.texto||""))})),...(LIB?LIB.items.filter(libVisible).map(it=>({k:"L"+it.i,t:it.t,f:LIB.carpetas[it.c]?.t||"",n:it._t})):[])];
   const sel=()=>calRefInfo(ed.ref);
   const render=()=>{const inf=sel();const h=ed.ref?calHist(ed.ref,ed.id).filter(d=>d!==ed.fecha):[];const ult=h.length?h[h.length-1]:"";
     let aviso="";if(ult){const dd=Math.round((new Date(ed.fecha+"T12:00")-new Date(ult+"T12:00"))/864e5);const abs=Math.abs(dd);
@@ -11841,7 +11956,7 @@ function juntoPicker(){const sh=$("#sheet");const pool=[];const seen=new Set();c
     <input type="search" id="jq" placeholder="Buscar por título o pasaje" aria-label="Buscar enseñanza"><div class="hlist" id="jl" style="margin-top:10px">${rows(pool)}</div></div>`;
   sh.hidden=false;const jl=$("#jl");
   $("#jq").oninput=e=>{const q=norm(e.target.value.trim());if(!q){jl.innerHTML=rows(pool);return}const out=[];
-    if(LIB)LIB.items.forEach((it,i)=>{if(norm(it.t+" "+(it.r||"")).includes(q))out.push(["L"+i,{t:it.t,r:it.r||"",f:LIB.carpetas[it.c]?.t||""}])});
+    if(LIB)LIB.items.forEach((it,i)=>{if(libVisible(it)&&norm(it.t+" "+(it.r||"")).includes(q))out.push(["L"+i,{t:it.t,r:it.r||"",f:LIB.carpetas[it.c]?.t||""}])});
     SERMONS.forEach(x=>{if(norm((x.titulo||"")+" "+(x.texto||"")).includes(q))out.push(["S"+x.id,{t:x.titulo||"Sin título",r:x.texto||"",f:"Preparada en la app"}])});jl.innerHTML=rows(out)};
   sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}const r=e.target.closest("[data-jr]");if(r){BJ.ref=r.dataset.jr;try{ls.set("tp_junto",BJ.ref)}catch{}closeSheet();go("biblia",{keepSel:true})}}})}
 function juntoRender(){const box=$("#bjbox");if(!box)return;loadLib().catch(()=>{}).then(()=>{if(!$("#bjbox"))return;const r=BJ.ref;let t="",mdText="";
@@ -11910,7 +12025,7 @@ function highlight(t,n,res){
   spans.sort((a,b)=>a[0]-b[0]);let out="",p=0;for(const [a,z] of spans){if(a<p)continue;out+=esc(t.slice(p,a))+"<mark>"+esc(t.slice(a,z))+"</mark>";p=z}return out+esc(t.slice(p));
 }
 function concEns(m){loadLib().then(()=>{const box=$("#concens");if(!box)return;
-  const sc=LIB.items.map(it=>{const t=m.test(it._t),bb=m.test(it._b);return {it,s:(t?10:0)+(bb?1:0)}}).filter(x=>x.s>0);
+  const sc=LIB.items.filter(libVisible).map(it=>{const t=m.test(it._t),bb=m.test(it._b);return {it,s:(t?10:0)+(bb?1:0)}}).filter(x=>x.s>0);
   const tot=sc.length;if(!tot){box.innerHTML="";return}
   sc.sort((a,b)=>b.s-a.s);const top=sc.slice(0,6);
   box.innerHTML=`<p class="label" style="margin:0 0 8px">En sus enseñanzas · ${tot} ${tot===1?"habla":"hablan"} de «${esc(CONC.q.replace(/["“”]/g,""))}»</p><div class="reflist">${top.map(x=>`<button class="refrow" data-ens="${x.it.i}"><b>${esc(x.it.t)}</b><span>${esc(LIB.carpetas[x.it.c]?.t||"")}</span></button>`).join("")}</div>${tot>top.length?`<p style="margin:8px 0 0"><button class="btn small" id="concall">Ver las ${tot} en Mis enseñanzas</button></p>`:""}`;
@@ -12070,9 +12185,15 @@ function loadLib(){if(LIB)return Promise.resolve(LIB);if(LIB_P)return LIB_P;
 const DUR={"🔴":"Larga","🟠":"Mediana","🟡":"Corta","🟢":"Breve","🔵":"Muy breve"};
 function libFolder(it){return LIB.carpetas[it.c].t}
 function libItem(it,q){const sn=q&&!it._t.includes(norm(q))?libSnippet(it,q):"";
-  return `<button class="sitem" data-lib="${it.i}"><b>${q?hl(it.t,q):esc(it.t)}${predTag("L"+it.i)}</b>${it.d?`<span class="tag">${DUR[it.d]||""}</span>`:"<span></span>"}<span></span><small>${esc(["De su archivo",LSTATE.c===it.c?"":libFolder(it),it.r].filter(Boolean).join(" · "))}</small>${sn?`<span class="snip">${sn}</span>`:""}</button>`}
+  return `<button class="sitem" data-lib="${it.i}"><b>${q?hl(it.t,q):esc(it.t)}${predTag("L"+it.i)}</b><span class="tag">${libDur(it)}</span><span></span><small>${esc(["De su archivo",LSTATE.c===it.c?"":libFolder(it),it.r].filter(Boolean).join(" · "))}</small>${sn?`<span class="snip">${sn}</span>`:""}</button>`}
 function libSnippet(it,q){const n=norm(q);for(const [,t] of it.p){if(norm(t).includes(n))return snippet(t,q)}return ""}
 function catIdx(k){const n=parseInt(k,10);return CATMAP[k]&&n>=1?n-1:null}
+/* dic 2026: mensajes repetidos del archivo. it.rep = número de la que se queda; la otra no se borra: se abre desde la que se queda.
+   Si ya la predicó o pidió volver a mostrarla (tp_repver), sigue apareciendo en su carpeta. */
+function libVisible(it){return it.rep==null||predHas("L"+it.i)||(ls.get("tp_repver",[])||[]).includes(it.i)}
+/* minutos aproximados de una enseñanza del archivo, a su ritmo */
+function libMin(it){if(typeof svMin!=="function")return 0;const k=typeof svRitmo==="function"?svRitmo():0;if(it._mk!==k){it._mk=k;it._m=svMin(libToMd(it))}return it._m}
+function libDur(it){const m=libMin(it);const b=it.d==="🟢"||it.d==="🔵";return m?(b?"Breve · ":"")+"≈ "+m+" min":(DUR[it.d]||"")}
 function replacedSet(){return new Set(SERMONS.filter(s=>s.reemplaza&&s.origen!=null).map(s=>+s.origen))}
 const MOSTRAR={todas:"Todas",app:"Preparadas en la app",archivo:"De mi archivo",prep:"En preparación",listo:"Listas para predicar",predicado:"Predicadas",nopred:"Sin predicar"};
 function viewBiblioteca(v,opts){
@@ -12092,7 +12213,7 @@ function viewBiblioteca(v,opts){
   <div id="lres"></div>`;
   const draw=()=>{const q=LSTATE.q=$("#lq").value.trim();const n=norm(q);const f=LSTATE.f=$("#fest").value;const box=$("#lres");
     const rep=replacedSet();
-    const libAll=LIB.items.filter(it=>!rep.has(it.i));
+    const libAll=LIB.items.filter(it=>!rep.has(it.i)&&libVisible(it));
     const isPL=it=>predHas("L"+it.i);
     const libOk=["todas","archivo"].includes(f)?libAll:f==="predicado"?libAll.filter(isPL):f==="nopred"?libAll.filter(it=>!isPL(it)):[];
     const serOk=f==="archivo"?[]:f==="predicado"?SERMONS.filter(isPredS):f==="nopred"?SERMONS.filter(s=>!isPredS(s)):SERMONS.filter(s=>["todas","app"].includes(f)||(s.estado||"idea")===f||(f==="prep"&&s.estado==="idea"));
@@ -12100,9 +12221,13 @@ function viewBiblioteca(v,opts){
     const lMatch=it=>!n||it._t.includes(n)||it._b.includes(n);
     const S1=serOk.filter(sMatch),L1=libOk.filter(lMatch);
     const TOTC={};libAll.forEach(it=>TOTC[it.c]=1);SERMONS.forEach(x=>{const k=catIdx(x.categoria);if(k!=null)TOTC[k]=1});
+    const tot={};libAll.forEach(it=>tot[it.c]=(tot[it.c]||0)+1);SERMONS.forEach(x=>{const k=catIdx(x.categoria);const key=k==null?"sin":k;tot[key]=(tot[key]||0)+1});const filtra=!!n||f!=="todas";const nTot=libAll.length+SERMONS.length;
+    /* el número de cada carpeta es siempre el total; si hay un filtro o una búsqueda dice «3 de 15» */
+    const cuantas=(a,t)=>filtra?`${a||0} de ${t||0}`:String(t||0);
+    document.querySelectorAll("#accbanner [data-acc]").forEach(b=>{const el=b.querySelector(".n27");const t=tot[b.dataset.acc]||0;const tx=t+(t===1?" enseñanza":" enseñanzas");if(el&&el.textContent!==tx)el.textContent=tx});
     const cnt={};S1.forEach(s=>{const k=catIdx(s.categoria);const key=k==null?"sin":k;cnt[key]=(cnt[key]||0)+1});L1.forEach(it=>cnt[it.c]=(cnt[it.c]||0)+1);
     const npred=libAll.filter(isPL).length+SERMONS.filter(isPredS).length;$("#llede").textContent=`${libAll.length+SERMONS.length} enseñanzas en total: ${SERMONS.length} preparadas en la app y ${libAll.length} de su archivo. Todas en sus mismas carpetas.`+(npred?` Ya predicó ${npred}.`:"");
-    $("#lcats").innerHTML=`<button class="cat-tile" data-lc="" aria-pressed="${LSTATE.c==null}"><i>${folderIco("Todas")}</i><b>Todas</b><span>${S1.length+L1.length}</span></button>`+LIB.carpetas.map((c,i)=>i).sort((a,b)=>(LIB.carpetas[a].o||a+100)-(LIB.carpetas[b].o||b+100)).filter(i=>LSTATE.c===i||cnt[i]||TOTC[i]).map(i=>{const c=LIB.carpetas[i];return `<button class="cat-tile" data-lc="${i}" aria-pressed="${LSTATE.c===i}"><i>${folderIco(c.t)}</i><b>${esc(c.t)}</b><span>${cnt[i]||0}</span></button>`}).join("")+(cnt.sin?`<button class="cat-tile" data-lc="sin" aria-pressed="${LSTATE.c==="sin"}"><i>${folderIco("")}</i><b>Sin carpeta</b><span>${cnt.sin}</span></button>`:"");
+    $("#lcats").innerHTML=`<button class="cat-tile" data-lc="" aria-pressed="${LSTATE.c==null}"><i>${folderIco("Todas")}</i><b>Todas</b><span>${cuantas(S1.length+L1.length,nTot)}</span></button>`+LIB.carpetas.map((c,i)=>i).sort((a,b)=>(LIB.carpetas[a].o||a+100)-(LIB.carpetas[b].o||b+100)).filter(i=>LSTATE.c===i||cnt[i]||TOTC[i]).map(i=>{const c=LIB.carpetas[i];return `<button class="cat-tile" data-lc="${i}" aria-pressed="${LSTATE.c===i}"><i>${folderIco(c.t)}</i><b>${esc(c.t)}</b><span>${cuantas(cnt[i],tot[i])}</span></button>`}).join("")+(tot.sin?`<button class="cat-tile" data-lc="sin" aria-pressed="${LSTATE.c==="sin"}"><i>${folderIco("")}</i><b>Sin carpeta</b><span>${cuantas(cnt.sin,tot.sin)}</span></button>`:"");
     const inC=k=>LSTATE.c==null||(LSTATE.c==="sin"?k==null:k===LSTATE.c);
     let S2=S1.filter(s=>inC(catIdx(s.categoria))),L2=L1.filter(it=>inC(it.c));
     if(f==="predicado"){const P=predAll();const dd=k=>P[k]||"";S2.sort((a,b)=>dd("S"+b.id).localeCompare(dd("S"+a.id)));L2.sort((a,b)=>dd("L"+b.i).localeCompare(dd("L"+a.i)))}
@@ -12138,7 +12263,7 @@ function viewBiblioteca(v,opts){
     el.innerHTML=`<button class="vnbanner" data-go="nuevas"><b>Versiones nuevas</b><span>${p?`${p} de ${ids.length} enseñanzas de su archivo, pasadas al modelo nuevo, esperan su revisión.`:`Revisó las ${ids.length} versiones nuevas.`}</span><i>›</i></button><button class="vnx" type="button" aria-label="Ocultar este aviso" title="Ocultar este aviso">×</button>`;el.classList.add("vnwrap");
     el.querySelector(".vnx").onclick=()=>{if(!confirm("¿Ocultar el aviso de versiones nuevas? Las versiones siguen disponibles en cada enseñanza, y puede volver a mostrar el aviso en Ajustes → Apariencia."))return;ls.set("tp_vnhide",true);el.innerHTML="";toast("Aviso oculto")}};
   if(VN)vnb();else loadVN().then(vnb).catch(()=>{});
-  {const ab=$("#accbanner");if(ab&&LIB){const acc=[["Sermones para convenciones","Nuevos: mensajes de esperanza y restauración para convenciones, cada uno con su propia forma."],["El Pastor y el Rebaño","Nuevas: el corazón del pastor, el cuidado de la iglesia por sus pastores y el valor del rebaño."],["Predicando las Cartas","Nuevas: mensajes desde Romanos, Corintios, Efesios, Filipenses, Colosenses, Timoteo, Hebreos y Juan."],["Las Parábolas de Jesús","Nuevas: el sembrador, el hijo pródigo, el buen samaritano, las diez vírgenes y más."],["Obediencia y Carácter","Nuevas: obediencia, rebeldía, orgullo, envidia, integridad, tibieza y perdón."],["Las Dispensaciones","De la Inocencia al Reino, en orden. Ábralas, predíquelas o proyéctelas en diapositivas."],["Mensajes para el Púlpito","Personajes y pasajes de toda la Biblia, listos para predicar."]].map(([t,d])=>{const i=LIB.carpetas.findIndex(c=>c.t===t);if(i<0)return"";const n=LIB.items.filter(x=>x.c===i).length;return `<button class="vnbanner accb" data-acc="${i}"><b>${esc(t)}</b><span>${n} enseñanzas. ${esc(d)}</span><i>›</i></button>`}).join("")+(typeof viewSeries==="function"?(()=>{const n=new Set(LIB.items.filter(x=>x.serie).map(x=>x.serie)).size;return `<button class="vnbanner accb" data-go="series"><b>Series para predicar</b><span>${n} series de varias semanas, en orden. Agéndelas en el calendario con un toque.</span><i>›</i></button>`})():"");ab.innerHTML=acc;ab.onclick=e=>{const b=e.target.closest("[data-acc]");if(!b)return;LSTATE.c=+b.dataset.acc;LSTATE.item=null;$("#lq").value="";draw();navRecord({},window.scrollY);$("#lres").scrollIntoView({block:"start",behavior:"smooth"})}}}
+  {const ab=$("#accbanner");if(ab&&LIB){const acc=[["Sermones para convenciones","Nuevos: mensajes de esperanza y restauración para convenciones, cada uno con su propia forma."],["El Pastor y el Rebaño","Nuevas: el corazón del pastor, el cuidado de la iglesia por sus pastores y el valor del rebaño."],["Predicando las Cartas","Nuevas: mensajes desde Romanos, Corintios, Efesios, Filipenses, Colosenses, Timoteo, Hebreos y Juan."],["Las Parábolas de Jesús","Nuevas: el sembrador, el hijo pródigo, el buen samaritano, las diez vírgenes y más."],["Obediencia y Carácter","Nuevas: obediencia, rebeldía, orgullo, envidia, integridad, tibieza y perdón."],["Las Dispensaciones","De la Inocencia al Reino, en orden. Ábralas, predíquelas o proyéctelas en diapositivas."],["Mensajes para el Púlpito","Personajes y pasajes de toda la Biblia, listos para predicar."]].map(([t,d])=>{const i=LIB.carpetas.findIndex(c=>c.t===t);if(i<0)return"";const rp=replacedSet();const n=LIB.items.filter(x=>x.c===i&&!rp.has(x.i)&&libVisible(x)).length+SERMONS.filter(x=>catIdx(x.categoria)===i).length;return `<button class="vnbanner accb" data-acc="${i}"><b>${esc(t)}</b><span>${n} enseñanzas. ${esc(d)}</span><i>›</i></button>`}).join("")+(typeof viewSeries==="function"?(()=>{const n=new Set(LIB.items.filter(x=>x.serie).map(x=>x.serie)).size;return `<button class="vnbanner accb" data-go="series"><b>Series para predicar</b><span>${n} series de varias semanas, en orden. Agéndelas en el calendario con un toque.</span><i>›</i></button>`})():"");ab.innerHTML=acc;ab.onclick=e=>{const b=e.target.closest("[data-acc]");if(!b)return;LSTATE.c=+b.dataset.acc;LSTATE.item=null;$("#lq").value="";draw();navRecord({},window.scrollY);$("#lres").scrollIntoView({block:"start",behavior:"smooth"})}}}
   if(LSTATE.flash){const el=$(`#lres [data-sermon="${CSS.escape(LSTATE.flash)}"]`);LSTATE.flash=null;if(el){el.classList.add("flash");setTimeout(()=>el.scrollIntoView({block:"center",behavior:"smooth"}),100)}}
 }
 function libToMd(it){if(it.md)return it.md;const L=[`# ${it.T||it.t}`];let i=0;const P=it.p;
@@ -12257,8 +12382,10 @@ function viewNuevaCmp(v,opts){
 }
 function libToText(it){if(it.md)return it.md.replace(/^#+\s*/gm,"").replace(/==|\*\*/g,"").replace(/^> /gm,"");return [it.T||it.t,...it.p.map(([k,t])=>k==="li"?"• "+t:t)].join("\n\n")}
 /* enseñanzas relacionadas: vienen calculadas dentro de la biblioteca (it.rel) */
-function relHTML(it){const R=(it.rel||[]).map(j=>LIB.items[j]).filter(Boolean);if(!R.length)return "";
+function relHTML(it){const R=(it.rel||[]).map(j=>LIB.items[j]).filter(x=>x&&libVisible(x)&&x.rep!==it.i);if(!R.length)return "";
   return `<div class="section-head" style="margin-top:26px"><h2>También predicó sobre esto</h2></div><div class="grid2" style="margin-top:12px">${R.map(x=>`<button class="tool-card" data-rel="${x.i}"><b>${esc(x.t)}</b><span>${esc((LIB.carpetas[x.c]||{}).t||"")}${x.r?" · "+esc(x.r):""}</span></button>`).join("")}</div>`}
+function repHTML(it){const o=it.rep!=null?[LIB.items[it.rep]]:LIB.items.filter(x=>x.rep===it.i);if(!o.length||!o[0])return "";
+  return `<div class="notice" style="margin-top:16px">Otra versión de este mismo mensaje: ${o.map(x=>`<button class="btn small ghost" data-rel="${x.i}">${esc(x.t)}</button>`).join(" ")}</div>`}
 function libRead(v,it){
   const c=LIB.carpetas[it.c];const mdText=autoFix(libToMd(it),true);
   v.innerHTML=`<div class="rd-bar"><button class="btn ghost small" id="lback">${icon("atras","")}${LSTATE.q?"Resultados":esc(c.t)}</button><span class="bib-sp"></span>
@@ -12269,10 +12396,10 @@ function libRead(v,it){
     <button class="ibtn" data-px="#lsave" aria-label="Editar" title="Editar">${icon("editar","")}</button>
     <button class="ibtn${favHas("L"+it.i)?" on":""}" data-fav="L${it.i}" aria-pressed="${favHas("L"+it.i)}" aria-label="Fijar en Inicio" title="Fijar en Inicio">${icon("marcador","")}</button></div>
   <div class="rd-grid"><aside class="rd-side"><nav class="rd-idx" id="rdidx" aria-label="En esta enseñanza"></nav>${predBox("L"+it.i)}</aside>
-  <article class="libread" style="margin-top:10px"><p class="label" style="margin:0 0 10px">${esc(c.t)}${it.d?` · ${DUR[it.d]||""}`:""}</p>${VN&&VN[it.i]?`<div class="notice vnnote" style="margin:0 0 14px"><b>Esta enseñanza ya tiene su versión con el modelo nuevo.</b> <button class="btn small primary" data-vnopen="${it.i}">Compararlas</button></div>`:""}<div id="libpage">${designPicker("lib")}${pageHTML(mdText,curStyle())}</div>
+  <article class="libread" style="margin-top:10px"><p class="label" style="margin:0 0 10px">${esc(c.t)}${libDur(it)?` · ${libDur(it)}`:""}</p>${VN&&VN[it.i]?`<div class="notice vnnote" style="margin:0 0 14px"><b>Esta enseñanza ya tiene su versión con el modelo nuevo.</b> <button class="btn small primary" data-vnopen="${it.i}">Compararlas</button></div>`:""}<div id="libpage">${designPicker("lib")}${pageHTML(mdText,curStyle())}</div>
   ${(()=>{const d=SERMONS.filter(s=>s.origen!=null&&+s.origen===it.i);return d.length?`<div class="notice" style="margin-top:16px">Ya tiene ${d.length===1?"una versión trabajada":"versiones trabajadas"} de esta enseñanza: ${d.map(s=>`<button class="btn small ghost" data-sermon="${esc(s.id)}">${esc(s.titulo)}</button>`).join(" ")}</div>`:""})()}
   <div class="out-actions"><button class="btn primary" id="lprep">Mejorar con el modelo nuevo</button><button class="btn" id="lsave">Editar</button><button class="btn" id="lpulpit">${VN&&VN[it.i]?"Predicar la original":"Predicar"}</button><button class="btn" id="lslides">Diapositivas</button><button class="btn" data-p="w_lib_cur" id="ldl">Descargar Word · ${WSHORT[curStyle()]}</button><button class="btn" data-voz="lib">Escuchar</button><button class="btn" id="lpdf">Compartir PDF</button><button class="btn" id="lcopy">Copiar</button></div>
-  <p class="muted" style="font-size:12.5px;margin:10px 0 0">«Mejorar» y «Editar» trabajan sobre una copia. Al terminar, usted decide si esa copia reemplaza a la original en su carpeta o si conserva las dos.</p>${relHTML(it)}</article></div>`;
+  <p class="muted" style="font-size:12.5px;margin:10px 0 0">«Mejorar» y «Editar» trabajan sobre una copia. Al terminar, usted decide si esa copia reemplaza a la original en su carpeta o si conserva las dos.</p>${repHTML(it)}${relHTML(it)}</article></div>`;
   rdWire(v);
   $("#lback").onclick=()=>{const y0=window.scrollY;LSTATE.item=null;if(!LSTATE.q&&LSTATE.c==null)LSTATE.c=it.c;viewBiblioteca($("#view"),{});navRecord({},y0)};
   const toSermon=async prep=>{const cat=CATS.find(x=>norm(x[2])===norm(c.t))?.[0]||"";
@@ -12911,6 +13038,8 @@ async function compareOrigin(){
 }
 function saveBtn(){return `<button class="btn primary" data-e="tofolder">${OPEN.categoria&&CATMAP[OPEN.categoria]?`Guardar en ${esc(CATMAP[OPEN.categoria][2])}`:"Guardar en una carpeta"}</button>`}
 function drawSaveBar(id){const b=$("#savebar");if(!b||OPEN?.id!==id)return;const c=CATMAP[OPEN.categoria];
+  /* dic 2026: con carpeta escogida la enseñanza ya está guardada ahí (se guarda sola); la barra solo sale si falta la carpeta */
+  b.style.display=c?"none":"";if(c){b.innerHTML="";return}
   b.innerHTML=`<span class="muted">${c?(OPEN.guardada?`Guardada en la carpeta <b>${esc(c[2])}</b>`:`Carpeta: <b>${esc(c[2])}</b> · aún no guardada ahí`):"Sin carpeta: escójala en «Datos y notas» y guarde"}</span><span class="row" style="gap:8px">${OPEN.ensenanza?`<button class="btn" data-e="pulpit">Predicar</button>`:""}${saveBtn()}</span>`}
 async function saveToFolder(id){
   if(!OPEN||OPEN.id!==id)return;
@@ -12944,7 +13073,7 @@ function renderEns(id){
     body=`${ui.mode==="view"?designPicker("ens"):""}${ui.mode==="view"?pageHTML(txt,curStyle()):`<div class="md paper">${md(txt)}</div>`}${ui.mode==="rev"?`<div class="thinking" style="margin-top:8px"><span class="dot"></span>Aplicando el cambio…</div>`:""}`;
   }
   const tools=ui.mode==="view"?`<div class="askbox"><label for="ens_ask" class="label">Pedirle un cambio a Claude</label><div class="row" style="margin-top:6px"><input type="text" id="ens_ask" placeholder="Ej.: quite el punto III · añada el ejemplo de Ana · haga la conclusión más corta" style="flex:1;min-width:220px"><button class="btn" data-e="ask">Aplicar</button></div></div>
-  <div class="out-actions">${saveBtn()}<button class="btn" data-voz="ens">Escuchar</button><button class="btn" data-e="dl">Descargar Word · ${WSHORT[curStyle()]}</button><button class="btn" data-e="pdf">Compartir PDF</button><button class="btn" data-e="hoja" ${st.hstatus==="running"?"disabled":""}>${st.hoja?"Rehacer la hoja":"Hoja para la congregación"}</button><button class="btn" data-e="copy">Copiar</button><button class="btn" data-e="verif">Verificar citas</button><button class="btn" data-e="slides">Hacer diapositivas</button><button class="btn" data-e="notes">Pasar a mis notas</button></div>
+  <div class="out-actions">${OPEN.guardada&&CATMAP[OPEN.categoria]?"":saveBtn()}<button class="btn" data-voz="ens">Escuchar</button><button class="btn" data-e="dl">Descargar Word · ${WSHORT[curStyle()]}</button><button class="btn" data-e="pdf">Compartir PDF</button><button class="btn" data-e="hoja" ${st.hstatus==="running"?"disabled":""}>${st.hoja?"Rehacer la hoja":"Hoja para la congregación"}</button><button class="btn" data-e="copy">Copiar</button><button class="btn" data-e="verif">Verificar citas</button><button class="btn" data-e="slides">Hacer diapositivas</button><button class="btn" data-e="notes">Pasar a mis notas</button></div>
   <p class="muted" style="font-size:12.5px;margin:10px 0 0">El Word se descarga tal como se ve aquí. Las citas se comparan con su Reina-Valera 1960 al crear la enseñanza; toque "Verificar citas" para revisarlas o para añadir otra versión.</p>`:ui.mode==="rev"?`<div class="out-actions"><button class="btn" data-e="revstop">Detener</button></div>`:"";
   const pend=ui.mode==="pending"?`<div class="decide"><p style="margin:0 0 4px"><b>Hay una versión nueva de esta enseñanza.</b> Revísela y decida qué hacer con ella.</p>
     <div class="row" style="margin:8px 0 2px;gap:6px"><span class="seg"><button class="btn small ${ui.show!=="old"?"on":""}" data-e="shownew">Ver la nueva</button><button class="btn small ${ui.show==="old"?"on":""}" data-e="showold">Ver la que tenía</button></span></div>
@@ -13021,7 +13150,7 @@ function drawMats(id){
     const tools=[];NAV.forEach(g=>g.items.forEach(([id,nm])=>{if(norm(nm).includes(n)&&!tools.some(x=>x[0]===id))tools.push([id,nm])}));
     for(const [id,t] of Object.entries(TOOLS)){if(norm(t.nombre).includes(n)&&!tools.some(x=>x[0]===id))tools.push([id,t.nombre])}
     if(tools.length)out.push(`<p class="jsh">Herramientas</p>`+tools.slice(0,3).map(([id,nm])=>item("t",id,esc(nm),"","go:"+id)).join(""));
-    const ens=[];if(LIB)for(const it of LIB.items){if(it._t&&it._t.includes(n)){ens.push(["L"+it.i,it.t,[it.r,LIB.carpetas[it.c]?.t].filter(Boolean).join(" · ")]);if(ens.length>=5)break}}
+    const ens=[];if(LIB)for(const it of LIB.items){if(libVisible(it)&&it._t&&it._t.includes(n)){ens.push(["L"+it.i,it.t,[it.r,LIB.carpetas[it.c]?.t].filter(Boolean).join(" · ")]);if(ens.length>=5)break}}
     SERMONS.forEach(x=>{if(ens.length<6&&norm(x.titulo||"").includes(n))ens.push(["S"+x.id,x.titulo||"Sin título",x.texto||"Preparada en la app"])});
     if(ens.length)out.push(`<p class="jsh">Sus enseñanzas</p>`+ens.map(([k,t,d])=>item("e","sermones",esc(t),d,"ens:"+k)).join(""));
     if(typeof mkAll==="function"){const nt=[];for(const [key,m] of Object.entries(mkAll()||{})){if(m&&m.n&&norm(m.n).includes(n)){const [b,c,v]=key.split(".").map(Number);if(BIBLE&&BIBLE[b])nt.push([b,c,v,m.n]);if(nt.length>=3)break}}
