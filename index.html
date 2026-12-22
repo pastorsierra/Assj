@@ -3880,7 +3880,7 @@ const on=()=>!!pinCfg();
 const unlocked=()=>!!ss.get("tp_ens_unl");
 const setUnl=v=>ss.set("tp_ens_unl",v?Date.now():null);
 const closed=()=>on()&&!unlocked();
-const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen","repes"];
+const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen","repes","fichap"];
 /* freno contra intentos: 5 fallos seguidos = 1 minuto de espera (solo en este equipo, no se sincroniza) */
 const INT="ens_int";
 const intGet=()=>{try{return JSON.parse(localStorage.getItem(INT))||{n:0,u:0}}catch(_){return {n:0,u:0}}};
@@ -10871,6 +10871,7 @@ window.CRUCI30={MUNDOS,nivel,fuente,generar};
 (function(){
 const H=s=>typeof esc==="function"?esc(s):String(s??"");
 const NOV=[
+ ["📄","Ficha de púlpito","La enseñanza en una sola página, para predicar mirando a la gente. Abra una enseñanza y toque «Ficha».","sermones"],
  ["🛡️","Proteja su trabajo","Papelera de 30 días, versiones anteriores de cada enseñanza y «Mis copias» con un semáforo.","copias"],
  ["🧭","Nueva forma de moverse","Menú que se recoge, «Mis favoritas», grupos plegables y Ajustes en pestañas.",null],
  ["✍️","Taller del sermón","Prepare una enseñanza paso a paso, sin IA: el pasaje, descubrir, la verdad, el bosquejo, llenar los puntos y pulir. Ábralo desde cualquier enseñanza.","sermones"],
@@ -11016,6 +11017,184 @@ function boton(){if(typeof CURRENT==="undefined"||!["sermones","biblioteca"].inc
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('.side [data-go="sermones"],.tabs [data-go="sermones"],#sidenav [data-go="sermones"]');if(b&&typeof LSTATE!=="undefined"){LSTATE.f="todas";LSTATE.q=""}},true);
   const t0=tabOf;tabOf=function(id){return id==="repes"?"sermones":t0.apply(this,arguments)};
   ancho();let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{ancho();boton();aviso()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+})();
+})();
+
+/* ============ Ficha de púlpito (22 dic 2026) ============
+   La enseñanza en UNA página: pasaje, puntos, una idea corta por viñeta, citas y frases de impacto.
+   Se arma sola al abrirla (sin IA, sin internet). Vista: go("fichap",{k:"L12"|"S<id>"}).
+   Lo que el pastor corrija se guarda en la clave nueva tp_fichas {k:{r:[filas],h:huella}}; la enseñanza no se toca.
+   Filas: {t:"q"|"h"|"c"|"f", x, r?} = versículo, punto, idea, frase. Taller y Kerigma. */
+(function(){
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const lim=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const css=document.createElement("style");css.id="pulpito31";
+const HOJA=`
+.fp-t{margin:0;font:700 1.75em/1.15 var(--f-title,Georgia,serif);text-align:center;color:#1F4E78;text-transform:uppercase}
+.fp-s{margin:.15em 0 .6em;text-align:center;color:#6B6B6B;font-style:italic;font-size:.95em}
+.fp-q{margin:0 0 .7em;padding:.45em .7em;border-left:4px solid #1F4E78;background:#EAF1F8;color:#1F4E78;font-style:italic;line-height:1.35;font-size:.93em}
+.fp-q b{font-style:normal}
+.fp-h{margin:.65em 0 .2em;padding:0 0 .12em;border-bottom:1.5px solid #C9A24B;font:700 1.12em/1.2 Arial,Helvetica,sans-serif;color:#1F4E78}
+.fp-c{position:relative;margin:0;padding:.1em 0 .1em 1.05em;line-height:1.32;color:#161616}
+.fp-c::before{content:"";position:absolute;left:.2em;top:.62em;width:.38em;height:.38em;border-radius:50%;background:#1F4E78}
+.fp-c.per{font-weight:700}.fp-c .rf,.fp-h .rf{color:#00695C;font-weight:600;font-size:.88em;white-space:nowrap}
+.fp-f{margin:.2em 0 .1em 1.05em;color:#9C2B2B;font-weight:700;font-style:italic;line-height:1.3}
+.fp-g{column-gap:1.6em}.fp-g .fp-c{break-inside:avoid}.fp-g.dos{column-count:2}
+@media (max-width:640px){.fp-hoja .fp-g.dos{column-count:1}}
+.fp-pie{margin-top:.9em;padding-top:.4em;border-top:1px solid #D9D9D9;text-align:center;color:#7A7A7A;font-size:.78em;font-style:italic}`;
+css.textContent=HOJA+`
+.fp-bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.fp-hoja{max-width:760px;margin:0 auto;background:#fff;color:#161616;border:1px solid var(--line);border-radius:14px;padding:26px 28px;box-shadow:0 8px 26px rgba(15,23,42,.08);font-family:Georgia,"Times New Roman",serif;font-size:17px}
+@media (max-width:640px){.fp-hoja{padding:18px 16px;font-size:16.5px}}
+.fp-aviso{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:760px;margin:0 auto 12px;padding:10px 14px;border-radius:12px;background:var(--oro-soft,var(--sunk));font-size:14.5px}
+.fp-ed{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+.fp-ed textarea{flex:1;min-width:0;resize:none;overflow:hidden;font:16px/1.35 Georgia,serif;padding:8px 10px;border:1px solid #D5DCE6;border-radius:10px;background:#fff;color:#161616}
+.fp-ed.h textarea{font:700 16px/1.3 Arial,sans-serif;color:#1F4E78;border-color:#C9A24B}.fp-ed.f textarea{color:#9C2B2B;font-style:italic;font-weight:700}.fp-ed.q textarea{color:#1F4E78;font-style:italic}
+.fp-ed button{all:unset;cursor:pointer;box-sizing:border-box;width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:10px;color:#9C2B2B;font-size:18px}
+.fp-mas{all:unset;cursor:pointer;color:#1F4E78;font:700 14px Arial,sans-serif;padding:10px 4px}
+.fp-host{position:absolute;left:0;top:0;width:816px;height:1056px;z-index:0;pointer-events:none;background:#fff;color:#161616;font-family:Georgia,"Times New Roman",serif;box-sizing:border-box;padding:58px 64px 40px}
+.fp-host .marco{position:absolute;inset:28px;border:1px solid #D9D9D9}
+`;document.head.appendChild(css);
+
+/* ---------- de la enseñanza a la ficha ---------- */
+const ABR=[["Génesis","Gn"],["Éxodo","Éx"],["Levítico","Lv"],["Números","Nm"],["Deuteronomio","Dt"],["Josué","Jos"],["Jueces","Jue"],["Samuel","S"],["Reyes","R"],["Crónicas","Cr"],["Esdras","Esd"],["Nehemías","Neh"],["Ester","Est"],["Salmos?","Sal"],["Proverbios","Pr"],["Eclesiastés","Ec"],["Cantares","Cnt"],["Isaías","Is"],["Jeremías","Jer"],["Lamentaciones","Lm"],["Ezequiel","Ez"],["Daniel","Dn"],["Oseas","Os"],["Joel","Jl"],["Amós","Am"],["Jonás","Jon"],["Miqueas","Mi"],["Nahúm","Nah"],["Habacuc","Hab"],["Sofonías","Sof"],["Hageo","Hag"],["Zacarías","Zac"],["Malaquías","Mal"],["Mateo","Mt"],["Marcos","Mr"],["Lucas","Lc"],["Juan","Jn"],["Hechos","Hch"],["Romanos","Ro"],["Corintios","Co"],["Gálatas","Gá"],["Efesios","Ef"],["Filipenses","Fil"],["Colosenses","Col"],["Tesalonicenses","Ts"],["Timoteo","Ti"],["Tito","Tit"],["Filemón","Flm"],["Hebreos","He"],["Santiago","Stg"],["Pedro","P"],["Judas","Jud"],["Apocalipsis","Ap"]].map(([a,b])=>[new RegExp("(^|[^\\p{L}])"+a+"(?=\\s\\d)","gu"),b]);
+function corta(r){ABR.forEach(([re,b])=>{r=r.replace(re,"$1"+b)});return r.replace(/\s+/g," ").trim()}
+const limpia=t=>String(t||"").replace(/\*\*|==|\*/g,"").replace(/[\u00b9\u00b2\u00b3\u2070-\u2079]+/g,"").replace(/\s+/g," ").trim();
+const REF=/\(([^()]*?\d+:\d+[^()]*)\)/;
+const RELL=/^(iglesia|hermanos?|hermano|joven|mire|f[ií]jese|note|vea|piense|observe|recuerde|adem[aá]s|entonces|y|pero|porque|pues|por eso|as[ií] que|hoy|tambi[eé]n)\b[,:]?\s+((bien\s+)?(en|que|c[oó]mo|a|al|algo que nos confronta:)\s+)?/i;
+const COLA=new Set("de del la el los las un una unos unas y o a al en con por para que su sus se no lo le les es era fue ni como cuando si mi tu más muy ese esa este esta entre sin sobre hasta desde porque pero esto eso qué quien donde ha había está estaba son hay uno él ella dice dijo todo toda todos cada otro otra ser puede".split(" "));
+const mayus=s=>s?s.replace(/^([¿¡“"«\s]*)(\p{Ll})/u,(m,a,b)=>a+b.toUpperCase()):s;
+function idea(t){let g=idea0(t).replace(/^(?:y\s+)?(?:piense en|mire a|mire al|f[ií]jese en|recuerde a)\s+/i,"");
+  [["“","”"],["«","»"]].forEach(([a,b])=>{if(g.includes(a)&&!g.includes(b))g+=b;if(!g.includes(a)&&g.includes(b))g=g.replace(b,"")});
+  if((g.match(/"/g)||[]).length%2)g=g[0]==='"'?g.slice(1):g+'"';return mayus(g)}
+function idea0(t){t=String(t).replace(/^\s*(\*\*)?(ex[eé]gesis|precisi[oó]n doctrinal|dato textual|dato|clave doctrinal|verdad doctrinal|lo que no se ve a simple vista es que)[.:]?(\*\*)?\s*/i,""); /* 3 a 9 palabras que recuerdan la viñeta */
+  const neg=String(t).match(/^\s*\*\*(.+?)\*\*/);let s=limpia(t).replace(REF,"").replace(/\s+([.,;:])/g,"$1");
+  const fin=x=>mayus(x.replace(/[\s.,;:—–-]+$/,"").trim());
+  if(neg){const x=limpia(neg[1]).replace(REF,"");const n=x.split(" ").length;if(n<=11&&!/^(hoy|para usted|para la iglesia|para nosotros)\.?$/i.test(x))return fin(x)}
+  /* «Pablo dice: “…”»: sin lo que dice, la línea no recuerda nada */
+  const cit=s.match(/^(.{4,60}?)[:,]?\s*[“«"]([^”»"]{6,})[”»"]?/);
+  if(cit&&/(dice|dijo|dicho|decía|dicen|dijeron|dirá|escribió|respondió|respondieron|preguntó|advierte|promete|promesa|enseña|enseñó|recuerda|afirma|declara|llama|así|exclamó|clamó|gritó|oró|usa para|traduce|palabra|dice que|de|cita [A-ZÁ]\S+)$/i.test(cit[1].trim())){
+    let a=cit[1].trim().replace(RELL,"").replace(/\s(de|para|que)$/i,"");const w=cit[2].trim().split(" ");let q=w.slice(0,6);while(w.length>6&&q.length>3&&COLA.has(lim(q[q.length-1]).replace(/[^a-zñ]/g,"")))q.pop();
+    if(a.split(" ").length<=8)return mayus(a)+": “"+q.join(" ").replace(/[.,;:]+$/,"")+(w.length>q.length?"…":"")+"”"}
+  let F=s.split(/(?<=[.!?:])\s+/);let pre="";
+  if(/^(hoy|para usted|para hoy|para la iglesia|para nosotros)[.:]?$/i.test(F[0])&&F[1]){pre=F[0].replace(/[.:]/,"")+": ";F=F.slice(1)}
+  const pal=x=>x.split(/\s+/).filter(Boolean).length;
+  if(!pre&&/:$/.test(F[0])&&pal(F[0])<=6&&F[1]){const w=F.slice(1).join(" ").replace(/^[“«"]/,"").split(" ");let q=w.slice(0,6);while(w.length>6&&q.length>3&&COLA.has(lim(q[q.length-1]).replace(/[^a-zñ]/g,"")))q.pop();return mayus(F[0])+" "+q.join(" ").replace(/[.,;:”»"]+$/,"")+(w.length>q.length?"…":"")}
+  let f=F[0]||"";if(!pre&&pal(f)<=9&&pal(f)>=1&&!/^(s[ií]|no|amén)\W*$/i.test(f))return fin(f);
+  let g=f.replace(RELL,"").replace(RELL,"");if(pal(g)<3)g=f;
+  if(pal(g)>9){const m=g.match(/^(.+?)(?:[,;:—(]|\s[“«"]|\s(?:porque|pero|sino|para que|cuando|aunque|mientras|que no)\s)/);if(m&&pal(m[1])>=3&&pal(m[1])<=10)g=m[1];
+    else{const w=g.split(" ").slice(0,8);while(w.length>3&&COLA.has(lim(w[w.length-1]).replace(/[^a-zñ]/g,"")))w.pop();g=w.join(" ").replace(/[\s.,;:]+$/,"")+"…"}}
+  /* comillas o signos que quedaron abiertos */
+  [["“","”"],["«","»"]].forEach(([a,b])=>{if(g.includes(a)&&!g.includes(b))g=g.replace(/…$/,"")+(/…$/.test(g)?"…":"")+b;if(!g.includes(a)&&g.includes(b))g=g.replace(b,"")});
+  if(g.includes("¿")&&!g.includes("?"))g=g.replace(/…$/,"")+"?";if(g.includes("¡")&&!g.includes("!"))g=g.replace(/…$/,"")+"!";
+  g=/[?!”»…]$/.test(g)?g:fin(g);return pre+(pre?g:mayus(g))}
+let NOMB=null;
+function personaje(t){if(!NOMB){const L=typeof SV_PERS0!=="undefined"?SV_PERS0:[];NOMB=new Set(L.map(lim))}
+  const cab=limpia(t).split(/(?<=[.!?:])\s+/).slice(0,1).join(" ").split(" ").slice(0,9);return cab.some((w,i)=>NOMB.has(lim(w).replace(/[^a-zñ]/g,"")))}
+function armar(mdTxt,titulo,texto){
+  const L=String(mdTxt||"").split("\n");const R=[];let sub="",tit=titulo||"";let S=[];let cur=null,ini=[];
+  for(let i=0;i<L.length;i++){const l=L[i].trim();if(!l)continue;
+    if(/^# /.test(l)){tit=limpia(l.slice(2));continue}
+    if(/^#### /.test(l)){if(/apoyo/i.test(l)){cur=null;S.push(null);break}continue}
+    if(/^##+ /.test(l)){const h=limpia(l.replace(/^#+\s*/,""));if(/^vers[ií]culo clave$/i.test(h))continue;if(/^textos de apoyo/i.test(h))break;cur={h,it:[]};S.push(cur);continue}
+    if(!cur){if(/^>/.test(l))ini.push(l);else if(!sub&&/^\*[^*].*\*$/.test(l))sub=limpia(l);else if(!sub&&l.length<130&&!S.length)sub=limpia(l);continue}
+    if(/^>/.test(l)){if(!/^>\s*\((?!RVR1960)/.test(l)){const m=l.match(/^>\s*(?:\*\*)?([^—*]*\d+:\d+[^—*]*?)(?:\*\*)?\s*(?:—|$)/);if(m)cur.it.push({t:"r",x:corta(limpia(m[1]))})}continue}
+    if(/^- |^\d+\.\s.*[.!?]$/.test(l)){cur.it.push({t:"c",x:idea(l.replace(/^(- |\d+\.\s)/,"")),per:personaje(l.replace(/^- /,"")),r:(limpia(l).match(REF)||[])[1]});continue}
+    const lp=limpia(l);const pal=lp.split(" ").length;
+    if(/^\*\*[^*]+\*\*$/.test(l)&&/[!?.]$/.test(lp)||(/^¡.*!$/.test(lp)&&pal<28)){if(/^¡/.test(lp)||pal<26)cur.it.push({t:/^¡/.test(lp)?"f":"v",x:lp});continue}
+    if(/^[\w\sáéíóúñÁÉÍÓÚÑ]{2,22}\s\d+:\d+[-–\d,\s:]*$/.test(lp)&&pal<6){cur.it.push({t:"r",x:corta(lp)});continue}
+    if(/^\d+\.\s/.test(lp)&&pal<16||(pal<13&&!/[.!?…:»”"]$/.test(lp))){cur.it.push({t:"s",x:lp.replace(/^\d+\.\s*/,""),per:personaje(lp.replace(/^\d+\.\s*/,"").replace(/^un ejemplo:\s*/i,""))});continue}
+    cur.it.push({t:"p",x:idea(l),per:personaje(l),r:(limpia(l).match(REF)||[])[1]})}
+  /* pasaje inicial: completo si es corto */
+  const q=ini.find(l=>!/^>\s*\((?!RVR1960)/.test(l));if(q){let x=limpia(q.replace(/^>\s*/,""));const nx=ini[ini.indexOf(q)+1];if(!/—/.test(x)&&nx)x+=" — "+limpia(nx.replace(/^>\s*(\(RVR1960\))?/,""));const m=x.match(/^([^—]*?\d+:\d+[^—]*?)\s*—\s*(.*)$/);let v=(m?m[2]:"").replace(/^\(RVR1960\)\s*/,"").replace(/^\d+\s+/,"").replace(/\s\d{1,3}\s+(?=\p{Lu}|[¿¡]|(?:y|mas|pero|porque|para|que|a|el)\s)/gu," ");const w=v.split(" ");if(w.length>48)v=w.slice(0,44).join(" ").replace(/[,;:]$/,"")+"…";R.push({t:"q",x:v,r:m?m[1]:(texto||"")})}
+  else if(texto)R.push({t:"q",x:"",r:texto});
+  const P=S.filter(Boolean);
+  P.forEach(s=>{const intro=/introducc/i.test(lim(s.h)),conc=/conclusi/i.test(lim(s.h));const subs=s.it.filter(x=>x.t==="s");let C;
+    const cit=[...new Set(s.it.filter(x=>x.t==="r").map(x=>x.x))];
+    if(intro)C=s.it.filter(x=>x.t==="p"||x.t==="c").slice(0,6).filter((x,i,a)=>i===0||i===1||(a.length<4&&i<3)).map(x=>({t:"c",x:x.x}));
+    else if(conc)C=[...s.it.filter(x=>x.t==="p"||x.t==="c").slice(0,1).map(x=>({t:"c",x:x.x}))];
+    else if(subs.length>=2)C=subs.map(x=>{const i=s.it.indexOf(x);const seg=[];for(let j=i+1;j<s.it.length&&s.it[j].t!=="s";j++)seg.push(s.it[j]);const r=seg.find(y=>y.t==="r");const p=seg.find(y=>y.t==="c"&&/^(piense en|mire a|recuerde a|recordemos a)\s/i.test(y.x)&&!/:/.test(y.x));if(p)p.x=mayus(p.x.replace(/^(piense en|mire a|recuerde a|recordemos a)\s/i,"").replace(/^l(?=\s)/,""));return {t:"c",x:x.x+(p&&!x.per&&p.x.split(" ").length<7?" · "+p.x:""),per:x.per,r:r?r.x:undefined}});
+    else{C=s.it.filter(x=>x.t==="c");if(C.length<3)C=s.it.filter(x=>x.t==="c"||x.t==="p");C=C.map(x=>({t:"c",x:x.x,per:x.per,r:x.r?corta(x.r.split(/[;,]\s*(?=\D)/)[0]):undefined}))}
+    const vis=new Set();C=C.filter(x=>x.x&&x.x.length>2&&!vis.has(lim(x.x))&&vis.add(lim(x.x)));
+    const usadas=new Set(C.map(x=>x.r));R.push({t:"h",x:s.h,r:!intro&&!conc&&cit[0]&&!usadas.has(cit[0])?cit[0]:undefined});C.forEach(x=>R.push(x));
+    const F=s.it.filter(x=>x.t==="f"||(conc&&x.t==="v"));(conc?F.slice(-2):F.slice(-1)).forEach(x=>R.push({t:"f",x:x.x}))});
+  return {t:tit,s:sub,r:R}}
+/* cuántas ideas caben: se quitan las de menos peso en los puntos más largos (nunca la primera, un personaje ni «Hoy») */
+function alto(R){let a=5.6;grupos(R).forEach(g=>{if(Array.isArray(g)){const dos=g.length>1;const L=g.map(x=>Math.ceil((x.x+(x.r?" "+x.r:"")).length/(dos?41:84))*1.32+.2);const t=L.reduce((p,c)=>p+c,0);a+=dos?Math.max(t/2+.6,...L):t;return}
+  const x=g,n=(x.x+(x.r||"")).length;a+=x.t==="q"?Math.ceil(n/88)*1.26+1.6:x.t==="h"?Math.ceil(n/66)*1.35+1:Math.ceil(n/78)*1.3+.35});return a}
+const CABE=67;
+function podar(R0){let R=R0.slice();let g=0;while(alto(R)>CABE&&g++<120){let mejor=null,i=0;const G=[];let c=null;R.forEach((x,k)=>{if(x.t==="h"){c=[];c.ex=/introducc|conclusi/i.test(lim(x.x))?1.5:0;G.push(c)}else if(c&&x.t==="c")c.push(k)});
+    G.sort((a,b)=>(b.length+b.ex)-(a.length+a.ex));const m=G.find(x=>x.length>(x.ex?1:2));if(!m)break;
+    let peor=-1,pv=-1e9;m.forEach((k,j)=>{if(j===0)return;const x=R[k];let v=j/20;if(x.per)v-=3;if(/^(hoy|para)/i.test(x.x))v-=2;if(/^((la|el)\s+)?(primer|segund|tercer|cuart|quint)/i.test(x.x))v-=5;if(/…$/.test(x.x))v+=2;if(!x.r)v+=.6;v+=x.x.length/120;if(v>pv){pv=v;peor=k}});if(peor<0)break;R.splice(peor,1)}
+  /* vuelve a poner lo que cabe sin gastar más renglones */
+  if(R.length<R0.length){const tope=Math.max(CABE,alto(R));let en=new Set(R);R0.forEach(x=>{if(en.has(x))return;const t=new Set(en);t.add(x);const N=R0.filter(y=>t.has(y));if(alto(N)<=tope+.01){en=t;R=N}})}
+  return R}
+
+/* ---------- datos ---------- */
+const hue=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)};
+function fuente(k){if(!k)return null;if(k[0]==="L"){const it=LIB&&LIB.items[+k.slice(1)];return it?{md:autoFix(libToMd(it),true),t:it.t,x:it.r||""}:null}
+  const s=(typeof OPEN!=="undefined"&&OPEN&&"S"+OPEN.id===k)?OPEN:SERMONS.find(x=>"S"+x.id===k);return s&&s.ensenanza?{md:s.ensenanza,t:s.titulo||"",x:s.texto||""}:null}
+const guard=()=>{const o=ls.get("tp_fichas",{});return o&&typeof o==="object"&&!Array.isArray(o)?o:{}};
+function ficha(k){const f=fuente(k);if(!f)return null;const h=hue(f.md);const g=guard()[k];const a=armar(f.md,f.t,f.x);
+  if(g&&Array.isArray(g.r))return {t:a.t,s:a.s,r:g.r,mia:true,vieja:g.h!==h,h};return {t:a.t,s:a.s,r:podar(a.r),h}}
+function guardar(k,r,h){const o={...guard()};if(r)o[k]={r,h,t:Date.now()};else delete o[k];ls.set("tp_fichas",o)}
+const rf=r=>r?` <span class="rf">${H(r)}</span>`:"";
+function filaHTML(x){if(x.t==="q")return `<p class="fp-q">${x.r?`<b>${H(x.r)}</b>${x.x?" — ":""}`:""}${H(x.x)}</p>`;if(x.t==="h")return `<h2 class="fp-h">${H(x.x)}${rf(x.r)}</h2>`;if(x.t==="f")return `<p class="fp-f">${H(x.x)}</p>`;return `<p class="fp-c${x.per?" per":""}">${H(x.x)}${rf(x.r)}</p>`}
+function hojaHTML(F){return `<h1 class="fp-t">${H(F.t)}</h1>${F.s?`<p class="fp-s">${H(F.s)}</p>`:""}${grupos(F.r).map(g=>Array.isArray(g)?`<div class="fp-g${g.length>1?" dos":""}">${g.map(filaHTML).join("")}</div>`:filaHTML(g)).join("")}`}
+function grupos(R){const o=[];R.forEach(x=>{if(x.t==="c"){const u=o[o.length-1];if(Array.isArray(u))u.push(x);else o.push([x])}else o.push(x)});return o}
+function aMd(F){return `# ${F.t}\n${F.s?`*${F.s}*\n`:""}\n`+F.r.map(x=>x.t==="q"?`> ${x.r||""}${x.x?" — "+x.x:""}\n`:x.t==="h"?`\n## ${x.x}${x.r?" · "+x.r:""}\n`:x.t==="f"?`\n**${x.x}**\n`:`- ${x.per?`**${x.x}**`:x.x}${x.r?` (${x.r})`:""}`).join("\n")}
+
+/* ---------- PDF de una página ---------- */
+async function pdf(F){const veil=document.createElement("div");veil.className="pdfveil";veil.innerHTML='<div><b>Preparando la ficha…</b><span>Un momento</span></div>';document.body.appendChild(veil);const host=document.createElement("div");host.className="fp-host";
+  try{await pdfLoadLibs();try{await document.fonts.ready}catch(_){}
+    host.innerHTML=`<div class="marco"></div><div class="in">${hojaHTML(F)}<p class="fp-pie">Pastor Antonio Sierra J. · ${H(fechaHoy())}</p></div>`;document.body.appendChild(host);const inn=host.querySelector(".in");
+    let z=19;for(;z>11;z-=.25){inn.style.fontSize=z+"px";if(inn.scrollHeight<=958)break}
+    await new Promise(r=>setTimeout(r,60));
+    const sh=await html2canvas(host,{scale:2,backgroundColor:"#ffffff",logging:false,width:816,height:1056,windowWidth:Math.max(816,document.documentElement.clientWidth)});
+    const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"pt",format:"letter",orientation:"portrait"});d.addImage(sh.toDataURL("image/jpeg",.92),"JPEG",0,0,612,792,undefined,"FAST");
+    PULPITO31.ult={z,alto:inn.scrollHeight,img:sh};
+    const dl=await window.claude.use("downloads");await dl.save({filename:"Ficha - "+pdfName(F.t),data:new Blob([d.output("blob")],{type:"application/pdf"})})}
+  catch(e){console.warn(e);toast("No se pudo preparar el PDF. Intente de nuevo.")}finally{host.remove();veil.remove()}}
+
+/* ---------- vista ---------- */
+let EDIT=false,ED=null;
+function vista(v,k){const F=ficha(k);if(!F){v.innerHTML=`<div class="card">Esa enseñanza todavía no tiene texto para hacer la ficha. <button class="btn small" data-go="sermones">Mis enseñanzas</button></div>`;return}
+  const crece=t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"};
+  const una=()=>alto(EDIT?ED:F.r)<=CABE+8;
+  const cuerpo=EDIT?ED.map((x,i)=>`<div class="fp-ed ${x.t}"><textarea rows="1" data-fi="${i}" aria-label="Línea ${i+1}">${H((x.t==="q"?(x.r?x.r+" — ":""):"")+x.x+(x.t!=="q"&&x.r?` (${x.r})`:""))}</textarea><button type="button" data-fx="${i}" aria-label="Quitar esta línea">✕</button></div>${(x.t!=="q"&&(i===ED.length-1||ED[i+1].t==="h"))?`<button class="fp-mas" type="button" data-fm="${i}">+ Añadir una línea aquí</button>`:""}`).join(""):hojaHTML(F);
+  v.innerHTML=`<p class="label" style="margin:0 0 4px"><button class="btn ghost small" data-fp="volver">‹ Volver a la enseñanza</button></p><h1>Ficha de púlpito</h1>
+   <p class="lede">La enseñanza en una sola página, para predicar mirando a la gente.</p>
+   <div class="fp-bar">${EDIT?`<button class="btn primary" data-fp="ok">Guardar los cambios</button><button class="btn" data-fp="no">Cancelar</button>`:`<button class="btn primary" data-fp="pul">Ver en el púlpito</button>${typeof pdfLoadLibs==="function"?'<button class="btn" data-fp="pdf">PDF para imprimir o enviar</button>':""}<button class="btn" data-fp="edit">Corregir</button>${F.mia?`<button class="btn ghost" data-fp="auto">Armarla de nuevo</button>`:""}`}</div>
+   ${F.vieja&&!EDIT?`<div class="fp-aviso"><span>La enseñanza cambió después de que usted corrigió esta ficha.</span><button class="btn small" data-fp="auto">Armarla de nuevo</button></div>`:""}
+   ${!una()&&!EDIT?`<div class="fp-aviso"><span>Tiene muchas líneas: en el PDF la letra saldrá pequeña. Quite algunas en «Corregir».</span></div>`:""}
+   <article class="fp-hoja">${cuerpo}</article>`;
+  if(EDIT)v.querySelectorAll("textarea").forEach(t=>{crece(t);t.oninput=()=>crece(t)});
+  const lee=()=>{v.querySelectorAll("[data-fi]").forEach(t=>{const x=ED[+t.dataset.fi];let s=t.value.replace(/\s+/g," ").trim();if(x.t==="q"){const m=s.match(/^(.*?\d+:\d+\S*)\s*[—-]\s*(.*)$/);if(m){x.r=m[1];x.x=m[2]}else if(/^\D*\d+:\d+\S*$/.test(s)){x.r=s;x.x=""}else{x.r="";x.x=s}}else{const m=s.match(/^(.*?)\s*\(([^()]*\d+:\d+[^()]*)\)$/);x.x=m?m[1]:s;x.r=m?m[2]:undefined}})};
+  v.onclick=async e=>{if(CURRENT!=="fichap")return;let b=e.target.closest("[data-fx]");if(b){lee();ED.splice(+b.dataset.fx,1);const y=scrollY;vista(v,k);scrollTo(0,y);return}
+    b=e.target.closest("[data-fm]");if(b){lee();const i=+b.dataset.fm+1;ED.splice(i,0,{t:"c",x:""});const y=scrollY;vista(v,k);scrollTo(0,y);const t=v.querySelector(`[data-fi="${i}"]`);if(t)t.focus({preventScroll:true});return}
+    b=e.target.closest("[data-fp]");if(!b)return;const a=b.dataset.fp;
+    if(a==="volver"){EDIT=false;if(k[0]==="L"){LSTATE.item=+k.slice(1);go("biblioteca")}else go("sermones",{open:k.slice(1)});return}
+    if(a==="edit"){ED=F.r.map(x=>({...x}));EDIT=true;vista(v,k);return}
+    if(a==="no"){EDIT=false;vista(v,k);return}
+    if(a==="ok"){lee();guardar(k,ED.filter(x=>x.x||x.r),F.h);EDIT=false;vista(v,k);toast("Ficha guardada");return}
+    if(a==="auto"){if(F.mia&&!confirm("¿Armar la ficha de nuevo? Se pierden las correcciones que le hizo a la ficha. La enseñanza no cambia."))return;guardar(k,null);vista(v,k);toast("Ficha armada de nuevo");return}
+    if(a==="pul"){openPulpit(aMd(F),F.t,k);return}
+    if(a==="pdf"){pdf(F)}}}
+window.PULPITO31={armar,podar,alto,idea,ficha,pdf,aMd,ult:null};
+
+/* ---------- botones en las enseñanzas ---------- */
+function botones(){if(typeof CURRENT==="undefined")return;const v=document.getElementById("view");if(!v)return;
+  const lp=v.querySelector(".out-actions #lpulpit");if(lp&&!v.querySelector("[data-fpgo]")&&LSTATE.item!=null)lp.insertAdjacentHTML("afterend",`<button class="btn" type="button" data-fpgo="L${LSTATE.item}">Ficha de púlpito</button>`);
+  const pb=v.querySelector('#ensbox .paperbar [data-e="pulpit"]');if(pb&&typeof OPEN!=="undefined"&&OPEN&&OPEN.ensenanza&&!v.querySelector("[data-fpgo]"))pb.insertAdjacentHTML("beforebegin",`<button class="btn small" type="button" data-fpgo="S${H(OPEN.id)}">Ficha</button>`);
+  const bar=v.querySelector(".rd-bar [data-voz]");if(bar&&LSTATE.item!=null&&!v.querySelector("[data-fpgo2]"))bar.insertAdjacentHTML("beforebegin",`<button class="btn small" type="button" data-fpgo2 data-fpgo="L${LSTATE.item}">Ficha</button>`)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-fpgo]");if(b){e.preventDefault();e.stopPropagation();EDIT=false;go("fichap",{k:b.dataset.fpgo})}},true);
+(function setup(){if(typeof _go!=="function"||typeof tabOf!=="function"||typeof renderNav!=="function"||typeof openPulpit!=="function"){setTimeout(setup,70);return}
+  const g0=_go;_go=function(id,opts){if(id!=="fichap"){if(CURRENT==="fichap"){const v=document.getElementById("view");if(v)v.onclick=null;EDIT=false}return g0.apply(this,arguments)}
+    try{if(typeof unMat!=="undefined"&&unMat){unMat();unMat=null}}catch(_){}
+    const k=opts&&opts.k;CURRENT="fichap";renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;v.innerHTML=`<div class="thinking"><span class="dot"></span>Armando la ficha…</div>`;
+    loadLib().catch(()=>{}).then(()=>{if(CURRENT==="fichap")vista(v,k)})};
+  const t0=tabOf;tabOf=function(id){return id==="fichap"?"sermones":t0.apply(this,arguments)};
+  let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{botones()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
 })();
 })();
 
