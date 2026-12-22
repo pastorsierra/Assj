@@ -5367,14 +5367,14 @@ document.head.appendChild(css);
 
 const getPref=()=>{try{return ls.get("tp_pulpit",null)||{size:(window.innerWidth<640?19:26),theme:"tema"}}catch(_){return {size:26,theme:"tema"}}};
 const setPref=p=>{try{ls.set("tp_pulpit",p)}catch(_){}};
-function aplicarFondo(m,t){const keep=["nobar","foco"].filter(c=>m.classList.contains(c));m.className="pu pu-"+(t==="tema"?"tema":t)+(keep.length?" "+keep.join(" "):"");
+function aplicarFondo(m,t){const keep=["nobar","foco","ideas","av10","av5","av0"].filter(c=>m.classList.contains(c));m.className="pu pu-"+(t==="tema"?"tema":t)+(keep.length?" "+keep.join(" "):"");
   try{puChrome(t==="tema"?"claro":t);if(t==="tema"){const cs=getComputedStyle(document.documentElement);const bg=cs.getPropertyValue("--surface").trim()||"#fff";
     const nv=cs.getPropertyValue("--navy").trim()||bg;document.documentElement.style.background=nv;document.body.style.background=bg;
     const mt=document.getElementById("pu-theme");if(mt)mt.content=nv;document.documentElement.style.colorScheme=document.documentElement.dataset.theme==="dark"?"dark":"light"}}catch(_){}
   const b=m.querySelector('[data-u="theme"]');if(b)b.innerHTML="Fondo<span class=\"pu-lg\">: "+FN[t]+"</span>"}
 
 function secs(m){return [...m.querySelectorAll(".pu-doc>.pu-h")]}
-function idxActual(m){const sc=m.querySelector(".pu-scroll");const hs=secs(m);const y=sc.scrollTop+120;let k=-1;hs.forEach((e,i)=>{if(e.offsetTop<=y)k=i});return k}
+function idxActual(m){const sc=m.querySelector(".pu-scroll");const hs=secs(m);const t=sc.getBoundingClientRect().top,y=window.innerWidth<=640?150:60;let k=-1;hs.forEach((e,i)=>{const r=e.getBoundingClientRect();if(r.height&&r.top-t<=y)k=i});return k}
 function pasos(m){const st=m.querySelector(".pu-steps");if(!st)return;const hs=secs(m),sc=m.querySelector(".pu-scroll");
   const i=m.classList.contains("foco")?(m._foco||0):idxActual(m);const items=[...st.querySelectorAll("i")];
   items.forEach((el,j)=>{el.classList.toggle("done",j<i);const b=el.firstChild;if(j===i&&!m.classList.contains("foco")){const a=hs[j].offsetTop,z=hs[j+1]?hs[j+1].offsetTop:sc.scrollHeight-sc.clientHeight+120;b.style.width=Math.max(8,Math.min(100,(sc.scrollTop+120-a)/Math.max(1,z-a)*100))+"%"}else if(j===i)b.style.width="100%";else if(j>i)b.style.width="0"});
@@ -5384,7 +5384,7 @@ function foco(m,i){const doc=m.querySelector(".pu-doc"),hs=secs(m);if(!hs.length
   i=Math.max(0,Math.min(hs.length-1,i));m._foco=i;const kids=[...doc.children];const a=kids.indexOf(hs[i]),z=hs[i+1]?kids.indexOf(hs[i+1]):kids.length;
   kids.forEach((el,j)=>el.classList.toggle("fo-out",j<a||j>=z));m.querySelector(".pu-scroll").scrollTop=0;const sel=m.querySelector(".pu-sel");if(sel)sel.value=hs[i].id;pasos(m);return true}
 function focoOff(m){m.classList.remove("foco");m.querySelectorAll(".fo-out").forEach(e=>e.classList.remove("fo-out"));const b=m.querySelector('[data-u="foco"]');if(b)b.classList.remove("on");
-  const hs=secs(m),h=hs[m._foco||0];try{PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},900)}catch(_){}if(h)setTimeout(()=>{m.querySelector(".pu-scroll").scrollTop=h.offsetTop-70},20)}
+  const hs=secs(m),h=hs[m._foco||0];try{PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},900)}catch(_){}if(h)setTimeout(()=>{const z=m.querySelector(".pu-scroll");z.scrollTop+=h.getBoundingClientRect().top-z.getBoundingClientRect().top-(window.innerWidth<=640?118:14)},20)}
 
 function mejorar(m){
   const pref=getPref();if(!FONDOS.includes(pref.theme))pref.theme="tema";
@@ -11337,6 +11337,7 @@ window.CRUCI30={MUNDOS,nivel,fuente,generar};
 (function(){
 const H=s=>typeof esc==="function"?esc(s):String(s??"");
 const NOV=[
+ ["🎙️","Cinco ayudas en el púlpito","Abajo, en el Modo Predicar: Solo ideas, Al cierre, Tiempo con aviso callado, Seguro de pantalla y «Volver donde iba». Abra una enseñanza y toque «Predicar».","sermones"],
  ["🗓️","Llenar el año","La app le propone una enseñanza para cada fecha en que predica, sin repetir. Usted aprueba. Está en el Calendario.","llenar"],
  ["📄","Ficha de púlpito","La enseñanza en una sola página, para predicar mirando a la gente. Abra una enseñanza y toque «Ficha».","sermones"],
  ["🛡️","Proteja su trabajo","Papelera de 30 días, versiones anteriores de cada enseñanza y «Mis copias» con un semáforo.","copias"],
@@ -11361,10 +11362,10 @@ function abrir(){const sh=document.getElementById("sheet");if(!sh)return;
    <div class="nv-hero"><p>Taller 2027</p><h2>Lo nuevo para este año</h2></div>
    ${NOV.map(([e,t,d,go_],i)=>`<div class="nv-it"><span class="e">${e}</span><div class="x"><b>${H(t)}</b><span>${H(d)}</span></div>${go_?`<button class="btn small" data-nv="${i}">Ir</button>`:""}</div>`).join("")}
    <div style="margin-top:12px"><button class="btn primary" data-x style="width:100%;justify-content:center">Entendido</button></div></div>`;
-  sh.hidden=false;ls.set("tp_nov27",1);const h=document.getElementById("nvhome");if(h)h.remove();
+  sh.hidden=false;ls.set("tp_nov27",2);const h=document.getElementById("nvhome");if(h)h.remove();
   sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}const b=e.target.closest("[data-nv]");if(b){const id=NOV[+b.dataset.nv][3];closeSheet();go(id)}}}
 window.NOVEDADES30={abrir};
-function inicio(){if(typeof CURRENT==="undefined"||CURRENT!=="inicio")return;const v=document.getElementById("view");if(!v||v.querySelector("#nvhome")||ls.get("tp_nov27",0))return;const hello=v.querySelector(".hello");if(!hello)return;
+function inicio(){if(typeof CURRENT==="undefined"||CURRENT!=="inicio")return;const v=document.getElementById("view");if(!v||v.querySelector("#nvhome")||ls.get("tp_nov27",0)>=2)return;const hello=v.querySelector(".hello");if(!hello)return;
   hello.insertAdjacentHTML("afterend",`<section id="nvhome"><b>✨ Su Taller se actualizó para 2027</b><button class="btn small" type="button" data-nvopen>Ver las novedades</button></section>`)}
 function ajustes(){if(typeof CURRENT==="undefined"||CURRENT!=="ajustes")return;const v=document.getElementById("view");if(!v||v.querySelector("#nvaj"))return;const t=v.querySelector("#ajtabs")||v.querySelector("h1");if(!t)return;
   t.insertAdjacentHTML("afterend",`<p style="margin:0 0 12px"><button class="btn small" id="nvaj" type="button" data-nvopen>✨ Novedades 2027</button></p>`)}
@@ -11663,6 +11664,170 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   const t0=tabOf;tabOf=function(id){return id==="fichap"?"sermones":t0.apply(this,arguments)};
   let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{botones()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
 })();
+})();
+
+/* ============ Herramientas del púlpito ============
+   Barra de abajo en el Modo Predicar: Solo ideas · Ir al cierre · Tiempo (aviso callado) · Seguro. Y «Volver donde iba».
+   - Solo ideas: cada viñeta se encoge a su frase principal (PULPITO31.idea) con su primera cita; al tocarla se abre completa. El texto no cambia: se envuelve en .p3-full y se oculta.
+   - Ir al cierre: salta a la Conclusión (o al último punto) y deja «Volver donde iba».
+   - Tiempo: la meta (tp_pumeta) es del mensaje completo, nunca por punto. Cuando faltan 10 y 5 minutos cambia el color del borde, sin sonido. Cuenta con el reloj de siempre (PUL.acc/run/t0).
+   - Seguro: una capa encima; el dedo no mueve nada. Se avanza con ▲ ▼ y se quita manteniendo el candado.
+   - Volver donde iba: después de un salto, y también si la app se cerró en medio de la predicación (localStorage «pu_pos:<ruta>», fuera de tp_ para que no se sincronice).
+   Taller y Kerigma. */
+(function(){
+const css=document.createElement("style");css.id="pulpito32";
+css.textContent=`
+.p3-dock{flex:none;display:flex;justify-content:center;gap:8px;padding:7px max(12px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:var(--pbg);border-top:1px solid var(--pline);font-family:var(--f-ui,system-ui);position:relative;z-index:3}
+.p3-b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 15px;border-radius:12px;font-size:15px;font-weight:600;color:var(--pfg);white-space:nowrap;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.p3-b:focus-visible{outline:2px solid var(--pacc)}
+.p3-b svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.p3-b.on{background:var(--pacc);color:var(--pbg)}
+.p3-volver{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;max-width:calc(100% - 24px);border-radius:999px;background:var(--pacc);color:var(--pbg);box-shadow:0 6px 22px rgba(0,0,0,.28);font-family:var(--f-ui,system-ui)}
+.p3-volver button{all:unset;box-sizing:border-box;cursor:pointer;height:48px;display:flex;align-items:center;font-size:16px;font-weight:700;-webkit-tap-highlight-color:transparent}
+.p3-volver .v{padding:0 6px 0 20px;min-width:0}.p3-volver .v span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p3-volver .x{padding:0 18px 0 12px;font-weight:400;opacity:.75;font-size:20px}
+.pu .pu-aviso{bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7}
+.p3-id{display:none}
+.pu.ideas .p3-c:not(.ab)>.p3-full{display:none}
+.pu.ideas .p3-c:not(.ab)>.p3-id{display:inline}
+.pu.ideas .p3-c{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pu.ideas li.p3-c:not(.ab){margin-bottom:.8em}
+.pu.ideas .p3-c:not(.ab)>.p3-id b{font-weight:600}
+.p3-id .reflink{font-size:.72em;color:var(--pq)!important;margin-left:.5em;white-space:nowrap;font-style:normal}
+.pu.ideas .p3-c.ab{background:color-mix(in srgb,var(--pacc) 7%,transparent);border-radius:8px;box-shadow:0 0 0 .3em color-mix(in srgb,var(--pacc) 7%,transparent)}
+.p3-avt{position:absolute;inset:0;z-index:7;pointer-events:none;transition:box-shadow 1.5s}
+.pu.av10 .p3-avt{box-shadow:inset 0 0 0 6px #E0A526}
+.pu.av5 .p3-avt{box-shadow:inset 0 0 0 8px #DD6B20}
+.pu.av0 .p3-avt{box-shadow:inset 0 0 0 8px #B3261E}
+.p3-b[data-p3=tiempo]{font-variant-numeric:tabular-nums}
+.pu.av10 .p3-b[data-p3=tiempo]{background:#E0A526;color:#1d1400}.pu.av5 .p3-b[data-p3=tiempo]{background:#C2540A;color:#fff}.pu.av0 .p3-b[data-p3=tiempo]{background:#B3261E;color:#fff}
+.p3-pan{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:8;width:min(420px,calc(100% - 24px));box-sizing:border-box;padding:16px;border-radius:18px;background:var(--pbg);color:var(--pfg);border:1px solid var(--pline);box-shadow:0 14px 44px rgba(0,0,0,.32);font-family:var(--f-ui,system-ui)}
+.p3-pan h3{margin:0 0 4px;font-size:17px}.p3-pan p{margin:0 0 12px;font-size:14px;line-height:1.4;color:var(--pmut)}
+.p3-ops{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.p3-ops button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;height:44px;line-height:42px;border:1px solid var(--pline);border-radius:12px;font-weight:600;font-size:16px}
+.p3-ops button.on{background:var(--pacc);color:var(--pbg);border-color:var(--pacc)}
+.p3-ops .w{grid-column:span 2;font-size:15px}
+.p3-seg{position:absolute;inset:0;z-index:9;touch-action:none;-webkit-user-select:none;user-select:none;font-family:var(--f-ui,system-ui)}
+.p3-seg .fl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
+.p3-seg .fl button{all:unset;cursor:pointer;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--pacc) 88%,transparent);color:var(--pbg);box-shadow:0 4px 16px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+.p3-seg .fl svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.p3-seg .qt{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:0;right:0;bottom:0;padding:0 16px env(safe-area-inset-bottom,0px);height:calc(57px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:9px;background:var(--pbg);border-top:1px solid var(--pline);color:var(--pfg);font-size:15.5px;font-weight:600;overflow:hidden;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.p3-seg .qt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.p3-seg .qt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--pacc) 26%,transparent)}
+.p3-seg .qt.ap::before{width:100%;transition:width .8s linear}
+.p3-seg .qt>*{position:relative}
+@media (max-width:640px){
+ .p3-dock{position:absolute;left:0;right:0;bottom:0;gap:4px;justify-content:space-between;transition:transform .22s ease}
+ .pu.nobar .p3-dock{transform:translateY(110%)}
+ .pu.nobar .p3-volver{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ .p3-dock .p3-b{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;height:48px;padding:0 2px;font-size:12px}
+}
+`;
+document.head.appendChild(css);
+const S=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const I={ideas:S('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),cierre:S('<path d="M5 5l6 7-6 7M12 5l6 7-6 7"/>'),tiempo:S('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),seguro:S('<rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),up:S('<path d="m6 15 6-6 6 6"/>'),dn:S('<path d="m6 9 6 6 6-6"/>')};
+const q=(s,m)=>m.querySelector(s);const vivo=m=>m&&!m.hidden&&q(".pu-scroll",m);
+const pasado=()=>PUL.acc+(PUL.run?Date.now()-PUL.t0:0);
+const movil=()=>window.matchMedia("(max-width:640px)").matches;
+
+/* ---- posición: el primer renglón visible y cuánto se ha corrido ---- */
+const piezas=m=>[...m.querySelectorAll(".pu-doc>*:not(ul):not(ol),.pu-doc li")].filter(e=>!e.closest(".pu-bib"));
+function donde(m){const sc=q(".pu-scroll",m),t=sc.getBoundingClientRect().top+(movil()?70:10);const L=piezas(m);
+  for(let i=0;i<L.length;i++){const r=L[i].getBoundingClientRect();if(r.height>0&&r.bottom>t)return {i,d:Math.round(r.top-sc.getBoundingClientRect().top),h:Math.round(r.height)}}return null}
+function ir(m,p,luz){const L=piezas(m),e=p&&L[p.i];if(!e)return;const sc=q(".pu-scroll",m);
+  if(m.classList.contains("foco")){let h=null;L.slice(0,p.i+1).forEach(x=>{if(x.classList.contains("pu-h"))h=x});if(h){const s=q(".pu-sel",m);m._p3s=1;s.value=h.id;s.dispatchEvent(new Event("change",{bubbles:true}));m._p3s=0}else q('[data-u="foco"]',m)?.click()}
+  const pon=()=>{if(!e.isConnected)return;PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},900);const r=e.getBoundingClientRect();
+    /* si la letra o el modo cambiaron, el corrimiento se ajusta al alto nuevo */
+    const d=p.d<0&&p.h?Math.round(p.d*r.height/p.h):p.d;sc.scrollTop+=r.top-sc.getBoundingClientRect().top-d};
+  pon();setTimeout(pon,60);
+  if(luz){e.classList.remove("pu-here");void e.offsetWidth;e.classList.add("pu-here");setTimeout(()=>e.classList.remove("pu-here"),3200)}}
+const puntoDe=(m,p)=>{let h=null;piezas(m).slice(0,(p?p.i:0)+1).forEach(e=>{if(e.classList.contains("pu-h"))h=e});if(!h)return "";const n=q("span",h);return n?"punto "+n.textContent.trim():h.textContent.trim()};
+
+function quitaVolver(m){clearTimeout(m._p3v);q(".p3-volver",m)?.remove()}
+function volver(m,p,txt,ms,alir){if(!p)return;quitaVolver(m);const d=document.createElement("div");d.className="p3-volver";d.innerHTML=`<button class="v" type="button"><span></span></button><button class="x" type="button" aria-label="Quitar este aviso">×</button>`;
+  q("span",d).textContent=txt;m.append(d);d.onclick=e=>{e.stopPropagation();if(e.target.closest(".v")){if(alir)alir();ir(m,p,true)}quitaVolver(m)};m._p3v=setTimeout(()=>quitaVolver(m),ms)}
+/* antes de un salto: si ya había de dónde volver, se conserva el primero */
+function marca(m,ms){if(q(".p3-volver",m)&&m._p3o){volver(m,m._p3o,"↩ Volver donde iba",ms);return}const p=donde(m);if(!p||(q(".pu-scroll",m).scrollTop<60&&!m.classList.contains("foco")))return;m._p3o=p;volver(m,p,"↩ Volver donde iba",ms)}
+
+/* ---- solo ideas ---- */
+function prepara(m){if(m._p3doc===q(".pu-doc",m))return;m._p3doc=q(".pu-doc",m);const idea=window.PULPITO31&&PULPITO31.idea;if(!idea)return;
+  m.querySelectorAll(".pu-doc li,.pu-doc>p,.pu-doc>.pu-q").forEach(e=>{if(e.matches(".pu-imp,.pu-sub,.pu-end,.pu-apoyo"))return;const tx=e.textContent.trim();if(tx.split(/\s+/).length<=14)return;
+    let g="";const rl=q(".reflink",e);
+    if(e.classList.contains("pu-q")){const c=q("cite",e);const t=[...e.childNodes].filter(n=>n!==c).map(n=>n.textContent).join(" ").replace(/^\s*\(?(RVR1960|NTV|NVI|DHH|TLA|LBLA|PDT)\)?/,"").replace(/^[\s\d«“"]+/,"").trim();g=(c?c.textContent.replace(/·.*$/,"").trim()+" · ":"")+t.split(/\s+/).slice(0,7).join(" ").replace(/[.,;:]+$/,"")+"…"}
+    else{const f=e.firstElementChild,neg=f&&f.classList.contains("pb")&&tx.startsWith(f.textContent.trim());g=idea(neg?"**"+f.textContent.trim()+"** "+tx.slice(f.textContent.trim().length):tx)}
+    if(!g||g.split(/\s+/).length>=tx.split(/\s+/).length-3)return;
+    const full=document.createElement("span");full.className="p3-full";while(e.firstChild)full.append(e.firstChild);
+    const id=document.createElement("span");id.className="p3-id";const b=document.createElement("b");b.textContent=g;id.append(b);
+    if(rl&&!e.classList.contains("pu-q"))id.append(" ",rl.cloneNode(true));
+    e.append(id,full);e.classList.add("p3-c")})}
+function ideas(m){const p=donde(m);const on=!m.classList.contains("ideas");if(on)prepara(m);
+  if(on&&!q(".p3-c",m)){toastIn(m,"Este mensaje ya es corto: no hay qué encoger");return}
+  m.classList.toggle("ideas",on);m.querySelectorAll(".p3-c.ab").forEach(e=>e.classList.remove("ab"));
+  const b=q('[data-p3="ideas"]',m);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);ir(m,p&&{...p,d:Math.max(p.d,movil()?90:20)},false);
+  if(on)toastIn(m,"Toque una idea para abrirla completa")}
+
+/* ---- ir al cierre ---- */
+function cierre(m){const N=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const hs=[...m.querySelectorAll(".pu-doc>.pu-h")].filter(h=>!/textos de apoyo/.test(N(h.textContent)));
+  if(!hs.length){toastIn(m,"Este mensaje no tiene puntos marcados");return}
+  const c=[...hs].reverse().find(h=>/conclusi|cierre|para terminar|llamado final/.test(N(h.textContent)));const h=c||hs[hs.length-1];
+  marca(m,90000);const s=q(".pu-sel",m);m._p3s=1;s.value=h.id;s.dispatchEvent(new Event("change",{bubbles:true}));m._p3s=0;if(!c)toastIn(m,"No tiene conclusión: este es el último punto")}
+
+/* ---- tiempo ---- */
+const meta=()=>{const x=ls.get("tp_pumeta",40);return typeof x==="number"?x:40};
+function reloj(m){const b=q('[data-p3="tiempo"] span',m);if(!b)return;const M=meta(),run=PUL.run||pasado()>0;let cls="";
+  if(!M)b.textContent="Tiempo";else if(!run)b.textContent=M+" min";else{const f=M-pasado()/60000;b.textContent=f>0?"Quedan "+Math.ceil(f):"+"+Math.floor(-f)+" min";cls=f<=0?"av0":f<=5?"av5":f<=10?"av10":""}
+  ["av10","av5","av0"].forEach(c=>{if(m.classList.contains(c)!==(c===cls))m.classList.toggle(c,c===cls)})}
+function panel(m){const v=q(".p3-pan",m);if(v){v.remove();return}const M=meta();const d=document.createElement("div");d.className="p3-pan";
+  d.innerHTML=`<h3>¿Cuánto va a predicar?</h3><p>Al escoger, el reloj empieza. Cuando falten 10 y 5 minutos cambia el color del borde, sin sonido.</p><div class="p3-ops">${[20,25,30,35,40,45,50,60].map(n=>`<button type="button" data-m="${n}" class="${n===M?"on":""}">${n}</button>`).join("")}<button type="button" class="w" data-m="0">Sin aviso</button>${pasado()>0?`<button type="button" class="w" data-cero>Empezar de cero</button>`:`<button type="button" class="w" data-x>Cerrar</button>`}</div>`;
+  m.append(d);d.onclick=e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.cero!==undefined){PUL.acc=0;PUL.t0=Date.now();PUL.run=true}
+    else if(b.dataset.m!==undefined){const n=+b.dataset.m;ls.set("tp_pumeta",n);if(n&&!PUL.run){PUL.t0=Date.now();PUL.run=true}}
+    d.remove();reloj(m)}}
+
+/* ---- seguro ---- */
+function seguro(m){quitaVolver(m);q(".p3-pan",m)?.remove();const d=document.createElement("div");d.className="p3-seg";
+  d.innerHTML=`<div class="fl"><button type="button" data-f="-1" aria-label="Subir">${I.up}</button><button type="button" data-f="1" aria-label="Bajar">${I.dn}</button></div><button type="button" class="qt">${I.seguro}<span>Mantenga aquí para quitar el seguro</span></button>`;
+  m.append(d);const sc=q(".pu-scroll",m);m.classList.add("nobar");
+  d.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});d.addEventListener("wheel",e=>e.preventDefault(),{passive:false});d.addEventListener("contextmenu",e=>e.preventDefault());
+  d.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-f]");if(!b)return;const f=+b.dataset.f;
+    if(m.classList.contains("foco")){const fin=f>0?sc.scrollTop+sc.clientHeight>=sc.scrollHeight-sc.clientHeight*.35:sc.scrollTop<5;if(fin){q(`[data-u="${f>0?"next":"prev"}"]`,m)?.click();return}}
+    PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},900);sc.scrollBy({top:f*sc.clientHeight*.7,behavior:"smooth"})});
+  const b=q(".qt",d);let t=null;const suelta=()=>{clearTimeout(t);t=null;b.classList.remove("ap")};
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("ap");t=setTimeout(()=>{d.remove();m.classList.remove("nobar");toastIn(m,"Seguro quitado")},800)});
+  ["pointerup","pointercancel","pointerleave"].forEach(n=>b.addEventListener(n,suelta))}
+
+/* ---- guardar la posición por si la app se cierra ---- */
+const PK="pu_pos:"+location.pathname;
+const huella=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+function guarda(m){if(!PUL.k||!vivo(m)||q(".pu-bib",m))return;const sc=q(".pu-scroll",m);if(sc.scrollTop<200&&!pasado())return;const p=donde(m);if(!p)return;
+  const fin=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-sc.clientHeight*.6;
+  try{localStorage.setItem(PK,JSON.stringify({k:PUL.k,h:m._p3h,p,a:pasado(),r:!!PUL.run,t:Date.now(),fin}))}catch(_){}}
+function retoma(m){let g=null;try{g=JSON.parse(localStorage.getItem(PK)||"null")}catch(_){}if(!g||g.k!==PUL.k||g.h!==m._p3h||g.fin||Date.now()-g.t>3*36e5||!g.p||g.p.i<2)return;
+  const pt=puntoDe(m,g.p);volver(m,g.p,"↩ Seguir donde iba"+(pt?" · "+pt:""),25000,()=>{if(g.a>0&&!pasado()){PUL.acc=g.a+(g.r?Date.now()-g.t:0);PUL.t0=Date.now();PUL.run=g.r;reloj(m)}})}
+
+function poner(m){m._p3doc=null;m._p3o=null;m._p3h=huella(q(".pu-doc",m).textContent);
+  m.insertAdjacentHTML("beforeend",`<nav class="p3-dock" aria-label="Herramientas para predicar">
+   <button class="p3-b" type="button" data-p3="ideas" aria-pressed="false">${I.ideas}<span>Solo ideas</span></button>
+   <button class="p3-b" type="button" data-p3="cierre">${I.cierre}<span>Al cierre</span></button>
+   <button class="p3-b" type="button" data-p3="tiempo">${I.tiempo}<span></span></button>
+   <button class="p3-b" type="button" data-p3="seguro">${I.seguro}<span>Seguro</span></button></nav><div class="p3-avt"></div>`);
+  reloj(m);clearInterval(m._p3i);let n=0;m._p3i=setInterval(()=>{if(!vivo(m)){clearInterval(m._p3i);return}reloj(m);if(++n%4===0)guarda(m)},1000);
+  q(".pu-sel",m).addEventListener("change",()=>{if(!m._p3s)marca(m,45000)},true);
+  if(!m._p3l){m._p3l=1;m.addEventListener("click",e=>{const t=e.target;
+    const b=t.closest("[data-p3]");if(b){e.stopPropagation();const a=b.dataset.p3;if(a!=="tiempo")q(".p3-pan",m)?.remove();({ideas,cierre,tiempo:panel,seguro})[a](m);return}
+    const pan=q(".p3-pan",m);if(pan&&!t.closest(".p3-pan")){pan.remove();e.stopPropagation();return}
+    const u=t.closest("[data-u]")?.dataset.u;if((u==="next"||u==="prev")&&!q(".pu-bib",m)){marca(m,8000);return}
+    if(m.classList.contains("ideas")&&!t.closest("a,button,select,.reflink,.pu-bib")){const c=t.closest(".p3-c");if(c){if(String(getSelection()).trim())return;e.stopPropagation();c.classList.toggle("ab")}}
+  },true)}
+  setTimeout(()=>{if(vivo(m))retoma(m)},300)}
+
+(function setup(){if(typeof openPulpit!=="function"||!openPulpit._27||typeof closePulpit!=="function"||typeof toastIn!=="function"){setTimeout(setup,70);return}
+  if(openPulpit._32)return;const op=openPulpit;
+  openPulpit=function(){const r=op.apply(this,arguments);const m=document.getElementById("pulpit");if(vivo(m)&&!q(".p3-dock",m)){try{poner(m)}catch(e){console.warn(e)}}return r};openPulpit._27=1;openPulpit._32=1;
+  const cp=closePulpit;closePulpit=function(){const m=document.getElementById("pulpit");if(vivo(m)){try{guarda(m)}catch(_){}clearInterval(m._p3i);clearTimeout(m._p3v)}return cp.apply(this,arguments)};
+  const sal=()=>{const m=document.getElementById("pulpit");if(vivo(m))try{guarda(m)}catch(_){}};addEventListener("pagehide",sal);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sal()});
+})();
+window.PULPITO32={donde,ir,reloj};
 })();
 
 /* ============ Llenar el año (22 dic 2026) ============
@@ -13711,8 +13876,9 @@ function openPulpit(mdText,titulo,k){
   const ck=$(".pu-clock",m);const drawT=()=>{tm.textContent=fmtT(elapsed());tm.classList.toggle("on",PUL.run);if(ck)ck.textContent=new Date().toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"})};drawT();
   PUL.tick=setInterval(drawT,1000);
   const heads=()=>sec.map(([id])=>$("#"+id,m)).filter(Boolean);
-  const curIdx=()=>{const y=sc.scrollTop+(mq.matches?barH()+40:90);let k=-1;heads().forEach((e,i)=>{if(e.offsetTop<=y)k=i});return k};
-  const goto=i=>{const hs=heads();if(i<0){sc.scrollTo({top:0,behavior:"smooth"});return}if(hs[i]){PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},1000);sc.scrollTo({top:hs[i].offsetTop-(mq.matches?barH()+10:70),behavior:"smooth"})}};
+  const relTop=e=>e.getBoundingClientRect().top-sc.getBoundingClientRect().top,aire=()=>mq.matches?barH()+22:14;
+  const curIdx=()=>{const y=aire()+40;let k=-1;heads().forEach((e,i)=>{if(relTop(e)<=y)k=i});return k};
+  const goto=i=>{const hs=heads();if(i<0){sc.scrollTo({top:0,behavior:"smooth"});return}if(hs[i]){PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},1000);sc.scrollTo({top:sc.scrollTop+relTop(hs[i])-aire(),behavior:"smooth"})}};
   sc.onscroll=()=>{const max=sc.scrollHeight-sc.clientHeight;bar.style.width=(max>0?sc.scrollTop/max*100:0)+"%";const k=curIdx();sel.value=k<0?"top":sec[k][0];
     if(mq.matches){const y=sc.scrollTop,d=y-lastY;if(!PUL.prog){if(d>10&&y>80)m.classList.add("nobar");else if(d<-10||y<40)m.classList.remove("nobar")}lastY=y}};
   sc.addEventListener("click",e=>{if(!mq.matches||e.target.closest("a,button,select,.reflink"))return;if(String(window.getSelection&&window.getSelection()).trim())return;m.classList.toggle("nobar")});
