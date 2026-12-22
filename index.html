@@ -5367,7 +5367,7 @@ document.head.appendChild(css);
 
 const getPref=()=>{try{return ls.get("tp_pulpit",null)||{size:(window.innerWidth<640?19:26),theme:"tema"}}catch(_){return {size:26,theme:"tema"}}};
 const setPref=p=>{try{ls.set("tp_pulpit",p)}catch(_){}};
-function aplicarFondo(m,t){const keep=["nobar","foco","ideas","av10","av5","av0"].filter(c=>m.classList.contains(c));m.className="pu pu-"+(t==="tema"?"tema":t)+(keep.length?" "+keep.join(" "):"");
+function aplicarFondo(m,t){const keep=["nobar","foco","corta","marcando","av10","av5","av0"].filter(c=>m.classList.contains(c));m.className="pu pu-"+(t==="tema"?"tema":t)+(keep.length?" "+keep.join(" "):"");
   try{puChrome(t==="tema"?"claro":t);if(t==="tema"){const cs=getComputedStyle(document.documentElement);const bg=cs.getPropertyValue("--surface").trim()||"#fff";
     const nv=cs.getPropertyValue("--navy").trim()||bg;document.documentElement.style.background=nv;document.body.style.background=bg;
     const mt=document.getElementById("pu-theme");if(mt)mt.content=nv;document.documentElement.style.colorScheme=document.documentElement.dataset.theme==="dark"?"dark":"light"}}catch(_){}
@@ -5427,8 +5427,9 @@ function citasBarra(){const m=document.getElementById("pulpit"),ov=m&&m.querySel
   ov.querySelector(".pu-cits").onclick=e=>{const b=e.target.closest("[data-cit]");if(b){e.stopPropagation();puBible(L[+b.dataset.cit].o);return}
     if(e.target.closest("[data-otra]")){e.stopPropagation();let f=ov.querySelector(".pu-otra");if(f){f.remove();return}
       ov.querySelector(".pu-cits").insertAdjacentHTML("afterend",`<form class="pu-otra" autocomplete="off"><input type="text" placeholder="Ej.: Juan 3:16 · Romanos 8 · Hch 2:38" aria-label="Escriba la cita" enterkeyhint="go"><button class="pu-b" type="submit">Abrir</button><small></small></form>`);
-      f=ov.querySelector(".pu-otra");const inp=f.querySelector("input");inp.focus();
-      f.onsubmit=ev=>{ev.preventDefault();const r=parseRef(inp.value||"");if(!r){f.querySelector("small").textContent="No reconocí esa cita";return}puBible(r)}}}}
+      f=ov.querySelector(".pu-otra");const inp=f.querySelector("input");if(e.isTrusted!==false||!PUL.mano)inp.focus();
+      f.onsubmit=ev=>{ev.preventDefault();const r=parseRef(inp.value||"");if(!r){f.querySelector("small").textContent="No reconocí esa cita";return}puBible(r)}}}
+  if(PUL.mano)ov.querySelector("[data-otra]").click()}
 
 (function setup(){if(typeof openPulpit!=="function"||typeof puBibleRender!=="function"||typeof closePulpit!=="function"){setTimeout(setup,60);return}
   if(openPulpit._27)return;
@@ -11337,7 +11338,7 @@ window.CRUCI30={MUNDOS,nivel,fuente,generar};
 (function(){
 const H=s=>typeof esc==="function"?esc(s):String(s??"");
 const NOV=[
- ["🎙️","Cinco ayudas en el púlpito","Abajo, en el Modo Predicar: Solo ideas, Al cierre, Tiempo con aviso callado, Seguro de pantalla y «Volver donde iba». Abra una enseñanza y toque «Predicar».","sermones"],
+ ["🎙️","Cinco ayudas en el púlpito","Abajo, en el Modo Predicar: Biblia, Versión corta, Al cierre, Tiempo con aviso callado y Seguro. Abra una enseñanza y toque «Predicar».","sermones"],
  ["🗓️","Llenar el año","La app le propone una enseñanza para cada fecha en que predica, sin repetir. Usted aprueba. Está en el Calendario.","llenar"],
  ["📄","Ficha de púlpito","La enseñanza en una sola página, para predicar mirando a la gente. Abra una enseñanza y toque «Ficha».","sermones"],
  ["🛡️","Proteja su trabajo","Papelera de 30 días, versiones anteriores de cada enseñanza y «Mis copias» con un semáforo.","copias"],
@@ -11667,8 +11668,9 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 })();
 
 /* ============ Herramientas del púlpito ============
-   Barra de abajo en el Modo Predicar: Solo ideas · Ir al cierre · Tiempo (aviso callado) · Seguro. Y «Volver donde iba».
-   - Solo ideas: cada viñeta se encoge a su frase principal (PULPITO31.idea) con su primera cita; al tocarla se abre completa. El texto no cambia: se envuelve en .p3-full y se oculta.
+   Barra de abajo en el Modo Predicar: Biblia · Versión corta · Ir al cierre · Tiempo (aviso callado) · Seguro. Y «Volver donde iba».
+   - Biblia: abre las citas del mensaje y el espacio para escribir otra (PUL.mano), sin tener que buscar una cita en el texto.
+   - Corta: el pastor marca lo que se puede saltar (tp_corta {k:{s:[huellas de los párrafos],on}}); con «corta» eso se esconde. La enseñanza no cambia.
    - Ir al cierre: salta a la Conclusión (o al último punto) y deja «Volver donde iba».
    - Tiempo: la meta (tp_pumeta) es del mensaje completo, nunca por punto. Cuando faltan 10 y 5 minutos cambia el color del borde, sin sonido. Cuenta con el reloj de siempre (PUL.acc/run/t0).
    - Seguro: una capa encima que mueve la página con el dedo, pero ignora gotas, palma, toques sueltos y deslizar a los lados. Se quita con dos toques en el candado (mantener no sirve: una gota también «mantiene»).
@@ -11688,14 +11690,19 @@ css.textContent=`
 .p3-volver .v{padding:0 6px 0 20px;min-width:0}.p3-volver .v span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p3-volver .x{padding:0 18px 0 12px;font-weight:400;opacity:.75;font-size:20px}
 .pu .pu-aviso{bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7}
-.p3-id{display:none}
-.pu.ideas .p3-c:not(.ab)>.p3-full{display:none}
-.pu.ideas .p3-c:not(.ab)>.p3-id{display:inline}
-.pu.ideas .p3-c{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pu.ideas li.p3-c:not(.ab){margin-bottom:.8em}
-.pu.ideas .p3-c:not(.ab)>.p3-id b{font-weight:600}
-.p3-id .reflink{font-size:.72em;color:var(--pq)!important;margin-left:.5em;white-space:nowrap;font-style:normal}
-.pu.ideas .p3-c.ab{background:color-mix(in srgb,var(--pacc) 7%,transparent);border-radius:8px;box-shadow:0 0 0 .3em color-mix(in srgb,var(--pacc) 7%,transparent)}
+.pu.corta .p3-sal{display:none!important}
+.pu.marcando .p3-mk{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px;transition:opacity .15s}
+.pu.marcando .p3-mk:not(.p3-sal){box-shadow:0 0 0 .22em color-mix(in srgb,var(--pacc) 5%,transparent);background:color-mix(in srgb,var(--pacc) 5%,transparent)}
+.pu.marcando .p3-sal{opacity:.42;text-decoration:line-through;text-decoration-thickness:1px}
+.pu.marcando .p3-dock,.pu.marcando .p3-volver{display:none}
+.p3-mar{flex:none;position:relative;z-index:4;padding:11px max(14px,env(safe-area-inset-right,0px)) calc(11px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:var(--pbg);border-top:2px solid var(--pacc);font-family:var(--f-ui,system-ui);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}
+.p3-mar .tx{flex:1 1 230px;min-width:0;font-size:14px;line-height:1.35;color:var(--pmut)}.p3-mar .tx b{display:block;font-size:17px;color:var(--pfg)}
+.p3-mar .gr{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--pmut)}
+.p3-mar button{all:unset;box-sizing:border-box;cursor:pointer;height:42px;padding:0 14px;display:inline-flex;align-items:center;border:1px solid var(--pline);border-radius:12px;font-size:15px;font-weight:600;color:var(--pfg);-webkit-tap-highlight-color:transparent}
+.p3-mar button.pr{background:var(--pacc);color:var(--pbg);border-color:var(--pacc)}
+.p3-lis{display:grid;gap:8px}
+.p3-lis button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;padding:0 16px;border:1px solid var(--pline);border-radius:12px;font-weight:600;font-size:16px;-webkit-tap-highlight-color:transparent}
+.p3-lis button span{font-weight:400;color:inherit;opacity:.75;font-size:15px}.p3-lis button.on{background:var(--pacc);color:var(--pbg);border-color:var(--pacc)}
 .p3-avt{position:absolute;inset:0;z-index:7;pointer-events:none;transition:box-shadow 1.5s}
 .pu.av10 .p3-avt{box-shadow:inset 0 0 0 6px #E0A526}
 .pu.av5 .p3-avt{box-shadow:inset 0 0 0 8px #DD6B20}
@@ -11710,8 +11717,13 @@ css.textContent=`
 .p3-ops .w{grid-column:span 2;font-size:15px}
 .p3-seg{position:absolute;inset:0;z-index:9;touch-action:none;-webkit-user-select:none;user-select:none;font-family:var(--f-ui,system-ui)}
 .p3-seg .qt{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:0;right:0;bottom:0;padding:0 16px env(safe-area-inset-bottom,0px);height:calc(57px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:9px;background:var(--pbg);border-top:1px solid var(--pline);color:var(--pfg);font-size:15.5px;font-weight:600;overflow:hidden;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.p3-seg .bb{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom,0px));padding:0 18px env(safe-area-inset-bottom,0px);display:flex;align-items:center;gap:7px;border-left:1px solid var(--pline);background:var(--pbg);color:var(--pfg);font-size:15.5px;font-weight:600;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.p3-seg .bb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.p3-seg .qt{padding-right:112px!important}
 .p3-seg .qt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 @media (max-width:640px){
+ .p3-mar{position:absolute;left:0;right:0;bottom:0;padding-top:9px}.p3-mar .tx{flex-basis:100%}.p3-mar button{height:38px;padding:0 11px;font-size:14px}
+ .p3-seg .qt{font-size:13px;line-height:1.25;justify-content:flex-start}
  .p3-dock{position:absolute;left:0;right:0;bottom:0;gap:4px;justify-content:space-between;transition:transform .22s ease}
  .pu.nobar .p3-dock{transform:translateY(110%)}
  .pu.nobar .p3-volver{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
@@ -11720,7 +11732,7 @@ css.textContent=`
 `;
 document.head.appendChild(css);
 const S=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-const I={ideas:S('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),cierre:S('<path d="M5 5l6 7-6 7M12 5l6 7-6 7"/>'),tiempo:S('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),seguro:S('<rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')};
+const I={biblia:S('<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/>'),corta:S('<circle cx="6" cy="7" r="2.600"/><circle cx="6" cy="17" r="2.600"/><path d="M8.200 8.500 20 17M8.200 15.500 20 7"/>'),cierre:S('<path d="M5 5l6 7-6 7M12 5l6 7-6 7"/>'),tiempo:S('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),seguro:S('<rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')};
 const q=(s,m)=>m.querySelector(s);const vivo=m=>m&&!m.hidden&&q(".pu-scroll",m);
 const pasado=()=>PUL.acc+(PUL.run?Date.now()-PUL.t0:0);
 const movil=()=>window.matchMedia("(max-width:640px)").matches;
@@ -11729,7 +11741,7 @@ const movil=()=>window.matchMedia("(max-width:640px)").matches;
 const piezas=m=>[...m.querySelectorAll(".pu-doc>*:not(ul):not(ol),.pu-doc li")].filter(e=>!e.closest(".pu-bib"));
 function donde(m){const sc=q(".pu-scroll",m),t=sc.getBoundingClientRect().top+(movil()?70:10);const L=piezas(m);
   for(let i=0;i<L.length;i++){const r=L[i].getBoundingClientRect();if(r.height>0&&r.bottom>t)return {i,d:Math.round(r.top-sc.getBoundingClientRect().top),h:Math.round(r.height)}}return null}
-function ir(m,p,luz){const L=piezas(m),e=p&&L[p.i];if(!e)return;const sc=q(".pu-scroll",m);
+function ir(m,p,luz){const L=piezas(m);let e=p&&L[p.i];if(!e)return;if(m.classList.contains("corta")&&e.classList.contains("p3-sal")){const i=L.findIndex((x,j)=>j>p.i&&!x.classList.contains("p3-sal"));if(i<0)return;p={i,d:movil()?90:20};e=L[i]}const sc=q(".pu-scroll",m);
   if(m.classList.contains("foco")){let h=null;L.slice(0,p.i+1).forEach(x=>{if(x.classList.contains("pu-h"))h=x});if(h){const s=q(".pu-sel",m);m._p3s=1;s.value=h.id;s.dispatchEvent(new Event("change",{bubbles:true}));m._p3s=0}else q('[data-u="foco"]',m)?.click()}
   const pon=()=>{if(!e.isConnected)return;PUL.prog=true;clearTimeout(PUL.pt);PUL.pt=setTimeout(()=>{PUL.prog=false},900);const r=e.getBoundingClientRect();
     /* si la letra o el modo cambiaron, el corrimiento se ajusta al alto nuevo */
@@ -11744,22 +11756,40 @@ function volver(m,p,txt,ms,alir){if(!p)return;quitaVolver(m);const d=document.cr
 /* antes de un salto: si ya había de dónde volver, se conserva el primero */
 function marca(m,ms){if(q(".p3-volver",m)&&m._p3o){volver(m,m._p3o,"↩ Volver donde iba",ms);return}const p=donde(m);if(!p||(q(".pu-scroll",m).scrollTop<60&&!m.classList.contains("foco")))return;m._p3o=p;volver(m,p,"↩ Volver donde iba",ms)}
 
-/* ---- solo ideas ---- */
-function prepara(m){if(m._p3doc===q(".pu-doc",m))return;m._p3doc=q(".pu-doc",m);const idea=window.PULPITO31&&PULPITO31.idea;if(!idea)return;
-  m.querySelectorAll(".pu-doc li,.pu-doc>p,.pu-doc>.pu-q").forEach(e=>{if(e.matches(".pu-imp,.pu-sub,.pu-end,.pu-apoyo"))return;const tx=e.textContent.trim();if(tx.split(/\s+/).length<=14)return;
-    let g="";const rl=q(".reflink",e);
-    if(e.classList.contains("pu-q")){const c=q("cite",e);const t=[...e.childNodes].filter(n=>n!==c).map(n=>n.textContent).join(" ").replace(/^\s*\(?(RVR1960|NTV|NVI|DHH|TLA|LBLA|PDT)\)?/,"").replace(/^[\s\d«“"]+/,"").trim();g=(c?c.textContent.replace(/·.*$/,"").trim()+" · ":"")+t.split(/\s+/).slice(0,7).join(" ").replace(/[.,;:]+$/,"")+"…"}
-    else{const f=e.firstElementChild,neg=f&&f.classList.contains("pb")&&tx.startsWith(f.textContent.trim());g=idea(neg?"**"+f.textContent.trim()+"** "+tx.slice(f.textContent.trim().length):tx)}
-    if(!g||g.split(/\s+/).length>=tx.split(/\s+/).length-3)return;
-    const full=document.createElement("span");full.className="p3-full";while(e.firstChild)full.append(e.firstChild);
-    const id=document.createElement("span");id.className="p3-id";const b=document.createElement("b");b.textContent=g;id.append(b);
-    if(rl&&!e.classList.contains("pu-q"))id.append(" ",rl.cloneNode(true));
-    e.append(id,full);e.classList.add("p3-c")})}
-function ideas(m){const p=donde(m);const on=!m.classList.contains("ideas");if(on)prepara(m);
-  if(on&&!q(".p3-c",m)){toastIn(m,"Este mensaje ya es corto: no hay qué encoger");return}
-  m.classList.toggle("ideas",on);m.querySelectorAll(".p3-c.ab").forEach(e=>e.classList.remove("ab"));
-  const b=q('[data-p3="ideas"]',m);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);ir(m,p&&{...p,d:Math.max(p.d,movil()?90:20)},false);
-  if(on)toastIn(m,"Toque una idea para abrirla completa")}
+/* ---- Biblia a la mano ---- */
+function biblia(m){const sc=q(".pu-scroll",m),z=sc.getBoundingClientRect();const L=[...m.querySelectorAll(".pu-doc .reflink")].filter(a=>!a.closest(".pu-bib,.pu-apoyo")&&a.getClientRects().length);
+  /* la cita que está a la vista; si no hay, la última que ya pasó; si no, la primera */
+  let el=L.find(a=>{const r=a.getBoundingClientRect();return r.top>=z.top&&r.bottom<=z.bottom})||[...L].reverse().find(a=>a.getBoundingClientRect().top<z.top)||L[0];
+  let r=null;if(el){const [b,c,v1,v2]=el.dataset.ref.split("|");r={b:+b,c:+c,v1:v1?+v1:null,v2:v2?+v2:(v1?+v1:null)}}else{try{r=parseRef("Juan 1")}catch(_){}}
+  if(!r)return;PUL.last=null;PUL.mano=1;puBible(r)}
+
+/* ---- versión corta ---- */
+const PXM=()=>{try{const r=+svRitmo();return r>10?r:55}catch(_){return 55}};const cuenta=s=>s.trim().split(/\s+/).filter(Boolean).length;const mins=n=>Math.max(1,Math.round(n/PXM()));
+const saltables=m=>[...m.querySelectorAll(".pu-doc li,.pu-doc>p,.pu-doc>.pu-q")].filter(e=>!e.matches(".pu-sub,.pu-end,.pu-apoyo")&&!e.closest(".pu-bib"));
+const cclave=m=>PUL.k||"H"+huella(q(".pu-doc",m).textContent.slice(0,300));
+const cdat=m=>{const x=ls.get("tp_corta",{});const d=x&&x[cclave(m)];return d&&Array.isArray(d.s)?d:{s:[],on:0}};
+function cguarda(m,on){const x=ls.get("tp_corta",{})||{};const L=[...m.querySelectorAll(".p3-sal")].map(e=>huella(e.textContent.trim()));if(L.length)x[cclave(m)]={s:L,on:on?1:0};else delete x[cclave(m)];ls.set("tp_corta",x)}
+const palabras=(m,corta)=>[...q(".pu-doc",m).querySelectorAll(":scope>*:not(ul):not(ol),li")].reduce((n,e)=>n+(e.matches(".pu-end,.pu-apoyo,.pu-h2")||(corta&&e.classList.contains("p3-sal"))?0:cuenta(e.textContent)),0);
+function cpon(m){const S=new Set(cdat(m).s);saltables(m).forEach(e=>e.classList.toggle("p3-sal",S.has(huella(e.textContent.trim()))))}
+function cusa(m,on,callado){const p=donde(m);m.classList.toggle("corta",on);cguarda(m,on);const b=q('[data-p3="corta"]',m);if(b){b.classList.toggle("on",on);q("span",b).textContent=on?"Corta · "+mins(palabras(m,true)):"Corta"}
+  if(p)ir(m,p,false);const sc=q(".pu-scroll",m);sc.dispatchEvent(new Event("scroll"));if(!callado)toastIn(m,on?"Versión corta: unos "+mins(palabras(m,true))+" minutos":"Enseñanza completa: unos "+mins(palabras(m))+" minutos")}
+function corta(m){const v=q(".p3-pan",m);if(v){v.remove();return}if(!q(".p3-sal",m)){marcar(m);return}const on=m.classList.contains("corta");
+  const d=document.createElement("div");d.className="p3-pan";d.innerHTML=`<h3>¿Cuál va a predicar?</h3><p>Se esconde lo que usted marcó. La enseñanza no cambia.</p><div class="p3-lis"><button type="button" data-v="0" class="${on?"":"on"}">Completa<span>unos ${mins(palabras(m))} min</span></button><button type="button" data-v="1" class="${on?"on":""}">Corta<span>unos ${mins(palabras(m,true))} min</span></button><button type="button" data-v="m">Cambiar lo que se salta<span>›</span></button></div>`;
+  m.append(d);d.onclick=e=>{e.stopPropagation();const b=e.target.closest("[data-v]");if(!b)return;d.remove();if(b.dataset.v==="m")marcar(m);else cusa(m,b.dataset.v==="1")}}
+function marcar(m){quitaVolver(m);if(m.classList.contains("foco"))q('[data-u="foco"]',m)?.click();const p=donde(m);m.classList.remove("corta","nobar");m.classList.add("marcando");saltables(m).forEach(e=>e.classList.add("p3-mk"));if(p)ir(m,p,false);
+  const T=mins(palabras(m));const op=[15,20,25,30,35].filter(n=>n<=T-4).slice(-3);
+  const d=document.createElement("div");d.className="p3-mar";d.innerHTML=`<div class="tx"><b></b>Toque lo que se puede saltar. Otro toque lo devuelve.</div>${op.length?`<div class="gr">Proponer: ${op.map(n=>`<button type="button" data-s="${n}">${n} min</button>`).join("")}</div>`:""}<div class="gr"><button type="button" data-l>Quitar marcas</button><button type="button" data-g>Guardar</button><button type="button" class="pr" data-c>Usar la corta</button></div>`;
+  m.append(d);const pinta=()=>{const n=m.querySelectorAll(".p3-sal").length;q(".tx b",d).textContent=n?`Queda en unos ${mins(palabras(m,true))} min (completa: ${T})`:`Completa: unos ${T} min`};pinta();m._p3pinta=()=>{pinta();cguarda(m,false)};
+  d.onclick=e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.s){propone(m,+b.dataset.s);m._p3pinta();toastIn(m,"Es una propuesta: repásela y cambie lo que quiera");return}
+    if(b.dataset.l!==undefined){m.querySelectorAll(".p3-sal").forEach(x=>x.classList.remove("p3-sal"));m._p3pinta();return}
+    const usa=b.dataset.c!==undefined;if(usa&&!q(".p3-sal",m)){toastIn(m,"Todavía no ha marcado nada");return}
+    const pp=donde(m);m.classList.remove("marcando");d.remove();m._p3pinta=null;if(pp)ir(m,pp,false);cusa(m,usa,!usa);if(!usa)toastIn(m,q(".p3-sal",m)?"Guardado. Toque «Corta» cuando la necesite":"Sin marcas: queda completa")}}
+/* propuesta: solo quita viñetas; nunca la introducción, la conclusión, las citas ni la primera viñeta de un punto. Va quitando la última del punto que más dura */
+function propone(m,meta){m.querySelectorAll(".p3-sal").forEach(x=>x.classList.remove("p3-sal"));const G=[];let g=null;
+  [...q(".pu-doc",m).children].forEach(e=>{if(e.classList.contains("pu-h")){g=/introducci|conclusi|cierre|para terminar|llamado final/i.test(e.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g,""))?null:{L:[]};if(g)G.push(g);return}if(g&&/^[UO]L$/.test(e.tagName))g.L.push(...e.children)});
+  const pes=g=>g.L.filter(e=>!e.classList.contains("p3-sal")).reduce((n,e)=>n+cuenta(e.textContent),0);
+  for(const min of [2,1]){for(let i=0;i<400&&palabras(m,true)>meta*PXM();i++){const c=G.filter(g=>g.L.filter(e=>!e.classList.contains("p3-sal")).length>min).sort((a,b)=>pes(b)-pes(a))[0];if(!c)break;const v=c.L.filter(e=>!e.classList.contains("p3-sal"));v[v.length-1].classList.add("p3-sal")}}}
 
 /* ---- ir al cierre ---- */
 function cierre(m){const N=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const hs=[...m.querySelectorAll(".pu-doc>.pu-h")].filter(h=>!/textos de apoyo/.test(N(h.textContent)));
@@ -11785,7 +11815,7 @@ function panel(m){const v=q(".p3-pan",m);if(v){v.remove();return}const M=meta();
    - Un toque no abre nada; dos toques rápidos en el mismo sitio sí (cita, idea, botón), menos Salir.
    - Deslizar a los lados no hace nada. */
 function seguro(m){quitaVolver(m);q(".p3-pan",m)?.remove();const d=document.createElement("div");d.className="p3-seg";
-  d.innerHTML=`<button type="button" class="qt">${I.seguro}<span>Seguro puesto · dos toques aquí para quitarlo</span></button>`;
+  d.innerHTML=`<button type="button" class="qt">${I.seguro}<span>Seguro puesto · dos toques aquí para quitarlo</span></button><button type="button" class="bb">${I.biblia}<span>Biblia</span></button>`;
   m.append(d);m.classList.add("nobar");const b=q(".qt",d);
   const hoja=()=>q(".pu-bib .pu-bscroll",m)||q(".pu-scroll",m);
   const T=new Map();let guia=null,v=0,raf=0,resto=0,ult=null;
@@ -11806,11 +11836,11 @@ function seguro(m){quitaVolver(m);q(".p3-pan",m)?.remove();const d=document.crea
       if(e.type==="touchend"&&c.mov<10&&now-c.t0<260){if(ult&&now-ult.t<420&&Math.hypot(ult.x-c.x,ult.y-c.y)<38){ult=null;toca(c.x,c.y)}else ult={x:c.x,y:c.y,t:now}}}};
   d.addEventListener("touchend",fin);d.addEventListener("touchcancel",fin);
   const quita=()=>{para();d.remove();m.classList.remove("nobar");toastIn(m,"Seguro quitado")};
-  function toca(x,y){if(y>=b.getBoundingClientRect().top){quita();return}d.style.pointerEvents="none";let el=document.elementFromPoint(x,y);d.style.pointerEvents="";if(!el||!m.contains(el))return;
+  function toca(x,y){if(y>=b.getBoundingClientRect().top){if(x>=q(".bb",d).getBoundingClientRect().left){if(!q(".pu-bib",m))biblia(m)}else quita();return}d.style.pointerEvents="none";let el=document.elementFromPoint(x,y);d.style.pointerEvents="";if(!el||!m.contains(el))return;
     if(el.closest('[data-u="exit"]')){toastIn(m,"Para salir, primero quite el seguro");return}
-    if(el.closest("select,input"))return;if(el.closest("svg"))el=el.closest("button")||el;const c=el.closest("a,button,.reflink")||el;if(c.click)c.click()}
+    if(el.closest("input")){el.focus();return}if(el.closest("select"))return;if(el.closest("svg"))el=el.closest("button")||el;const c=el.closest("a,button,.reflink")||el;if(c.click)c.click()}
   d.addEventListener("wheel",e=>{e.preventDefault();hoja().scrollTop+=e.deltaY},{passive:false});d.addEventListener("contextmenu",e=>e.preventDefault());d.addEventListener("click",e=>e.stopPropagation());
-  b.addEventListener("dblclick",quita);
+  b.addEventListener("dblclick",quita);q(".bb",d).addEventListener("dblclick",()=>{if(!q(".pu-bib",m))biblia(m)});
   if(!m._p3sg){m._p3sg=1;toastIn(m,"Deslice con el dedo como siempre. Para abrir una cita, dos toques")}}
 
 /* ---- «atrás» no cierra el púlpito (con seguro o sin él): solo Salir ---- */
@@ -11828,20 +11858,22 @@ function guarda(m){if(!PUL.k||!vivo(m)||q(".pu-bib",m))return;const sc=q(".pu-sc
 function retoma(m){let g=null;try{g=JSON.parse(localStorage.getItem(PK)||"null")}catch(_){}if(!g||g.k!==PUL.k||g.h!==m._p3h||g.fin||Date.now()-g.t>3*36e5||!g.p||g.p.i<2)return;
   const pt=puntoDe(m,g.p);volver(m,g.p,"↩ Seguir donde iba"+(pt?" · "+pt:""),25000,()=>{if(g.a>0&&!pasado()){PUL.acc=g.a+(g.r?Date.now()-g.t:0);PUL.t0=Date.now();PUL.run=g.r;reloj(m)}})}
 
-function poner(m){m._nav=NAVI;m._p3sg=0;if(!(history.state&&history.state.pu))tapaAtras();m._p3doc=null;m._p3o=null;m._p3h=huella(q(".pu-doc",m).textContent);
+function poner(m){m._nav=NAVI;m._p3sg=0;if(!(history.state&&history.state.pu))tapaAtras();m._p3o=null;m._p3pinta=null;m._p3h=huella(q(".pu-doc",m).textContent);
   m.insertAdjacentHTML("beforeend",`<nav class="p3-dock" aria-label="Herramientas para predicar">
-   <button class="p3-b" type="button" data-p3="ideas" aria-pressed="false">${I.ideas}<span>Solo ideas</span></button>
+   <button class="p3-b" type="button" data-p3="biblia">${I.biblia}<span>Biblia</span></button>
+   <button class="p3-b" type="button" data-p3="corta">${I.corta}<span>Corta</span></button>
    <button class="p3-b" type="button" data-p3="cierre">${I.cierre}<span>Al cierre</span></button>
    <button class="p3-b" type="button" data-p3="tiempo">${I.tiempo}<span></span></button>
    <button class="p3-b" type="button" data-p3="seguro">${I.seguro}<span>Seguro</span></button></nav><div class="p3-avt"></div>`);
   reloj(m);clearInterval(m._p3i);let n=0;m._p3i=setInterval(()=>{if(!vivo(m)){clearInterval(m._p3i);return}reloj(m);if(++n%4===0)guarda(m)},1000);
   q(".pu-sel",m).addEventListener("change",()=>{if(!m._p3s)marca(m,45000)},true);
   if(!m._p3l){m._p3l=1;m.addEventListener("click",e=>{const t=e.target;
-    const b=t.closest("[data-p3]");if(b){e.stopPropagation();const a=b.dataset.p3;if(a!=="tiempo")q(".p3-pan",m)?.remove();({ideas,cierre,tiempo:panel,seguro})[a](m);return}
+    const b=t.closest("[data-p3]");if(b){e.stopPropagation();const a=b.dataset.p3;const ab=q(".p3-pan",m),era=ab&&ab.dataset.de===a;if(ab)ab.remove();if(era)return;({biblia,corta,cierre,tiempo:panel,seguro})[a](m);const nu=q(".p3-pan",m);if(nu)nu.dataset.de=a;return}
     const pan=q(".p3-pan",m);if(pan&&!t.closest(".p3-pan")){pan.remove();e.stopPropagation();return}
     const u=t.closest("[data-u]")?.dataset.u;if((u==="next"||u==="prev")&&!q(".pu-bib",m)){marca(m,8000);return}
-    if(m.classList.contains("ideas")&&!t.closest("a,button,select,.reflink,.pu-bib")){const c=t.closest(".p3-c");if(c){if(String(getSelection()).trim())return;e.stopPropagation();c.classList.toggle("ab")}}
+    if(m.classList.contains("marcando")&&!t.closest(".p3-mar,.pu-bar,.pu-bib")){const c=t.closest(".p3-mk");e.stopPropagation();e.preventDefault();if(c){c.classList.toggle("p3-sal");m._p3pinta&&m._p3pinta()}}
   },true)}
+  cpon(m);if(cdat(m).on&&q(".p3-sal",m))cusa(m,true);
   setTimeout(()=>{if(vivo(m))retoma(m)},300)}
 
 (function setup(){if(typeof openPulpit!=="function"||!openPulpit._27||typeof closePulpit!=="function"||typeof toastIn!=="function"){setTimeout(setup,70);return}
@@ -13946,7 +13978,7 @@ function puBibleRender(){
     <p>${ch.map((t,i)=>t?`<span class="${a&&i+1>=a&&i+1<=z?"bsel":""}" data-bv="${i+1}"><sup>${i+1}</sup>${esc(t)}</span> `:"").join("")}</p>
     <p class="pu-bver">${esc(BVER.name||BVER.abbr||"")}</p></article></main>`;
   const sc=$(".pu-bscroll",ov);sc.scrollTop=0;
-  const first=a?$(`[data-bv="${a}"]`,ov):null;if(first)setTimeout(()=>{sc.scrollTop=Math.max(0,first.offsetTop-sc.clientHeight*0.22)},30);
+  const first=a?$(`[data-bv="${a}"]`,ov):null;if(first)setTimeout(()=>{sc.scrollTop+=first.getBoundingClientRect().top-sc.getBoundingClientRect().top-sc.clientHeight*0.22},30);
 }
 function puBible(r){
   if(!BIBLE){toast("La Biblia todavía se está cargando");return}
@@ -13969,7 +14001,7 @@ function puHere(){const m=$("#pulpit");const el=PUL.last;if(!m||!el||!el.isConne
   el.classList.remove("pu-here");void el.offsetWidth;el.classList.add("pu-here");setTimeout(()=>el.classList.remove("pu-here"),3200)}
 function puBibleClose(useHistory){
   const m=$("#pulpit");const st=PUL.bib;if(!st)return;
-  window.removeEventListener("popstate",PUL.bibPop);PUL.bib=null;
+  window.removeEventListener("popstate",PUL.bibPop);PUL.bib=null;PUL.mano=0;
   $(".pu-bib",m)?.remove();puHere();
   if(useHistory&&st.pushed){NAVPOP=1;setTimeout(()=>{NAVPOP=0},400);try{history.back()}catch{NAVPOP=0}}
 }
