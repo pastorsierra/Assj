@@ -2243,12 +2243,6 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
       <div class="row" style="gap:8px"><button class="btn" id="bknow">Hacer una copia ahora</button></div><p class="muted" style="margin:0;font-size:13px" id="bkst" role="status">${esc(bkStatus())}</p></div>`};
   syncWire=function(v){const r=ow.apply(this,arguments);const b=v.querySelector("#bknow");if(b)b.onclick=async()=>{b.disabled=true;await bkWeekly(true);b.disabled=false};return r}})();
 
-/* ---------- 5. Volver a mostrar el aviso de versiones nuevas ---------- */
-(function(){if(typeof aparienciaSection!=="function")return;const os=aparienciaSection,ow=aparienciaWire;
-  aparienciaSection=function(){const h=os.apply(this,arguments);if(window.__AP==="ar_")return h;
-    return h+`<div class="card" style="margin-top:12px"><label class="row" style="gap:10px;font-size:15px;cursor:pointer"><input type="checkbox" id="vnshow" ${ls.get("tp_vnhide",false)?"":"checked"}> Mostrar el aviso de «Versiones nuevas» en Mis enseñanzas</label></div>`};
-  aparienciaWire=function(v){const r=ow.apply(this,arguments);const c=document.getElementById("vnshow");if(c)c.onchange=()=>{ls.set("tp_vnhide",!c.checked);toast(c.checked?"El aviso se mostrará":"Aviso oculto")};return r}})();
-
 /* ---------- estilos ---------- */
 (function(){const s=document.createElement("style");s.textContent=`
 html[data-noai] #lprep,html[data-noai] [data-e="hoja"],html[data-noai] .askbox{display:none!important}
@@ -3880,7 +3874,7 @@ const on=()=>!!pinCfg();
 const unlocked=()=>!!ss.get("tp_ens_unl");
 const setUnl=v=>ss.set("tp_ens_unl",v?Date.now():null);
 const closed=()=>on()&&!unlocked();
-const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen","repes","fichap"];
+const GATED=["sermones","biblioteca","nuevas","nuevacmp","calendario","series","banco","resumen","repes","fichap","llenar"];
 /* freno contra intentos: 5 fallos seguidos = 1 minuto de espera (solo en este equipo, no se sincroniza) */
 const INT="ens_int";
 const intGet=()=>{try{return JSON.parse(localStorage.getItem(INT))||{n:0,u:0}}catch(_){return {n:0,u:0}}};
@@ -10871,6 +10865,7 @@ window.CRUCI30={MUNDOS,nivel,fuente,generar};
 (function(){
 const H=s=>typeof esc==="function"?esc(s):String(s??"");
 const NOV=[
+ ["🗓️","Llenar el año","La app le propone una enseñanza para cada fecha en que predica, sin repetir. Usted aprueba. Está en el Calendario.","llenar"],
  ["📄","Ficha de púlpito","La enseñanza en una sola página, para predicar mirando a la gente. Abra una enseñanza y toque «Ficha».","sermones"],
  ["🛡️","Proteja su trabajo","Papelera de 30 días, versiones anteriores de cada enseñanza y «Mis copias» con un semáforo.","copias"],
  ["🧭","Nueva forma de moverse","Menú que se recoge, «Mis favoritas», grupos plegables y Ajustes en pestañas.",null],
@@ -11195,6 +11190,126 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
     loadLib().catch(()=>{}).then(()=>{if(CURRENT==="fichap")vista(v,k)})};
   const t0=tabOf;tabOf=function(id){return id==="fichap"?"sermones":t0.apply(this,arguments)};
   let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{botones()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
+})();
+})();
+
+/* ============ Llenar el año (22 dic 2026) ============
+   Propone una enseñanza para cada día fijo de predicación (jueves y domingo, se puede cambiar) y para las fechas extra
+   (invitaciones, salidas, cultos de la congregación). El pastor cambia, escoge o quita, y al final «Poner en el calendario».
+   Reglas: no repite enseñanza ni pasaje, no propone lo predicado o agendado en los últimos 18 meses, reparte los temas y los libros,
+   deja fuera talleres, series, breves y Navidad; en Semana Santa propone de la Pasión de Cristo. Sin IA y sin internet.
+   Vista: go("llenar"). Clave nueva tp_llenar {dias, meses, min, fuera, extra, filas}. Lo que agenda va a tp_cal con pl:1 (nada más cambia). */
+(function(){
+const H=s=>typeof esc==="function"?esc(s):String(s??"");
+const css=document.createElement("style");css.id="plan31";css.textContent=`
+.ll-cfg{display:grid;gap:14px;margin:0 0 16px}
+.ll-cfg h3{margin:0 0 6px;font-size:15px}
+.ll-ch{display:flex;gap:7px;flex-wrap:wrap}
+.ll-ch button{all:unset;cursor:pointer;box-sizing:border-box;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:650;color:var(--ink)}
+.ll-ch button[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:var(--azul-ink,#fff)}
+.ll-ex{display:flex;gap:8px;flex-wrap:wrap}.ll-ex input[type=date]{width:auto}.ll-ex input[type=text]{flex:1;min-width:170px}
+.ll-m{margin:22px 0 8px;font:600 22px var(--f-title,Georgia,serif);color:var(--titulo)}
+.ll-f{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 13px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ll-f .d{text-align:center;line-height:1.1;color:var(--titulo)}.ll-f .d b{display:block;font-size:23px}.ll-f .d span{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.ll-f .x b{display:block;font-size:16px;line-height:1.25}.ll-f .x small{color:var(--muted);font-size:13px;line-height:1.35}
+.ll-f .x em{font-style:normal;font-weight:700;color:var(--oro-t,#8A6A1F)}
+.ll-f .b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ll-f.ya{background:var(--sunk);border-style:dashed}
+@media (max-width:640px){.ll-f{grid-template-columns:50px minmax(0,1fr)}.ll-f .b{grid-column:1/-1;justify-content:flex-start}}
+.ll-pie{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:3;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(15,23,42,.16)}
+@media (max-width:739px){.ll-pie{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}}
+`;document.head.appendChild(css);
+const D=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],DC=["dom","lun","mar","mié","jue","vie","sáb"];
+const FUERA0=/talleres|din[aá]micas|mensajes breves|fechas y ocasiones|series para predicar|dispensaciones|pasi[oó]n y la gloria/i;
+const f2d=f=>new Date(f+"T12:00");const mas=(f,n)=>{const d=f2d(f);d.setDate(d.getDate()+n);return calYMD(d)};
+function cfg(){const c=ls.get("tp_llenar",null)||{};return {dias:Array.isArray(c.dias)?c.dias:[4,0],meses:c.meses||3,min:c.min==null?25:c.min,fuera:Array.isArray(c.fuera)?c.fuera:null,extra:Array.isArray(c.extra)?c.extra:[],filas:Array.isArray(c.filas)?c.filas:[]}}
+const guarda=c=>ls.set("tp_llenar",c);
+/* arranca en enero si ya es noviembre o diciembre; si no, mañana */
+function rango(m){const h=new Date();const ini=h.getMonth()>=10?new Date(h.getFullYear()+1,0,1):new Date(h.getFullYear(),h.getMonth(),h.getDate()+1);
+  const fin=m>=12?new Date(ini.getFullYear(),11,31):new Date(ini.getFullYear(),ini.getMonth()+m,ini.getDate()-1);return [calYMD(ini),calYMD(fin)]}
+function pascua(y){const a=y%19,b=y/100|0,c=y%100,d=b>>2,e=b%4,g=(8*b+13)/25|0,h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=(a+11*h+22*l)/451|0,q=h+l-7*m+114;return calYMD(new Date(y,(q/31|0)-1,q%31+1))}
+function especial(f){const p=pascua(+f.slice(0,4));return f>=mas(p,-7)&&f<=p?"Semana Santa":""}
+const libro=r=>{const m=String(r||"").match(/^\s*((?:[123]\s)?[A-Za-zÁÉÍÓÚáéíóúñÑ]+(?:\s[a-záéíóú]+)*)\s*(\d+)?/);return m?[norm(m[1]).replace(/^salmos$/,"salmo"),m[2]||""]:["",""]};
+const claves=t=>new Set((norm(t||"").match(/[a-zñ]{5,}/g)||[]).filter(w=>!/^(jesus|cristo|senor|jehova|sobre|cuando|donde|estan|desde|hasta|entre|todos|porque|tiene|nuestro|nuestra)$/.test(w)).map(w=>w.slice(0,6)));
+let POOL=null;
+function pool(c){const lim=calYMD(new Date(Date.now()-548*864e5));const usado=new Set();
+  calAll().forEach(e=>{if(e.ref&&e.fecha>=lim)usado.add(e.ref)});Object.entries(predAll()).forEach(([k,d])=>{if(!d||d>=lim)usado.add(k)});const lg=ls.get("tp_predlog",{})||{};for(const k in lg)if(Array.isArray(lg[k])&&lg[k].some(x=>x&&(!x.f||x.f>=lim)))usado.add(k);
+  const rp=replacedSet();const P=[];
+  LIB.items.forEach((it,i)=>{if(rp.has(i)||!libVisible(it)||/navidad/i.test((it.t||"")+" "+(it.S||"")))return;P.push({k:"L"+i,c:it.c,t:it.t,r:it.r||"",m:libMin(it),u:usado.has("L"+i)||LIB.items.some(x=>x.rep===i&&usado.has("L"+x.i))})});
+  SERMONS.forEach(s=>{if(!s.ensenanza||!["listo","predicado"].includes(s.estado))return;const c0=catIdx(s.categoria);P.push({k:"S"+s.id,c:c0==null?-1:c0,t:s.titulo||"Sin título",r:s.texto||"",m:svMin(s.ensenanza),u:usado.has("S"+s.id)||(s.origen!=null&&usado.has("L"+s.origen)),mia:1})});
+  P.forEach(p=>{const [b,cap]=libro(p.r);p.b=b;p.cap=b+" "+cap;p.w=claves(p.t);p.f=p.c>=0?LIB.carpetas[p.c].t:"Sin carpeta";p.res=/resucit|resurrecc|dedo en mi mano|puertas del hades/i.test(p.t)});return P}
+const fueraDe=c=>new Set(c.fuera||LIB.carpetas.map((x,i)=>FUERA0.test(x.t)?i:-1).filter(i=>i>=0));
+/* escoge la mejor para una fecha, mirando lo que ya está puesto antes y después */
+function escoger(P,filas,fecha,c,no){const F=fueraDe(c);const esp=especial(fecha);const pues=filas.filter(x=>x.k);const usadas=new Set(pues.map(x=>x.k));no=no||new Set();
+  const por=new Map(P.map(p=>[p.k,p]));const T=pues.map(x=>({f:x.fecha,p:por.get(x.k)})).filter(x=>x.p);const cnt={},bl={};T.forEach(x=>{cnt[x.p.c]=(cnt[x.p.c]||0)+1;bl[x.p.b]=(bl[x.p.b]||0)+1});const caps=new Set(T.map(x=>x.p.cap));
+  const cerca=T.map(x=>({...x,n:Math.abs(f2d(x.f)-f2d(fecha))/864e5})).sort((a,b)=>a.n-b.n).slice(0,8);
+  const tam={};P.forEach(p=>tam[p.c]=(tam[p.c]||0)+1);let best=null,bv=1e9;
+  for(const p of P){if(p.u||usadas.has(p.k)||no.has(p.k)||p.m>41)continue;const pas=/pasi[oó]n y la gloria/i.test(p.f);
+    if(esp?!pas:F.has(p.c))continue;if(p.m<c.min)continue;if(p.r&&caps.has(p.cap))continue;
+    let v=Math.random()*2.2+(cnt[p.c]||0)*3/Math.sqrt(Math.max(4,tam[p.c])/12)+(bl[p.b]||0)*.8-(p.mia?.6:0)+(p.m<30?.8:0);
+    cerca.forEach((x,i)=>{const w=i<2?1:i<4?.6:.25;if(x.p.c===p.c)v+=7*w;if(x.p.b===p.b)v+=5*w;let s=0;p.w.forEach(q=>{if(x.p.w.has(q))s++});v+=s*6*w});
+    if(esp&&p.res)v+=fecha===pascua(+fecha.slice(0,4))?-30:30;
+    if(v<bv){bv=v;best=p}}
+  return best}
+function fechas(c){const [a,z]=rango(c.meses);const M=new Map();for(let f=a;f<=z;f=mas(f,1))if(c.dias.includes(f2d(f).getDay()))M.set(f+"|",{fecha:f,lugar:""});
+  c.extra.forEach(x=>{if(x.f>=calYMD(new Date()))M.set(x.f+"|"+(x.l||"extra"),{fecha:x.f,lugar:x.l||"",ex:1})});return [...M.values()].sort((x,y)=>x.fecha.localeCompare(y.fecha)||(x.ex||0)-(y.ex||0))}
+function proponer(c,todo){POOL=pool(c);const cal=calAll();const vieja=new Map(c.filas.map(x=>[x.fecha+"|"+(x.ex?x.lugar||"extra":""),x]));const N=[];
+  const L=fechas(c).map(x=>{const e=!x.ex&&cal.find(q=>q.fecha===x.fecha);if(e)return {...x,ya:e.id,k:e.ref||""};const o=!todo&&vieja.get(x.fecha+"|"+(x.ex?x.lugar||"extra":""));return o&&o.k&&POOL.some(p=>p.k===o.k&&!p.u)?{...x,k:o.k}:x});
+  const llenas=L.filter(x=>x.k);for(const x of L){if(!x.k&&!x.ya){const p=escoger(POOL,[...llenas,...N],x.fecha,c);if(p){x.k=p.k;N.push(x)}}}
+  c.filas=L;guarda(c);return c}
+window.PLAN31={proponer,escoger,pool,fechas,cfg,rango,pascua};
+
+let EXC={};
+function vista(v){const c=cfg();if(!POOL)POOL=pool(c);const por=new Map(POOL.map(p=>[p.k,p]));const [a,z]=rango(c.meses);const F=fueraDe(c);const y=a.slice(0,4);
+  const L=c.filas;const nuevas=L.filter(x=>x.k&&!x.ya);const hoy=calYMD(new Date());const puestas=calAll().filter(e=>e.pl&&e.fecha>=hoy).length;
+  let mes="";const filas=L.map((x,i)=>{const d=f2d(x.fecha);const m=d.toLocaleDateString("es-CO",{month:"long",year:"numeric"});const cab=m!==mes?`<h2 class="ll-m">${H(m.charAt(0).toUpperCase()+m.slice(1))}</h2>`:"";mes=m;const inf=x.k?calRefInfo(x.k):null;const p=por.get(x.k);const e=x.ya&&calAll().find(q=>q.id===x.ya);const esp=especial(x.fecha);
+    return cab+`<div class="ll-f${x.ya?" ya":""}"><div class="d"><b>${d.getDate()}</b><span>${DC[d.getDay()]}</span></div><div class="x"><b>${H(inf?inf.t:(e&&e.titulo)||"Sin enseñanza")}</b><small>${[esp?`<em>${esp}</em>`:"",x.lugar?`<em>${H(x.lugar)}</em>`:"",x.ya?"Ya estaba en su calendario":"",inf?H(inf.r):"",inf?H(inf.f):"",p&&p.m?`≈ ${p.m} min`:""].filter(Boolean).join(" · ")}</small></div>
+      ${x.ya?"":`<div class="b">${inf?`<button class="btn small" data-lo="${i}">Leer</button>`:""}<button class="btn small" data-lc="${i}">Otra</button><button class="btn small" data-le="${i}">Escoger</button>${x.k?`<button class="btn small ghost" data-lq="${i}" aria-label="Dejar esta fecha vacía">Quitar</button>`:""}</div>`}</div>`}).join("");
+  const ab=v.querySelector("#llmas")?.open;
+  v.innerHTML=`<p class="label" style="margin:0 0 4px"><button class="btn ghost small" data-go="calendario">‹ Calendario</button></p><h1>Llenar el año</h1>
+   <p class="lede">La app le propone una enseñanza para cada fecha, sin repetir tema ni lo que ya predicó. Usted cambia lo que quiera; nada entra al calendario hasta que lo apruebe.</p>
+   <div class="card ll-cfg">
+    <div><h3>¿Qué días predica?</h3><div class="ll-ch">${[1,2,3,4,5,6,0].map(n=>`<button type="button" data-ld="${n}" aria-pressed="${c.dias.includes(n)}">${D[n].charAt(0).toUpperCase()+D[n].slice(1)}</button>`).join("")}</div></div>
+    <div><h3>¿Hasta cuándo?</h3><div class="ll-ch">${[[1,"1 mes"],[3,"3 meses"],[6,"6 meses"],[12,a.slice(5)==="01-01"?"Todo el "+y:"Hasta diciembre"]].map(([n,t])=>`<button type="button" data-lm="${n}" aria-pressed="${c.meses===n}">${t}</button>`).join("")}</div><p class="muted" style="margin:6px 0 0;font-size:13.5px">Del ${H(fmtDate(a))} al ${H(fmtDate(z))}.</p></div>
+    <div><h3>Fechas extra: invitaciones, salidas, cultos de la congregación</h3><form class="ll-ex" id="llex"><input type="date" id="llexf" min="${hoy}" aria-label="Fecha"><input type="text" id="llexl" placeholder="Lugar o culto. Ej.: Villanueva, culto de jóvenes" aria-label="Lugar o culto"><button class="btn" type="submit">Agregar</button></form>
+     ${c.extra.length?`<div class="ll-ch" style="margin-top:8px">${c.extra.map((x,i)=>`<button type="button" data-lx="${i}" aria-label="Quitar esta fecha">${H(fmtDate(x.f))}${x.l?" · "+H(x.l):""} ✕</button>`).join("")}</div>`:""}</div>
+    <details id="llmas"${ab?" open":""}><summary style="cursor:pointer;font-weight:700">Temas y duración</summary><p class="muted" style="font-size:13.5px;margin:8px 0">En azul, las carpetas de donde se escoge. Toque una para sacarla o incluirla.</p><div class="ll-ch">${LIB.carpetas.map((x,i)=>x.t&&POOL.some(p=>p.c===i)?`<button type="button" data-lt="${i}" aria-pressed="${!F.has(i)}">${H(x.t)}</button>`:"").join("")}</div>
+     <p style="margin:12px 0 6px;font-weight:700;font-size:14px">Duración mínima</p><div class="ll-ch">${[[0,"Cualquiera"],[25,"25 min"],[30,"30 min"],[35,"35 min"]].map(([n,t])=>`<button type="button" data-ln="${n}" aria-pressed="${c.min===n}">${t}</button>`).join("")}</div></details>
+    <div class="row" style="gap:8px"><button class="btn primary" type="button" data-lp="1">${L.length?"Actualizar la propuesta":"Proponer enseñanzas"}</button>${L.length?`<button class="btn" type="button" data-lp="0">Empezar de nuevo</button>`:""}</div></div>
+   ${puestas?`<p class="muted" style="font-size:14px">Ya puso ${puestas} ${puestas===1?"fecha":"fechas"} en el calendario desde aquí. <button class="btn small ghost" data-lu>Quitarlas del calendario</button></p>`:""}
+   ${filas}
+   ${nuevas.length?`<div class="ll-pie"><span><b>${nuevas.length}</b> ${nuevas.length===1?"enseñanza propuesta":"enseñanzas propuestas"}</span><button class="btn primary" data-lg>Poner en el calendario</button></div>`:""}`;
+  const de=(fn)=>{const y0=scrollY;const k=cfg();fn(k);guarda(k);vista(v);scrollTo(0,y0)};
+  v.querySelector("#llex").onsubmit=e=>{e.preventDefault();const f=v.querySelector("#llexf").value,l=v.querySelector("#llexl").value.trim();if(!f){toast("Escoja la fecha");return}
+    de(k=>{if(!k.extra.some(x=>x.f===f&&(x.l||"")===l))k.extra.push({f,l});k.extra.sort((p,q)=>p.f.localeCompare(q.f));if(k.filas.length)proponer(k)})};
+  v.onclick=e=>{if(CURRENT!=="llenar")return;const q=k=>e.target.closest(`[data-${k}]`);let b;
+    if(b=q("ld")){const n=+b.dataset.ld;de(k=>{k.dias=k.dias.includes(n)?k.dias.filter(x=>x!==n):[...k.dias,n];if(k.filas.length)proponer(k)});return}
+    if(b=q("lm")){de(k=>{k.meses=+b.dataset.lm;if(k.filas.length)proponer(k)});return}
+    if(b=q("ln")){de(k=>{k.min=+b.dataset.ln});return}
+    if(b=q("lt")){const n=+b.dataset.lt;de(k=>{const s=fueraDe(k);s.has(n)?s.delete(n):s.add(n);k.fuera=[...s]});return}
+    if(b=q("lx")){de(k=>{k.extra.splice(+b.dataset.lx,1);if(k.filas.length)proponer(k)});return}
+    if(b=q("lp")){const todo=b.dataset.lp==="0";if(!cfg().dias.length&&!cfg().extra.length){toast("Escoja al menos un día");return}if(todo&&!confirm("¿Hacer una propuesta nueva? Se pierden los cambios de esta. Su calendario no se toca."))return;EXC={};de(k=>proponer(k,todo));return}
+    if(b=q("lo")){const inf=calRefInfo(cfg().filas[+b.dataset.lo].k);inf&&inf.open();return}
+    if(b=q("lc")){const i=+b.dataset.lc;de(k=>{const x=k.filas[i];const id=x.fecha+x.lugar;(EXC[id]=EXC[id]||new Set()).add(x.k);const n=escoger(POOL,k.filas.filter((_,j)=>j!==i),x.fecha,k,EXC[id]);if(n)x.k=n.k;else{toast("No hay más con esas condiciones. Use «Escoger».");EXC[id]=new Set([x.k])}});return}
+    if(b=q("lq")){de(k=>{k.filas[+b.dataset.lq].k=""});return}
+    if(b=q("le")){buscar(v,+b.dataset.le);return}
+    if(q("lg")){const k=cfg();const all=calAll();let n=0;k.filas.forEach((x,i)=>{if(!x.k||x.ya)return;if(all.some(z=>z.fecha===x.fecha&&z.ref===x.k))return;const id="c"+Date.now().toString(36)+i.toString(36);all.push({id,fecha:x.fecha,ref:x.k,titulo:"",lugar:x.lugar||"",nota:"",pl:1});n++});calSave(all);k.filas=[];k.extra=k.extra.filter(x=>x.f<rango(k.meses)[0]);k.extra=[];guarda(k);POOL=null;
+      const f=rango(k.meses)[0].split("-").map(Number);CALM={y:f[0],m:f[1]-1};go("calendario");toast(`${n} ${n===1?"fecha puesta":"fechas puestas"} en su calendario`,4000);return}
+    if(q("lu")){if(!confirm("¿Quitar del calendario las fechas futuras que puso desde «Llenar el año»? Las que agendó a mano se quedan."))return;calSave(calAll().filter(x=>!(x.pl&&x.fecha>=hoy)));POOL=null;de(k=>{if(k.filas.length)proponer(k)});toast("Quitadas del calendario")}}}
+function buscar(v,i){const sh=document.getElementById("sheet");const c=cfg();const x=c.filas[i];if(!sh||!x)return;const ya=new Map(c.filas.filter((z,j)=>z.k&&j!==i).map(z=>[z.k,z.fecha]));
+  sh.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Escoger enseñanza"><div class="sheet-h"><h2>${H(fmtDate(x.fecha))}</h2><button class="ibtn" data-x aria-label="Cerrar">${icon("cerrar","")}</button></div><input type="search" id="llq" placeholder="Título, tema o pasaje…" autocomplete="off"><div class="reflist" id="llr" style="margin-top:10px"></div></div>`;sh.hidden=false;
+  const inp=sh.querySelector("#llq"),r=sh.querySelector("#llr");const pinta=()=>{const n=norm(inp.value.trim());const R=n?POOL.filter(p=>norm(p.t+" "+p.r+" "+p.f).includes(n)).slice(0,40):[];
+    r.innerHTML=R.map(p=>`<button class="refrow" data-k="${H(p.k)}"><b>${H(p.t)}</b><span>${H([p.r,p.f,"≈ "+p.m+" min",ya.has(p.k)?"ya está el "+fmtDate(ya.get(p.k)):p.u?"predicada o agendada hace poco":""].filter(Boolean).join(" · "))}</span></button>`).join("")||`<p class="muted" style="margin:0">${n?"Sin resultados.":"Escriba para buscar en todas sus enseñanzas."}</p>`};pinta();inp.oninput=pinta;setTimeout(()=>inp.focus({preventScroll:true}),120);
+  sh.onclick=e=>{if(e.target===sh||e.target.closest("[data-x]")){closeSheet();return}const b=e.target.closest("[data-k]");if(!b)return;const k=cfg();if(k.filas[i])k.filas[i].k=b.dataset.k;guarda(k);closeSheet();const y0=scrollY;vista(v);scrollTo(0,y0)}}
+
+(function setup(){if(typeof _go!=="function"||typeof tabOf!=="function"||typeof viewCalendario!=="function"||typeof libMin!=="function"){setTimeout(setup,70);return}
+  const g0=_go;_go=function(id,opts){if(id!=="llenar"){if(CURRENT==="llenar"){const v=document.getElementById("view");if(v)v.onclick=null}return g0.apply(this,arguments)}
+    try{if(typeof unMat!=="undefined"&&unMat){unMat();unMat=null}}catch(_){}
+    CURRENT="llenar";try{history.replaceState(history.state,"","#llenar")}catch(_){}renderNav();try{hideActionbar()}catch(_){}window.scrollTo({top:0});const v=document.getElementById("view");v.onclick=null;v.innerHTML=`<div class="thinking"><span class="dot"></span>Abriendo sus enseñanzas…</div>`;POOL=null;
+    loadLib().then(()=>setTimeout(()=>{if(CURRENT==="llenar"){const c=cfg();if(c.filas.length)proponer(c);vista(v)}},30)).catch(()=>{v.innerHTML=`<div class="card">No se pudo abrir su archivo de enseñanzas. <button class="btn small" data-go="llenar">Reintentar</button></div>`})};
+  const t0=tabOf;tabOf=function(id){return id==="llenar"?t0.call(this,"calendario"):t0.apply(this,arguments)};
+  const pon=()=>{if(typeof CURRENT==="undefined"||CURRENT!=="calendario")return;const b=document.querySelector("#view .calbar");if(b&&!b.querySelector("[data-go=llenar]")){const a=b.querySelector("#caladd");const h='<button class="btn" type="button" data-go="llenar">Llenar el año</button>';a?a.insertAdjacentHTML("beforebegin",h):b.insertAdjacentHTML("beforeend",h)}};
+  let pend=0;new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{pon()}catch(_){}})}).observe(document.getElementById("view")||document.body,{childList:true,subtree:true});
 })();
 })();
 
@@ -11801,7 +11916,7 @@ function _go(id,opts={}){
   if(id==="sermones")return viewSermones(v,opts);
   if(id==="armar")return viewArmar(v,opts);
   if(id==="ajustes")return viewAjustes(v);
-  if(id==="nuevas")return viewNuevas(v,opts);
+  if(id==="nuevas"||id==="nuevacmp")return _go("sermones");
   if(id==="nuevacmp")return viewNuevaCmp(v,opts);
   if(id==="biblioteca"){CURRENT="sermones";renderNav();return viewBiblioteca(v,opts)}
   if(id==="calendario")return viewCalendario(v,opts);
@@ -12498,8 +12613,8 @@ document.addEventListener("click",e=>{const b=e.target.closest(".predbox [data-p
 
 /* ============ Versiones nuevas: el archivo pasado al modelo nuevo ============ */
 let VN=null,VN_P=null;const VNS={f:"pend",q:"",c:"",m:""};
-function loadVN(){if(VN)return Promise.resolve(VN);if(VN_P)return VN_P;
-  VN_P=(window.libFetch?libFetch("biblioteca-nueva"):fetch("biblioteca-nueva.json").then(r=>{if(!r.ok)throw new Error("vn");return r.json()})).then(d=>{VN=d.items||{};return VN}).catch(e=>{VN_P=null;throw e});return VN_P}
+/* 22 dic 2026: las 493 «versiones nuevas» viejas salieron de la app (respaldo en la guía). Sin datos, los avisos no aparecen. */
+function loadVN(){VN={};return Promise.resolve(VN)}
 loadVN().catch(()=>{});
 function vnState(){return ls.get("tp_vn",{})||{}}
 function vnSet(i,st){const o={...vnState()};if(st)o[i]=st;else delete o[i];ls.set("tp_vn",o)}
